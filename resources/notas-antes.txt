@@ -1,20 +1,16 @@
 ﻿JFS Forge - Antes de Instalar
 
-Você está prestes a instalar o JFS Forge versão 0.6.0.
+Você está prestes a instalar o JFS Forge versão 0.7.0.
 
 Novidades desta versão:
-- Renumeração do aço horizontal, em quatro botões: Geral,
-  Por Parede, Só Alterados e Só Alterados Por Parede
-- O parâmetro PAR_QTD é preenchido com o nome da elevação em
-  que a barra aparece
-- O COD_ACO identifica a barra pelo comprimento reto e pelas
-  dobras; barras de mesmo código recebem o mesmo número
-- O parâmetro Quantidade conta as barras iguais alinhadas na
-  vertical
-- Unir Estrutura: une blocos de fundação, pilares, vigas e
-  lajes na ordem de prioridade
+- Grautear pelo CAD: lê os blocos do Alvest importados no
+  projeto e cria os grautes verticais nos septos
+  correspondentes
+- Reconhece os blocos P2015, P3515, P4015 e P5515, nas
+  variações de um, dois e três furos grauteados
+- Não duplica graute em septo que já tem
 
-Os parâmetros PAR_QTD, COD_ACO, N e Quantidade precisam
-existir no graute horizontal e ser do tipo texto.
+O comando deve ser executado em uma vista de planta, com o
+CAD do Alvest importado no projeto.
 
 Recomendamos fechar o Revit antes de continuar.

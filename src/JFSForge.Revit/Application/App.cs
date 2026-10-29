@@ -49,6 +49,11 @@ public class App : IExternalApplication
                 "Cria pilaretes de graute vertical a partir de septos identificados nos blocos selecionados",
                 "Grauteador32.png", "Grauteador16.png");
 
+            CreateButton(application, "JFS-Alvenaria", "Aço", "GrautearPeloCadButton",
+                "Pilarete\nAlvest", "JFSForge.Revit.Commands.GrautearPeloCadCommand",
+                "Lê os blocos do Alvest importados no projeto e cria os grautes verticais nos septos correspondentes",
+                "GrautearPeloCad32.png", "GrautearPeloCad16.png");
+
             CreateButton(application, "JFS-Alvenaria", "Renumerar Aço Horizontal", "RenumerarGeralButton",
                 "Renumerar\nGeral", "JFSForge.Revit.Commands.RenumerarGeralCommand",
                 "Refaz o código e a numeração de todo o aço horizontal, em sequência única por coordenada",
