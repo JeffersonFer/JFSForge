@@ -1,16 +1,11 @@
 ﻿JFS Forge - Antes de Instalar
 
-Você está prestes a instalar o JFS Forge versão 0.7.0.
+Você está prestes a instalar o JFS Forge versão 0.8.0.
 
 Novidades desta versão:
-- Grautear pelo CAD: lê os blocos do Alvest importados no
-  projeto e cria os grautes verticais nos septos
-  correspondentes
-- Reconhece os blocos P2015, P3515, P4015 e P5515, nas
-  variações de um, dois e três furos grauteados
-- Não duplica graute em septo que já tem
-
-O comando deve ser executado em uma vista de planta, com o
-CAD do Alvest importado no projeto.
+- Barra Entre Blocos: cria uma barra de aço horizontal
+  selecionando a parede e dois blocos das pontas. A barra
+  cobre todos os blocos do trecho, fica centralizada e marca
+  as canaletas dos blocos que não estão em grupo
 
 Recomendamos fechar o Revit antes de continuar.

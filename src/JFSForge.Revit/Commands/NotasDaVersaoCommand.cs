@@ -21,13 +21,12 @@ namespace JFSForge.Revit.Commands
             var versaoFormatada = $"{versao.Major}.{versao.Minor}.{versao.Build}";
 
             TaskDialog.Show(
-            "JFS Forge - Notas da Versão",
-            $"Versão {versaoFormatada}\n\n" +
-            "Novidades:\n" +
-            "• Grautear pelo CAD: lê os blocos do Alvest importados no projeto e cria os grautes verticais nos septos correspondentes\n" +
-            "• Reconhece os blocos P2015, P3515, P4015 e P5515, nas variações de um, dois e três furos grauteados\n" +
-            "• Não duplica graute em septo que já tem\n" +
-            "• Ao final, informa os pontos que não puderam ser grauteados, com as coordenadas, para conferência manual"
+                 "JFS Forge - Notas da Versão",
+                 $"Versão {versaoFormatada}\n\n" +
+                 "Novidades:\n" +
+                 "• Barra Entre Blocos: cria uma barra de aço horizontal selecionando a parede e dois blocos das pontas\n" +
+                 "• A barra cobre todos os blocos do trecho, fica centralizada e marca as canaletas dos blocos que não estão em grupo\n" +
+                 "• Ao final, você escolhe se a barra recebe dobras nas pontas"
             );
 
             return Result.Succeeded;

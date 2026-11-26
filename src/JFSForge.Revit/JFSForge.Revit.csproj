@@ -7,7 +7,7 @@
 		<PlatformTarget>x64</PlatformTarget>
 		<Platforms>x64</Platforms>
 		<UseWPF>true</UseWPF>
-		<Version>0.7.0</Version>
+		<Version>0.8.0</Version>
 	</PropertyGroup>
 
 	<PropertyGroup Condition="$(Configuration.Contains('R27'))">
@@ -118,6 +118,38 @@
 		<None Include="..\..\resources\icons\ribbon\Renumerador16.png">
 			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
 			<Link>Resources\Renumerador16.png</Link>
+		</None>
+		<None Include="..\..\resources\icons\ribbon\RenumerarGeral32.png">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+			<Link>Resources\RenumerarGeral32.png</Link>
+		</None>
+		<None Include="..\..\resources\icons\ribbon\RenumerarGeral16.png">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+			<Link>Resources\RenumerarGeral16.png</Link>
+		</None>
+		<None Include="..\..\resources\icons\ribbon\RenumerarPorParede32.png">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+			<Link>Resources\RenumerarPorParede32.png</Link>
+		</None>
+		<None Include="..\..\resources\icons\ribbon\RenumerarPorParede16.png">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+			<Link>Resources\RenumerarPorParede16.png</Link>
+		</None>
+		<None Include="..\..\resources\icons\ribbon\SoAlteradosGeral32.png">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+			<Link>Resources\SoAlteradosGeral32.png</Link>
+		</None>
+		<None Include="..\..\resources\icons\ribbon\SoAlteradosGeral16.png">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+			<Link>Resources\SoAlteradosGeral16.png</Link>
+		</None>
+		<None Include="..\..\resources\icons\ribbon\SoAlteradosPorParede32.png">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+			<Link>Resources\SoAlteradosPorParede32.png</Link>
+		</None>
+		<None Include="..\..\resources\icons\ribbon\SoAlteradosPorParede16.png">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+			<Link>Resources\SoAlteradosPorParede16.png</Link>
 		</None>
 		<None Include="..\..\resources\icons\ribbon\AtivarFiltrosDWG32.png">
 			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>

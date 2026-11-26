@@ -1,6 +1,9 @@
 ﻿JFS Forge - Instalação Concluída
 
-O JFS Forge versão 0.7.0 foi instalado com sucesso!
+O JFS Forge versão 0.8.0 foi instalado com sucesso!
+
+O comando Barra Entre Blocos está no painel Aço, na aba
+JFS-Alvenaria.
 
 Em caso de dúvidas ou problemas, entre em contato com o
 desenvolvedor.

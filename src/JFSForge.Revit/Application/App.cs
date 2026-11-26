@@ -44,6 +44,11 @@ public class App : IExternalApplication
                 "Calcula e cria automaticamente o aço horizontal de cintas, vergas e contravergas",
                 "ArmadorDeParedes32.png", "ArmadorDeParedes16.png");
 
+            CreateButton(application, "JFS-Alvenaria", "Aço", "BarraEntreBlocosButton",
+                "Barra Entre\nBlocos", "JFSForge.Revit.Commands.BarraHorizontalEntreBlocosCommand",
+                "Cria uma barra de aço horizontal entre dois blocos selecionados, com dobras opcionais e marcação de canaleta",
+                "ArmadorDeParedes32.png", "ArmadorDeParedes16.png");
+
             CreateButton(application, "JFS-Alvenaria", "Aço", "GrauteadorButton",
                 "Grautear\nPilaretes", "JFSForge.Revit.Commands.GrauteadorExternalCommand",
                 "Cria pilaretes de graute vertical a partir de septos identificados nos blocos selecionados",
@@ -57,22 +62,22 @@ public class App : IExternalApplication
             CreateButton(application, "JFS-Alvenaria", "Renumerar Aço Horizontal", "RenumerarGeralButton",
                 "Renumerar\nGeral", "JFSForge.Revit.Commands.RenumerarGeralCommand",
                 "Refaz o código e a numeração de todo o aço horizontal, em sequência única por coordenada",
-                "Renumerar32.png", "Renumerar16.png");
+                "RenumerarGeral32.png", "RenumerarGeral16.png");
 
             CreateButton(application, "JFS-Alvenaria", "Renumerar Aço Horizontal", "RenumerarGeralPorParedeButton",
                 "Renumerar\nPor Parede", "JFSForge.Revit.Commands.RenumerarGeralPorParedeCommand",
                 "Refaz o código e a numeração de todo o aço horizontal, reiniciando em 1 a cada parede",
-                "Renumerar32.png", "Renumerar16.png");
+                "RenumerarPorParede32.png", "RenumerarPorParede16.png");
 
             CreateButton(application, "JFS-Alvenaria", "Renumerar Aço Horizontal", "RenumerarAlteradosButton",
                 "Só Alterados\nGeral", "JFSForge.Revit.Commands.RenumerarAlteradosCommand",
                 "Mantém o número das barras cujo código não mudou, em sequência única por coordenada",
-                "Renumerar32.png", "Renumerar16.png");
+                "SoAlteradosGeral32.png", "SoAlteradosGeral16.png");
 
             CreateButton(application, "JFS-Alvenaria", "Renumerar Aço Horizontal", "RenumerarAlteradosPorParedeButton",
                 "Só Alterados\nPor Parede", "JFSForge.Revit.Commands.RenumerarAlteradosPorParedeCommand",
                 "Mantém o número das barras cujo código não mudou, reiniciando em 1 a cada parede",
-                "Renumerar32.png", "Renumerar16.png");
+                "SoAlteradosPorParede32.png", "SoAlteradosPorParede16.png");
 
             CreateButton(application, "JFS-Alvenaria", "Elevações", "ElevationCreatorButton",
                 "Criar\nElevações", "JFSForge.Revit.Commands.ElevationCreatorExternalCommandRevit",
