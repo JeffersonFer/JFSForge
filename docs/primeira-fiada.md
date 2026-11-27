@@ -415,7 +415,8 @@ Core/PrimeiraFiada/
 - Teste `RefazerUmaParede_ApagaSoOsBlocosDelaERefazIgual`: planta modular lançada parede por parede, depois cada uma de
   três paredes refeita — mesmas peças nos mesmos lugares, sem sobrepor as vizinhas.
 - A marca de dono (Extensible Storage, D6) ficou para a etapa 7 (conferência de donos), que é quem a usa. Pendência para
-  ela: o `VendorId` do .addin ("Jefferson Fernando Santana", com espaços) talvez não sirva para `AccessLevel.Vendor`.
+  ela: o `VendorId` dos .addin passou a "Jefferson_Fernando_Santana" (sem espaços), para servir ao `AccessLevel.Vendor`;
+  conferir com `SchemaBuilder.VendorIdIsValid` ao criar o esquema.
 
 ### Etapa 5d — o que existe
 - Motivo: rodando parede por parede, cada rodada otimizava só a própria parede e as rodadas discordavam
