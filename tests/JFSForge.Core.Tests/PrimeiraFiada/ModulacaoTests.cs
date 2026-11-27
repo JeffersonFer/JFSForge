@@ -173,6 +173,25 @@ namespace JFSForge.Core.Tests.PrimeiraFiada
         }
 
         [Fact]
+        public void NoveEncostadoNaQuinaEhRarissimo_QuatroEhPermitido()
+        {
+            var linha = Core.PrimeiraFiada.Linhas.RegistroDeLinhas.PorId("14")!;
+            PecaDaLinha Peca(int comprimento) => linha.PorComprimento(comprimento)!;
+            var regra = new Core.PrimeiraFiada.Regras.Preferencias.PecaEncostadaNaQuina();
+            var contexto = new ContextoDeAvaliacao(null!, ConfiguracaoPrimeiraFiada.Fabrica());
+
+            // Parede que passa no canto: a peça logo depois da quina.
+            var passaNoCanto = new SegmentoDeModulacao(linha, 200, TipoDePonta.Canto, TipoDePonta.Encontro, "teste", TipoDeNo.L, TipoDeNo.L);
+            Assert.Equal(250, regra.Avaliar(new Candidato(passaNoCanto, new[] { Peca(34), Peca(9), Peca(39) }), contexto).Custo);
+            Assert.Equal(0, regra.Avaliar(new Candidato(passaNoCanto, new[] { Peca(34), Peca(4), Peca(39) }), contexto).Custo);
+
+            // Parede que para no L: a primeira peça, perpendicular à quina da outra.
+            var paraNoL = new SegmentoDeModulacao(linha, 200, TipoDePonta.Encontro, TipoDePonta.Encontro, "teste", TipoDeNo.L, TipoDeNo.T);
+            Assert.Equal(250, regra.Avaliar(new Candidato(paraNoL, new[] { Peca(9), Peca(39), Peca(39) }), contexto).Custo);
+            Assert.Equal(0, regra.Avaliar(new Candidato(paraNoL, new[] { Peca(4), Peca(39), Peca(39) }), contexto).Custo);
+        }
+
+        [Fact]
         public void QuatroPodeFicarNaAmarracaoDoL()
         {
             // Ponta que para num L: o 4 encostado perpendicular ao bloco que entra no nó não é empurrado para o meio.

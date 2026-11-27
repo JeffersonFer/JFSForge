@@ -100,6 +100,46 @@ namespace JFSForge.Core.PrimeiraFiada.Regras.Preferencias
         }
     }
 
+    /// <summary>
+    /// Custo extra da peça encostada numa quina de L, lido da tabela da linha (<see cref="CustoDaPeca.EncostadaNaQuina"/>;
+    /// linha 14: o 9 é raríssimo, o 4 é permitido). Encostar na quina = ao lado da peça da quina (na parede que passa) ou
+    /// primeira peça da parede que para no L (perpendicular à quina).
+    /// </summary>
+    public sealed class PecaEncostadaNaQuina : IRegraDeModulacao
+    {
+        public string Id => "peca-encostada-na-quina";
+        public string Nome => "Peça encostada na quina";
+        public string Descricao => "Peça ao lado da quina do L, ou na ponta que para no L, custa o valor da coluna da tabela.";
+        public TipoDeRegra Tipo => TipoDeRegra.Preferencia;
+        public double PesoDeFabrica => 1;
+
+        public ResultadoDeRegra Avaliar(Candidato candidato, ContextoDeAvaliacao contexto)
+        {
+            var pecas = candidato.Pecas;
+            var segmento = candidato.Segmento;
+            var tabela = segmento.Linha.CustoDasPecas;
+            var indicesEncostados = new List<int>();
+
+            if (pecas.Count == 0)
+                return ResultadoDeRegra.Ok;
+
+            // Parede que passa no canto: a peça logo depois da quina.
+            if (segmento.PontaInicio == TipoDePonta.Canto && pecas.Count > 1)
+                indicesEncostados.Add(1);
+            if (segmento.PontaFim == TipoDePonta.Canto && pecas.Count > 1)
+                indicesEncostados.Add(pecas.Count - 2);
+
+            // Parede que para no L: a primeira peça, perpendicular à quina da outra.
+            if (segmento.PontaEhAmarracaoDeL(doInicio: true))
+                indicesEncostados.Add(0);
+            if (segmento.PontaEhAmarracaoDeL(doInicio: false))
+                indicesEncostados.Add(pecas.Count - 1);
+
+            var custo = indicesEncostados.Distinct().Sum(indice => tabela.Da(pecas[indice].ComprimentoCm).EncostadaNaQuina);
+            return ResultadoDeRegra.Custar(custo, custo > 0 ? "peça encostada na quina" : null);
+        }
+    }
+
     /// <summary>Prefere fechar exatamente: folga e acréscimo nas juntas custam por centímetro.</summary>
     public sealed class FolgaMinima : IRegraDeModulacao
     {

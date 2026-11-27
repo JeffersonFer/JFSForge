@@ -27,6 +27,10 @@ namespace JFSForge.Core.PrimeiraFiada.Linhas
     /// true = como compensador, pode ficar na ponta que para num L (perpendicular ao bloco que entra no nó) sem ser
     /// empurrado para o meio da parede.
     /// </param>
+    /// <param name="EncostadaNaQuina">
+    /// Custo extra quando a peça encosta numa quina de L: ao lado da peça da quina (parede que passa) ou como primeira
+    /// peça da parede que para no L (perpendicular à quina).
+    /// </param>
     public sealed record CustoDaPeca(
         double NoTrecho,
         double? NaQuina,
@@ -34,7 +38,8 @@ namespace JFSForge.Core.PrimeiraFiada.Linhas
         bool AvisarNoTrecho = false,
         int MaximoPorTrecho = 2,
         bool PodeEncostarNo54 = true,
-        bool PodeFicarNaAmarracaoDoL = false)
+        bool PodeFicarNaAmarracaoDoL = false,
+        double EncostadaNaQuina = 0)
     {
         public double? No(LugarDaPeca lugar) => lugar switch
         {

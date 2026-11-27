@@ -21,7 +21,7 @@ namespace JFSForge.Core.PrimeiraFiada.Linhas
             //                 no trecho   na quina   na ponta livre
             [39] = new CustoDaPeca(0,       0,         0),
             [19] = new CustoDaPeca(5,       null,      0),
-            [9]  = new CustoDaPeca(30,      null,      null, PodeEncostarNo54: false),
+            [9]  = new CustoDaPeca(30,      null,      null, PodeEncostarNo54: false, EncostadaNaQuina: 250),
             [4]  = new CustoDaPeca(10,      null,      null, MaximoPorTrecho: 4, PodeFicarNaAmarracaoDoL: true),
         });
 

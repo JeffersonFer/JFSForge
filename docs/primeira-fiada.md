@@ -159,6 +159,8 @@ já pensada para a amarração das fiadas de cima.
     num L, perpendicular ao bloco que entra no nó). O **9 nunca perpendicular ao 54** (`NuncaEncostadaNo54`: ponta que
     para num T ou numa cruz). Os trechos guardam o tipo de nó de cada ponta (`NoDoInicio`, `NoDoFim`).
     Limitação: o 54 usado como quina de L não é visto pela outra parede (ela não sabe qual peça fez a quina).
+  - **9 encostado na quina do L: raríssimo** (coluna `EncostadaNaQuina` da tabela, 9 = 250, regra `PecaEncostadaNaQuina`);
+    o 4 é permitido. Vale ao lado da peça da quina (parede que passa) e na ponta que para no L (perpendicular à quina).
   - Ficaram para revisar depois: menos peças (1),
     folga mínima (4/cm). Linha 19: tabela provisória, ainda não revisada.
 

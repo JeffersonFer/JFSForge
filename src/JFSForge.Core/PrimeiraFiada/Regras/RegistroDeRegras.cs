@@ -40,6 +40,7 @@ namespace JFSForge.Core.PrimeiraFiada.Regras
             new MenosPecas(),
             new CompensadorNoMeioDaParede(),           // 4 e 9 empurrados para o meio (o 4 pode ficar na amarração do L)
             new CompensadorAoLadoDoCinquentaEQuatro(),  // evitar ao máximo 4 ou 9 encostado no 54
+            new PecaEncostadaNaQuina(),                 // 9 encostado na quina do L: raríssimo (coluna da tabela)
             new FolgaMinima(),
         };
 

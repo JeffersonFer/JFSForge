@@ -11,6 +11,7 @@ A lógica de geometria (grafo, segmentos, gerador de candidatos) não tem prefer
 | Permitir ou proibir uma peça na quina do L ou na ponta livre | `Linhas/Linha14.cs` → colunas "na quina" e "na ponta livre" (`null` = proibida) |
 | Proibir uma peça encostada (perpendicular) no 54 do T/cruz | `Linhas/Linha14.cs` → `PodeEncostarNo54: false` |
 | Deixar um compensador ficar na amarração do L | `Linhas/Linha14.cs` → `PodeFicarNaAmarracaoDoL: true` |
+| Custo extra de uma peça encostada na quina do L | `Linhas/Linha14.cs` → `EncostadaNaQuina` |
 | Avisar o usuário quando uma peça for usada fora da ponta livre | `Linhas/Linha14.cs` → `AvisarNoTrecho: true` |
 | Limitar quantas peças de um tipo cabem num trecho | `Linhas/Linha14.cs` → `MaximoPorTrecho` |
 | Mudar o peso de uma regra de posição (compensador no meio da parede, ao lado do 54…) | `Regras/Preferencias/PosicaoEFolga.cs` → `PesoDeFabrica` |
