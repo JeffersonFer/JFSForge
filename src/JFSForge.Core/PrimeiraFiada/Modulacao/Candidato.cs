@@ -37,28 +37,54 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
         /// <summary>Espaço vazio depois da última peça (só em ponta livre).</summary>
         public double FolgaFimCm { get; }
 
-        /// <summary>Quanto cada junta entre peças tem a mais que a junta nominal (opção "distribuir nas juntas").</summary>
+        /// <summary>
+        /// Quanto cada junta tem a mais (positivo) ou a menos (negativo) que a junta nominal: juntas variáveis, usadas quando
+        /// o trecho está fora do módulo. Vale para as juntas entre peças e para as juntas das pontas marcadas abaixo.
+        /// </summary>
         public double AcrescimoPorJuntaCm { get; }
 
+        /// <summary>A junta da ponta do início (encostada num encontro ou num 54) também varia.</summary>
+        public bool JuntaDoInicioVaria { get; }
+
+        /// <summary>A junta da ponta do fim (encostada num encontro ou num 54) também varia.</summary>
+        public bool JuntaDoFimVaria { get; }
+
         public Candidato(SegmentoDeModulacao segmento, IReadOnlyList<PecaDaLinha> pecas,
-                         double folgaInicioCm = 0, double folgaFimCm = 0, double acrescimoPorJuntaCm = 0)
+                         double folgaInicioCm = 0, double folgaFimCm = 0, double acrescimoPorJuntaCm = 0,
+                         bool juntaDoInicioVaria = false, bool juntaDoFimVaria = false)
         {
             Segmento = segmento;
             Pecas = pecas;
             FolgaInicioCm = folgaInicioCm;
             FolgaFimCm = folgaFimCm;
             AcrescimoPorJuntaCm = acrescimoPorJuntaCm;
+            JuntaDoInicioVaria = juntaDoInicioVaria;
+            JuntaDoFimVaria = juntaDoFimVaria;
         }
 
         public int Quantidade => Pecas.Count;
 
         public double FolgaTotalCm => FolgaInicioCm + FolgaFimCm;
 
+        /// <summary>As juntas foram alteradas para fechar o trecho (fora do módulo).</summary>
+        public bool TemJuntasVariaveis => Math.Abs(AcrescimoPorJuntaCm) > 1e-9;
+
+        /// <summary>Espessura real de cada junta variável (nominal + acréscimo).</summary>
+        public double JuntaRealCm => Segmento.Linha.JuntaCm + AcrescimoPorJuntaCm;
+
+        /// <summary>Quantas juntas variam: entre peças, mais as das pontas marcadas.</summary>
+        public int QuantidadeDeJuntasVariaveis
+            => !TemJuntasVariaveis ? 0 : Math.Max(Pecas.Count - 1, 0) + (JuntaDoInicioVaria ? 1 : 0) + (JuntaDoFimVaria ? 1 : 0);
+
+        private double AcrescimoNaPontaDoInicio => JuntaDoInicioVaria ? AcrescimoPorJuntaCm : 0;
+
+        private double AcrescimoNaPontaDoFim => JuntaDoFimVaria ? AcrescimoPorJuntaCm : 0;
+
         /// <summary>Peças com as posições calculadas (junta nominal + acréscimo).</summary>
         public IReadOnlyList<PecaPosicionada> Posicionadas()
         {
             var posicionadas = new List<PecaPosicionada>(Pecas.Count);
-            var inicioDaProximaPeca = FolgaInicioCm;
+            var inicioDaProximaPeca = FolgaInicioCm + AcrescimoNaPontaDoInicio;
             var juntaEfetiva = Segmento.Linha.JuntaCm + AcrescimoPorJuntaCm;
 
             foreach (var peca in Pecas)
@@ -70,7 +96,7 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
             return posicionadas;
         }
 
-        /// <summary>Comprimento ocupado: peças + juntas entre elas + folgas.</summary>
+        /// <summary>Comprimento ocupado: peças + juntas entre elas + acréscimo nas juntas das pontas + folgas.</summary>
         public double ComprimentoOcupadoCm
         {
             get
@@ -79,7 +105,7 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
                     return FolgaTotalCm;
 
                 var comprimentoDasJuntas = (Pecas.Count - 1) * (Segmento.Linha.JuntaCm + AcrescimoPorJuntaCm);
-                return Pecas.Sum(peca => peca.ComprimentoCm) + comprimentoDasJuntas + FolgaTotalCm;
+                return Pecas.Sum(peca => peca.ComprimentoCm) + comprimentoDasJuntas + AcrescimoNaPontaDoInicio + AcrescimoNaPontaDoFim + FolgaTotalCm;
             }
         }
 

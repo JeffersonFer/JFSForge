@@ -7,7 +7,7 @@ namespace JFSForge.Core.PrimeiraFiada.Regras.Restricoes
     {
         public string Id => "medidas-dentro-dos-limites";
         public string Nome => "Juntas e folgas dentro dos limites";
-        public string Descricao => "Folga só em ponta livre e até o máximo configurado; acréscimo nas juntas até o máximo configurado.";
+        public string Descricao => "Folga só em ponta livre e até o máximo configurado; juntas variáveis dentro dos limites aceitos.";
         public TipoDeRegra Tipo => TipoDeRegra.Restricao;
         public double PesoDeFabrica => 1;
 
@@ -26,8 +26,8 @@ namespace JFSForge.Core.PrimeiraFiada.Regras.Restricoes
             if (candidato.FolgaTotalCm > opcoes.FolgaMaximaCm + tolerancia)
                 return ResultadoDeRegra.Eliminar($"folga de {candidato.FolgaTotalCm:0.#} cm acima do máximo");
 
-            if (candidato.AcrescimoPorJuntaCm > opcoes.AcrescimoMaximoPorJuntaCm + 1e-9)
-                return ResultadoDeRegra.Eliminar($"juntas com {candidato.AcrescimoPorJuntaCm:0.##} cm a mais, acima do máximo");
+            if (candidato.TemJuntasVariaveis && !opcoes.JuntaAceita(candidato.JuntaRealCm))
+                return ResultadoDeRegra.Eliminar($"juntas de {candidato.JuntaRealCm:0.##} cm, fora dos limites aceitos");
 
             return ResultadoDeRegra.Ok;
         }

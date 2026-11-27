@@ -215,10 +215,12 @@ namespace JFSForge.Core.Tests.PrimeiraFiada
         }
 
         [Fact]
-        public void ForaDoModulo_FolgaFicaNaPontaLivre()
+        public void ForaDoModulo_OpcaoFolgaNaPontaLivre()
         {
-            // 2 × 39 + 1 junta = 79; sobram 2 cm (nenhuma combinação fecha 81 exatamente).
-            var resultado = Modular(BlocosDe14, 81, TipoDePonta.Livre, TipoDePonta.Encontro);
+            // Opção não padrão. 2 × 39 + 1 junta = 79; sobram 2 cm (nenhuma combinação fecha 81 exatamente).
+            var configuracao = ConfiguracaoPrimeiraFiada.Fabrica();
+            configuracao.ForaDoModulo.Comportamento = ComportamentoForaDoModulo.FolgaNaPontaLivre;
+            var resultado = Modular(BlocosDe14, 81, TipoDePonta.Livre, TipoDePonta.Encontro, configuracao);
             var candidato = resultado.Escolhido!.Candidato;
 
             Assert.Equal(new[] { 39, 39 }, ComprimentosEscolhidos(resultado));
@@ -228,12 +230,42 @@ namespace JFSForge.Core.Tests.PrimeiraFiada
         }
 
         [Fact]
-        public void ForaDoModulo_SemPontaLivreNaoFechaEAvisa()
+        public void ForaDoModulo_PadraoFechaNasJuntasNuncaDeixaSemBloco()
         {
+            // 81 entre dois encontros: 39 + 39 = 79 com 1 junta; os 2 cm vão para as 3 juntas (a do meio e as das pontas).
             var resultado = Modular(BlocosDe14, 81, TipoDePonta.Encontro, TipoDePonta.Encontro);
+            var candidato = resultado.Escolhido!.Candidato;
 
-            Assert.Null(resultado.Escolhido);
-            Assert.Contains(resultado.Avisos, aviso => aviso.Contains("sem modulação"));
+            Assert.Equal(new[] { 39, 39 }, ComprimentosEscolhidos(resultado));
+            Assert.Equal(3, candidato.QuantidadeDeJuntasVariaveis);
+            Assert.Equal(1 + 2.0 / 3, candidato.JuntaRealCm, 6);
+            Assert.Equal(81, candidato.ComprimentoOcupadoCm, 6);
+        }
+
+        [Theory]
+        [InlineData(82)]   // 2 cm a mais que 80 → juntas maiores
+        [InlineData(78)]   // 2 cm a menos que 80 → juntas menores
+        [InlineData(253)]
+        [InlineData(257)]
+        public void ForaDoModulo_JuntasParaMaisOuParaMenosNaFaixaIdeal(double comprimento)
+        {
+            var configuracao = ConfiguracaoPrimeiraFiada.Fabrica();
+            var resultado = Modular(BlocosDe14, comprimento, TipoDePonta.Encontro, TipoDePonta.Encontro, configuracao);
+            var candidato = resultado.Escolhido!.Candidato;
+
+            Assert.True(candidato.TemJuntasVariaveis);
+            Assert.True(configuracao.ForaDoModulo.JuntaNaFaixaIdeal(candidato.JuntaRealCm), $"{comprimento}: junta {candidato.JuntaRealCm:0.##}");
+            Assert.Equal(comprimento, candidato.ComprimentoOcupadoCm, 6);
+        }
+
+        [Theory]
+        [InlineData(280)]
+        [InlineData(320)]
+        public void NoModulo_NuncaUsaJuntasVariaveis(double comprimento)
+        {
+            // Medida que fecha com peças: as juntas variáveis nunca substituem um 4 ou um 9.
+            var resultado = Modular(BlocosDe14, comprimento - 1, TipoDePonta.Encontro, TipoDePonta.Encontro);
+            Assert.False(resultado.Escolhido!.Candidato.TemJuntasVariaveis, resultado.Escolhido.Candidato.Resumo());
         }
 
         [Fact]
@@ -254,13 +286,15 @@ namespace JFSForge.Core.Tests.PrimeiraFiada
             var configuracao = ConfiguracaoPrimeiraFiada.Fabrica();
             configuracao.ForaDoModulo.Comportamento = ComportamentoForaDoModulo.DistribuirNasJuntas;
 
-            // 7 × 39 + 6 juntas = 279; sobra 1 cm em 6 juntas.
+            // 7 × 39 + 6 juntas = 279; sobra 1 cm em 8 juntas (6 entre peças + as 2 das pontas encostadas nos encontros).
             var resultado = Modular(BlocosDe14, 280, TipoDePonta.Encontro, TipoDePonta.Encontro, configuracao);
             var candidato = resultado.Escolhido!.Candidato;
 
             Assert.Equal(Enumerable.Repeat(39, 7), ComprimentosEscolhidos(resultado));
-            Assert.Equal(1.0 / 6, candidato.AcrescimoPorJuntaCm, 6);
+            Assert.Equal(1.0 / 8, candidato.AcrescimoPorJuntaCm, 6);
+            Assert.True(candidato.JuntaDoInicioVaria && candidato.JuntaDoFimVaria);
             Assert.Equal(280, candidato.ComprimentoOcupadoCm, 6);
+            Assert.Equal(1.0 / 8, candidato.Posicionadas()[0].InicioCm, 6); // a primeira peça começa depois da junta alargada
         }
 
         [Fact]

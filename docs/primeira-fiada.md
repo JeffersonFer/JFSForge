@@ -243,6 +243,20 @@ Core/PrimeiraFiada/
   O usuário pode impor a regra refazendo com "ela e arredores" (D5).
 - Observação: a escolha é gulosa (melhor para a parede atual); a ordem de processamento influencia o resultado — aceito por projeto.
 
+### D16 — Paredes fora do módulo: juntas variáveis
+- Decisão do usuário: **nunca deixar trecho sem bloco**. A diferença que nenhuma combinação de peças fecha (menos que o
+  menor passo: 5 cm na linha 14) vai para as **juntas**, para mais ou para menos, distribuída por todas as juntas do
+  trecho (entre peças e as das pontas encostadas num encontro ou num 54). As juntas nunca fazem o papel de um 4 ou 9:
+  paredes modulares não mudam (conferido peça a peça em 3 plantas).
+- Faixa ideal da junta **0,5 a 2 cm**; fora dela só em último caso (custo alto, aviso). Limites aceitos 0,3 a 4 cm.
+  Faixa e limites na configuração (`OpcoesForaDoModulo`); custos nos pesos da linha (`PorCentimetroDeJuntaVariavel` = 10,
+  `JuntaForaDaFaixaIdeal` = 300). Padrão de fábrica: `DistribuirNasJuntas` (as opções folga na ponta livre e não lançar
+  continuam disponíveis).
+- No Revit, as paredes com juntas variáveis ficam **vermelhas na vista ativa** (Sobrepor gráficos › Por elemento) e o
+  aviso final lista cada uma com a junta usada. Ao rodar de novo numa parede que passou a fechar, a marca vermelha
+  (só a nossa) é retirada.
+
+
 ## Convenções de código
 
 - **Nomes que se explicam**, em português, para variáveis, parâmetros e parâmetros de lambda:
@@ -386,8 +400,7 @@ Core/PrimeiraFiada/
   - Peças de vizinhas que caem na mesma linha não são lançadas (D2).
 - Relatório com três opções: **Lançar a 1ª fiada** · **Lançar a 1ª e a 2ª prevista** (só para conferência visual da
   amarração, 20 cm acima) · Copiar o relatório (volta para a janela).
-- Provisório para os testes: linhas que não fecham são lançadas só nas partes que fecharam (inclusive peças de T).
-  A decisão definitiva sobre paredes fora do módulo está em aberto.
+- Linhas que não fecham nem com juntas variáveis (caso extremo) são lançadas só nas partes que fecharam.
 - A marca de dono (Extensible Storage, D6) ficou para a 5c, onde passa a ser usada.
 
 ### Etapa 5d — o que existe
@@ -411,8 +424,6 @@ Core/PrimeiraFiada/
 
 ## Em aberto (próximos pontos)
 
-- **Paredes fora do módulo**: avisar e sugerir medidas (linha sem blocos) ou deslocar a peça de T? A decidir com o
-  usuário depois de ver os blocos lançados.
 - A janela de configurações (etapa 6) deve listar também as regras de amarração.
 - Calibrar os pesos de fábrica das regras. O limiar 100 foi calibrado com as regras antigas: recalibrar quando a tabela
   de peças estabilizar.

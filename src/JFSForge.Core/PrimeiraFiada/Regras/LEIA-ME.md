@@ -49,6 +49,8 @@ Trecho que não fecha de jeito nenhum custa 1.000.000 (`ModuladorDeLinha.CustoDe
 | Proibir uma peça perpendicular ao 54 do T/cruz | `Linha14.cs` → PEÇAS → `PodeEncostarNo54Perpendicular = false` |
 | Avisar quando uma peça for usada | `Linha14.cs` → PEÇAS → `AvisarNoTrecho = true` |
 | Mudar a amarração entre a 1ª e a 2ª fiada | `Linha14.cs` → PESOS |
+| Mudar o custo das juntas variáveis (fora do módulo) | `Linha14.cs` → PESOS (`PorCentimetroDeJuntaVariavel`, `JuntaForaDaFaixaIdeal`) |
+| Mudar a faixa ideal das juntas (0,5–2 cm) ou o comportamento fora do módulo | configuração `ForaDoModulo` (`ConfiguracaoPrimeiraFiada.cs`) |
 | Testar mais (ou menos) combinações | `Linha14.cs` → LIMITES (e PEÇAS → `MaximoPorTrecho`) |
 | Ligar/desligar uma regra | `Regras/RegistroDeRegras.cs` (uma linha por regra) |
 | Mudar quem passa no L (convenção) | `Regras/QuemPassa/DecisaoDeQuemPassa.cs` + configuração `RegrasDeQuemPassa` |
@@ -71,7 +73,7 @@ Regras/
     PecaForaDoMeioDaParede.cs     empurra 4 e 9 para o meio
     PecaAoLadoDo54.cs             evita 4 e 9 encostados no 54
     PecaEncostadaNaQuina.cs       9 na quina do L: raríssimo
-    MenosPecasEFolga.cs           por peça usada; por cm de folga
+    MenosPecasEFolga.cs           por peça usada; folga na ponta livre; juntas variáveis (fora do módulo)
   Amarracao/                entre a 1ª fiada e a 2ª prevista
     RegrasDeJuntas.cs             junta a prumo, amarração fraca, menor que meio bloco
   QuemPassa/                quem passa em cada encontro na 1ª fiada (a 2ª é sempre o inverso)

@@ -45,7 +45,8 @@ namespace JFSForge.Core.PrimeiraFiada.Regras
             new PecaAoLadoDo54(),               // tabela: AoLadoDo54 (evitar 4 e 9 encostados no 54)
             new PecaEncostadaNaQuina(),         // tabela: EncostadaNaQuina (9 na quina do L: raríssimo)
             new MenosPecas(),                   // pesos: PorPecaUsada
-            new FolgaMinima(),                  // pesos: PorCentimetroDeFolga
+            new FolgaMinima(),                  // pesos: PorCentimetroDeFolga (só na opção folga na ponta livre)
+            new JuntasVariaveis(),              // pesos: PorCentimetroDeJuntaVariavel, JuntaForaDaFaixaIdeal (fora do módulo)
         };
 
         /// <summary>Todas as regras que valem para a linha (gerais não desligadas pela linha + próprias), antes da configuração.</summary>

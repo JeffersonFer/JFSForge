@@ -163,14 +163,34 @@ namespace JFSForge.Core.Tests.PrimeiraFiada
         }
 
         [Fact]
-        public void PlantaDoRevit_ParedeForaDoModuloDeixaALinhaDoTIncompletaComAviso()
+        public void PlantaDoRevit_ParedeForaDoModuloFechaComJuntasVariaveis()
         {
-            // A 113 cm do eixo do canto a peça de T (54 centrada) fica 2 cm fora da grade de 5 cm.
-            var plano = PlanejadorComPrevisao.Planejar(PlantaDoPrimeiroTesteNoRevit(113), ConfiguracaoPrimeiraFiada.Fabrica());
+            // A 113 cm do eixo do canto a peça de T (54 centrada) fica 2 cm fora da grade de 5 cm: nunca deixar sem bloco —
+            // a diferença vai para as juntas, e o trecho fica marcado (o Revit pinta a parede de vermelho).
+            var configuracao = ConfiguracaoPrimeiraFiada.Fabrica();
+            var plano = PlanejadorComPrevisao.Planejar(PlantaDoPrimeiroTesteNoRevit(113), configuracao);
+
+            Assert.All(plano.Linhas, linha =>
+            {
+                Assert.True(linha.PrimeiraFiada.Completa, $"1ª incompleta: {string.Join(", ", linha.Linha.Paredes)}");
+                Assert.True(linha.SegundaFiadaPrevista.Completa, $"2ª incompleta: {string.Join(", ", linha.Linha.Paredes)}");
+            });
 
             var linhaDeBaixo = plano.LinhaDaParede("3");
-            Assert.False(linhaDeBaixo.PrimeiraFiada.Completa);
-            Assert.Contains(linhaDeBaixo.PrimeiraFiada.Avisos, aviso => aviso.Contains("sem modulação"));
+            var trechos = linhaDeBaixo.PrimeiraFiada.JuntasVariaveis;
+            Assert.NotEmpty(trechos);
+            Assert.All(trechos, trecho => Assert.Contains("3", trecho.Paredes));
+            Assert.All(trechos, trecho => Assert.True(configuracao.ForaDoModulo.JuntaNaFaixaIdeal(trecho.JuntaRealCm)));
+            Assert.Contains(linhaDeBaixo.PrimeiraFiada.Avisos, aviso => aviso.Contains("fora do módulo"));
+        }
+
+        [Fact]
+        public void PlantaAleatoriaDoRevit_NuncaDeixaTrechoSemBloco()
+        {
+            // Planta do segundo teste no Revit: quase todas as medidas fora do módulo.
+            var plano = PlanejadorComPrevisao.Planejar(PlantaAleatoriaDoSegundoTesteNoRevit(), ConfiguracaoPrimeiraFiada.Fabrica());
+
+            Assert.Equal(0, SegmentosSemModulacao(plano));
         }
 
         /// <summary>Planta do segundo teste no Revit (paredes aleatórias, quase todas fora do módulo de 5 cm).</summary>

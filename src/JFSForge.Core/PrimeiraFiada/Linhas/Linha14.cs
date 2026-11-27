@@ -79,6 +79,8 @@ namespace JFSForge.Core.PrimeiraFiada.Linhas
         {
             PorPecaUsada = 1,
             PorCentimetroDeFolga = 4,
+            PorCentimetroDeJuntaVariavel = 10,
+            JuntaForaDaFaixaIdeal = 300,
             JuntaAPrumo = 10000,
             JuntaAPrumoAteCm = 3,
             AmarracaoFraca = 50,

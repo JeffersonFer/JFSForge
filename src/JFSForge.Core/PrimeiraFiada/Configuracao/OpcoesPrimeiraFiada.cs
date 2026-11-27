@@ -50,7 +50,10 @@ namespace JFSForge.Core.PrimeiraFiada.Configuracao
         /// <summary>Deixa uma folga na ponta livre, até o limite configurado, com aviso.</summary>
         FolgaNaPontaLivre,
 
-        /// <summary>Distribui a diferença nas juntas, até o limite por junta, com aviso.</summary>
+        /// <summary>
+        /// Padrão: distribui a diferença nas juntas, para mais ou para menos (juntas variáveis), com aviso — nunca deixa o
+        /// trecho sem bloco. Só a sobra que nenhuma combinação de peças fecha (menos que o menor passo, 5 cm na linha 14).
+        /// </summary>
         DistribuirNasJuntas,
 
         /// <summary>Não lança o trecho, com aviso.</summary>

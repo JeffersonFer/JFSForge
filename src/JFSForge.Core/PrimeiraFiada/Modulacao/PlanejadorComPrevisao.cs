@@ -92,6 +92,25 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
             => Linhas.SelectMany(linha => linha.PrimeiraFiada.Pecas).Where(peca => peca.ParedeId == paredeId);
 
         public LinhaPlanejada LinhaDaParede(string paredeId) => Linhas.First(linha => linha.Linha.Paredes.Contains(paredeId));
+
+        /// <summary>
+        /// Paredes que fecharam com juntas variáveis (fora do módulo), na 1ª fiada ou na 2ª prevista, com os trechos de cada uma.
+        /// </summary>
+        public IReadOnlyDictionary<string, List<TrechoComJuntaVariavel>> JuntasVariaveisPorParede()
+        {
+            var porParede = new Dictionary<string, List<TrechoComJuntaVariavel>>();
+
+            foreach (var linha in Linhas)
+            foreach (var trecho in linha.PrimeiraFiada.JuntasVariaveis.Concat(linha.SegundaFiadaPrevista.JuntasVariaveis))
+            foreach (var paredeId in trecho.Paredes)
+            {
+                if (!porParede.TryGetValue(paredeId, out var trechosDaParede))
+                    porParede[paredeId] = trechosDaParede = new List<TrechoComJuntaVariavel>();
+                trechosDaParede.Add(trecho);
+            }
+
+            return porParede;
+        }
     }
 
     /// <summary>

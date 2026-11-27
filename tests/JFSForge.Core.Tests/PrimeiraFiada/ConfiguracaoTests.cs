@@ -14,7 +14,7 @@ namespace JFSForge.Core.Tests.PrimeiraFiada
             Assert.Equal(RegraDoL.Horizontal, configuracao.QuemPassa.CantoL);
             Assert.Equal(RegraDoT.Cabeca, configuracao.QuemPassa.T);
             Assert.Equal(ModoDeOtimizacao.ComLimiar, configuracao.Otimizacao.Modo);
-            Assert.Equal(ComportamentoForaDoModulo.FolgaNaPontaLivre, configuracao.ForaDoModulo.Comportamento);
+            Assert.Equal(ComportamentoForaDoModulo.DistribuirNasJuntas, configuracao.ForaDoModulo.Comportamento);
             Assert.Equal(Tolerancias.FaixaParalelismo.Fabrica, configuracao.Tolerancias.ParalelismoGraus);
             Assert.Empty(configuracao.Validar());
         }

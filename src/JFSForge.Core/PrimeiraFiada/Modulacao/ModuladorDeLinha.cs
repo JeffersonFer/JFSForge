@@ -31,6 +31,9 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
         public override string ToString() => $"{Peca.ComprimentoCm}@{InicioNaLinhaCm:0.#} ({ParedeId}){(Fixa ? " fixa" : "")}";
     }
 
+    /// <summary>Trecho que fechou com juntas variáveis (fora do módulo): quais paredes e qual a junta real.</summary>
+    public sealed record TrechoComJuntaVariavel(IReadOnlySet<string> Paredes, double JuntaRealCm, int QuantidadeDeJuntas, string Descricao);
+
     /// <summary>Resultado da modulação de uma fiada numa linha.</summary>
     public sealed class FiadaModulada
     {
@@ -40,17 +43,22 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
         public double CustoTotal { get; }
         public IReadOnlyList<string> Avisos { get; }
 
+        /// <summary>Trechos que fecharam distribuindo a diferença nas juntas (o Revit pinta essas paredes de vermelho).</summary>
+        public IReadOnlyList<TrechoComJuntaVariavel> JuntasVariaveis { get; }
+
         /// <summary>False se algum segmento ficou sem modulação.</summary>
         public bool Completa => Resultados.All(resultado => resultado.Escolhido != null);
 
         public FiadaModulada(SegmentosDaFiada entrada, IReadOnlyList<ResultadoDaModulacao> resultados,
-                             IReadOnlyList<PecaNaLinha> pecas, double custoTotal, IReadOnlyList<string> avisos)
+                             IReadOnlyList<PecaNaLinha> pecas, double custoTotal, IReadOnlyList<string> avisos,
+                             IReadOnlyList<TrechoComJuntaVariavel>? juntasVariaveis = null)
         {
             Entrada = entrada;
             Resultados = resultados;
             Pecas = pecas;
             CustoTotal = custoTotal;
             Avisos = avisos;
+            JuntasVariaveis = juntasVariaveis ?? Array.Empty<TrechoComJuntaVariavel>();
         }
 
         public LinhaDeModulacao Linha => Entrada.Linha;
@@ -70,8 +78,9 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
                 var pecaAtual = pecasEmOrdem[indice];
                 var espacoEntreElas = pecaAtual.InicioNaLinhaCm - pecaAnterior.FimNaLinhaCm;
 
-                // Espaço pequeno é junta; espaço grande é corte (outra parede atravessando) e não conta como junta.
-                if (espacoEntreElas <= Entrada.Blocos.JuntaCm * 3)
+                // Espaço pequeno é junta (inclusive junta variável, até alguns cm); espaço da largura de uma parede é corte
+                // (outra parede atravessando) e não conta como junta.
+                if (espacoEntreElas < Entrada.Blocos.EspessuraCm / 2.0)
                     juntas.Add((pecaAtual.InicioNaLinhaCm + pecaAnterior.FimNaLinhaCm) / 2.0);
             }
 
@@ -112,6 +121,7 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
         {
             var pecas = new List<PecaNaLinha>();
             var avisos = new List<string>(entrada.Avisos);
+            var juntasVariaveis = new List<TrechoComJuntaVariavel>();
             var custoTotal = 0.0;
 
             foreach (var fixa in entrada.Fixas)
@@ -135,15 +145,26 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
                 custoTotal += escolhido.CustoTotal;
                 avisos.AddRange(CustoDasPecasNoTrecho.Avisos(escolhido.Candidato).Select(aviso => $"{segmentoPosicionado.Segmento.Descricao}: {aviso}."));
 
+                var paredesDoTrecho = new HashSet<string>();
                 foreach (var pecaPosicionada in escolhido.Candidato.Posicionadas())
                 {
                     var inicio = segmentoPosicionado.InicioNaLinhaCm + pecaPosicionada.InicioCm;
                     var centro = inicio + pecaPosicionada.Peca.ComprimentoCm / 2.0;
-                    pecas.Add(new PecaNaLinha(pecaPosicionada.Peca, inicio, entrada.Linha.ParedeEm(centro), fixa: false));
+                    var paredeId = entrada.Linha.ParedeEm(centro);
+                    paredesDoTrecho.Add(paredeId);
+                    pecas.Add(new PecaNaLinha(pecaPosicionada.Peca, inicio, paredeId, fixa: false));
+                }
+
+                var candidato = escolhido.Candidato;
+                if (candidato.TemJuntasVariaveis)
+                {
+                    var descricao = segmentoPosicionado.Segmento.Descricao;
+                    juntasVariaveis.Add(new TrechoComJuntaVariavel(paredesDoTrecho, candidato.JuntaRealCm, candidato.QuantidadeDeJuntasVariaveis, descricao));
+                    avisos.Add($"{descricao}: fora do módulo — {candidato.QuantidadeDeJuntasVariaveis} junta(s) de {candidato.JuntaRealCm:0.##} cm.");
                 }
             }
 
-            return new FiadaModulada(entrada, resultados, pecas.OrderBy(peca => peca.InicioNaLinhaCm).ToList(), custoTotal, avisos);
+            return new FiadaModulada(entrada, resultados, pecas.OrderBy(peca => peca.InicioNaLinhaCm).ToList(), custoTotal, avisos, juntasVariaveis);
         }
     }
 

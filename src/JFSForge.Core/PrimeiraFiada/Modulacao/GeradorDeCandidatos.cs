@@ -73,27 +73,32 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
                 var somaDasEspeciais = especiaisUsadas.Sum(peca => peca.ComprimentoCm);
 
                 // Comprimento total com n inteiros = somaDasEspeciais + n·inteiro + (especiais + n − 1)·junta.
-                var quantidadeDeInteiros = (int)Math.Floor(
+                // O maior n que cabe deixa sobra (juntas maiores); n + 1 passa um pouco do comprimento (juntas menores).
+                var maiorQuantidadeQueCabe = (int)Math.Floor(
                     (comprimentoDoSegmento - somaDasEspeciais - (quantidadeDeEspeciais - 1) * linha.JuntaCm) / passoDoInteiro + 1e-9);
 
-                if (quantidadeDeInteiros < 0 || quantidadeDeEspeciais + quantidadeDeInteiros == 0)
-                    continue;
-
-                var quantidadeDePecas = quantidadeDeEspeciais + quantidadeDeInteiros;
-                var comprimentoOcupado = somaDasEspeciais + quantidadeDeInteiros * blocoInteiro.ComprimentoCm + (quantidadeDePecas - 1) * linha.JuntaCm;
-                var sobra = comprimentoDoSegmento - comprimentoOcupado;
-
-                foreach (var (folgaNoInicio, folgaNoFim, acrescimoPorJunta) in FormasDeTratarASobra(sobra, quantidadeDePecas, segmento, configuracao))
-                foreach (var sequencia in Arranjos(especiaisUsadas, blocoInteiro, quantidadeDeInteiros, linha.Limites.EspeciaisNoMeio))
+                foreach (var quantidadeDeInteiros in new[] { maiorQuantidadeQueCabe, maiorQuantidadeQueCabe + 1 })
                 {
-                    var chave = $"{string.Join(",", sequencia.Select(peca => peca.ComprimentoCm))}|{folgaNoInicio:0.###}|{folgaNoFim:0.###}|{acrescimoPorJunta:0.###}";
-                    if (!sequenciasJaGeradas.Add(chave))
+                    if (quantidadeDeInteiros < 0 || quantidadeDeEspeciais + quantidadeDeInteiros == 0)
                         continue;
 
-                    candidatos.Add(new Candidato(segmento, sequencia, folgaNoInicio, folgaNoFim, acrescimoPorJunta));
+                    var quantidadeDePecas = quantidadeDeEspeciais + quantidadeDeInteiros;
+                    var comprimentoOcupado = somaDasEspeciais + quantidadeDeInteiros * blocoInteiro.ComprimentoCm + (quantidadeDePecas - 1) * linha.JuntaCm;
+                    var sobra = comprimentoDoSegmento - comprimentoOcupado;
 
-                    if (candidatos.Count >= MaximoDeCandidatos)
-                        return new Resultado(candidatos, truncado: true);
+                    foreach (var tratamento in FormasDeTratarASobra(sobra, quantidadeDePecas, segmento, configuracao))
+                    foreach (var sequencia in Arranjos(especiaisUsadas, blocoInteiro, quantidadeDeInteiros, linha.Limites.EspeciaisNoMeio))
+                    {
+                        var chave = $"{string.Join(",", sequencia.Select(peca => peca.ComprimentoCm))}|{tratamento.folgaNoInicio:0.###}|{tratamento.folgaNoFim:0.###}|{tratamento.acrescimoPorJunta:0.###}";
+                        if (!sequenciasJaGeradas.Add(chave))
+                            continue;
+
+                        candidatos.Add(new Candidato(segmento, sequencia, tratamento.folgaNoInicio, tratamento.folgaNoFim, tratamento.acrescimoPorJunta,
+                                                     tratamento.juntaDoInicioVaria, tratamento.juntaDoFimVaria));
+
+                        if (candidatos.Count >= MaximoDeCandidatos)
+                            return new Resultado(candidatos, truncado: true);
+                    }
                 }
             }
 
@@ -124,12 +129,19 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
             }
         }
 
-        private static IEnumerable<(double folgaNoInicio, double folgaNoFim, double acrescimoPorJunta)> FormasDeTratarASobra(
+        private readonly record struct TratamentoDaSobra(
+            double folgaNoInicio, double folgaNoFim, double acrescimoPorJunta, bool juntaDoInicioVaria, bool juntaDoFimVaria);
+
+        /// <summary>
+        /// Como fechar a sobra (positiva: falta peça; negativa: as peças passam um pouco do comprimento).
+        /// Sobra zero → fecha exato. Senão, conforme <see cref="OpcoesForaDoModulo.Comportamento"/>.
+        /// </summary>
+        private static IEnumerable<TratamentoDaSobra> FormasDeTratarASobra(
             double sobra, int quantidadeDePecas, SegmentoDeModulacao segmento, ConfiguracaoPrimeiraFiada configuracao)
         {
-            if (sobra <= configuracao.Tolerancias.FechamentoCm)
+            if (Math.Abs(sobra) <= configuracao.Tolerancias.FechamentoCm)
             {
-                yield return (0, 0, 0);
+                yield return new TratamentoDaSobra(0, 0, 0, false, false);
                 yield break;
             }
 
@@ -138,17 +150,31 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
             switch (opcoes.Comportamento)
             {
                 case ComportamentoForaDoModulo.FolgaNaPontaLivre:
-                    if (sobra <= opcoes.FolgaMaximaCm)
+                    if (sobra > 0 && sobra <= opcoes.FolgaMaximaCm)
                     {
-                        if (segmento.PontaInicio == TipoDePonta.Livre) yield return (sobra, 0, 0);
-                        if (segmento.PontaFim == TipoDePonta.Livre) yield return (0, sobra, 0);
+                        if (segmento.PontaInicio == TipoDePonta.Livre) yield return new TratamentoDaSobra(sobra, 0, 0, false, false);
+                        if (segmento.PontaFim == TipoDePonta.Livre) yield return new TratamentoDaSobra(0, sobra, 0, false, false);
                     }
                     break;
 
                 case ComportamentoForaDoModulo.DistribuirNasJuntas:
-                    var quantidadeDeJuntas = quantidadeDePecas - 1;
-                    if (quantidadeDeJuntas > 0 && sobra / quantidadeDeJuntas <= opcoes.AcrescimoMaximoPorJuntaCm)
-                        yield return (0, 0, sobra / quantidadeDeJuntas);
+                    // Só a sobra que nenhuma combinação de peças fecha: menos que o menor passo (menor peça + junta; 5 cm na
+                    // linha 14). Assim as juntas nunca fazem o papel de um 4 ou de um 9.
+                    var linha = segmento.Linha;
+                    var menorPasso = linha.Pecas.Min(peca => peca.ComprimentoCm) + linha.JuntaCm;
+                    if (Math.Abs(sobra) >= menorPasso - configuracao.Tolerancias.FechamentoCm)
+                        break;
+
+                    // Variam as juntas entre peças e as das pontas que encostam num encontro ou num 54.
+                    var juntaDoInicioVaria = segmento.PontaInicio is TipoDePonta.Encontro or TipoDePonta.PecaFixa;
+                    var juntaDoFimVaria = segmento.PontaFim is TipoDePonta.Encontro or TipoDePonta.PecaFixa;
+                    var quantidadeDeJuntas = quantidadeDePecas - 1 + (juntaDoInicioVaria ? 1 : 0) + (juntaDoFimVaria ? 1 : 0);
+                    if (quantidadeDeJuntas <= 0)
+                        break;
+
+                    var acrescimoPorJunta = sobra / quantidadeDeJuntas;
+                    if (opcoes.JuntaAceita(linha.JuntaCm + acrescimoPorJunta))
+                        yield return new TratamentoDaSobra(0, 0, acrescimoPorJunta, juntaDoInicioVaria, juntaDoFimVaria);
                     break;
 
                 case ComportamentoForaDoModulo.NaoLancar:

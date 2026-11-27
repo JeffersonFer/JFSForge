@@ -82,6 +82,8 @@ namespace JFSForge.Revit.Commands
 
             var incluirSegundaFiada = escolha == EscolhaDoUsuario.LancarPrimeiraESegunda;
             ResultadoDoLancamento lancamento;
+            var foraDoModulo = SoParedesProcessadas(plano.JuntasVariaveisPorParede(), processadas);
+            bool vistaAceitouAMarca;
 
             using (var transacao = new Transaction(documento, incluirSegundaFiada ? "Lançar 1ª e 2ª fiada (conferência)" : "Lançar 1ª fiada"))
             {
@@ -91,10 +93,13 @@ namespace JFSForge.Revit.Commands
                     processadas.ToDictionary(parede => parede.Eixo.Id),
                     configuracao.Catalogo,
                     incluirSegundaFiada);
+
+                // Paredes fora do módulo (juntas variáveis): vermelho na vista ativa, por elemento.
+                vistaAceitouAMarca = MarcadorDeParedesForaDoModulo.Marcar(documento, documento.ActiveView, processadas, foraDoModulo);
                 transacao.Commit();
             }
 
-            MostrarResultadoDoLancamento(plano, lancamento, incluirSegundaFiada);
+            MostrarResultadoDoLancamento(plano, lancamento, incluirSegundaFiada, foraDoModulo, vistaAceitouAMarca, documento.ActiveView.Name, configuracao);
             return Result.Succeeded;
         }
 
@@ -127,7 +132,18 @@ namespace JFSForge.Revit.Commands
             LancarPrimeiraESegunda,
         }
 
-        private static void MostrarResultadoDoLancamento(PlanoDaPrimeiraFiada plano, ResultadoDoLancamento lancamento, bool incluiuSegundaFiada)
+        /// <summary>Juntas variáveis só das paredes processadas (as vizinhas não recebem blocos nem são pintadas).</summary>
+        private static IReadOnlyDictionary<string, List<TrechoComJuntaVariavel>> SoParedesProcessadas(
+            IReadOnlyDictionary<string, List<TrechoComJuntaVariavel>> porParede, List<ParedeLida> processadas)
+        {
+            var idsProcessados = processadas.Select(parede => parede.Eixo.Id).ToHashSet();
+            return porParede.Where(item => idsProcessados.Contains(item.Key)).ToDictionary(item => item.Key, item => item.Value);
+        }
+
+        private static void MostrarResultadoDoLancamento(
+            PlanoDaPrimeiraFiada plano, ResultadoDoLancamento lancamento, bool incluiuSegundaFiada,
+            IReadOnlyDictionary<string, List<TrechoComJuntaVariavel>> foraDoModulo, bool vistaAceitouAMarca, string nomeDaVista,
+            ConfiguracaoPrimeiraFiada configuracao)
         {
             var linhasIncompletas = plano.Linhas.Count(linha => !linha.PrimeiraFiada.Completa);
 
@@ -135,12 +151,39 @@ namespace JFSForge.Revit.Commands
             if (incluiuSegundaFiada)
                 texto += $"\nBlocos criados na 2ª fiada (prevista, só para conferência): {lancamento.BlocosNaSegundaFiada}";
             if (linhasIncompletas > 0)
-                texto += $"\n\n{linhasIncompletas} linha(s) não fecharam a modulação: lançadas só as partes que fecharam (ver avisos no relatório).";
+                texto += $"\n\n{linhasIncompletas} linha(s) não fecharam a modulação nem com juntas variáveis: lançadas só as partes que fecharam (ver avisos no relatório).";
             if (lancamento.Avisos.Count > 0)
                 texto += "\n\n" + string.Join("\n", lancamento.Avisos);
             texto += "\n\nPara desfazer tudo: Ctrl+Z (uma vez).";
 
-            TaskDialog.Show("1ª Fiada", texto);
+            var janela = new TaskDialog("1ª Fiada")
+            {
+                MainInstruction = foraDoModulo.Count == 0
+                    ? "1ª fiada lançada"
+                    : $"1ª fiada lançada — {foraDoModulo.Count} parede(s) fora do módulo, com juntas variáveis",
+                MainContent = texto,
+            };
+
+            if (foraDoModulo.Count > 0)
+            {
+                var opcoes = configuracao.ForaDoModulo;
+                var linhasDoAviso = foraDoModulo.OrderBy(item => item.Key).Select(item =>
+                {
+                    var juntas = item.Value.Select(trecho => trecho.JuntaRealCm).ToList();
+                    var foraDaFaixa = juntas.Any(junta => !opcoes.JuntaNaFaixaIdeal(junta)) ? "  ⚠ fora da faixa ideal" : "";
+                    return $"Parede {item.Key}: juntas de {juntas.Min():0.##} a {juntas.Max():0.##} cm{foraDaFaixa}";
+                });
+
+                janela.ExpandedContent =
+                    (vistaAceitouAMarca
+                        ? $"Paredes pintadas de vermelho na vista \"{nomeDaVista}\" (Sobrepor gráficos › Por elemento):\n"
+                        : $"A vista \"{nomeDaVista}\" não aceita sobreposição de gráficos; as paredes não foram pintadas:\n")
+                    + string.Join("\n", linhasDoAviso)
+                    + $"\n\nFaixa ideal das juntas: {opcoes.JuntaMinimaIdealCm:0.##} a {opcoes.JuntaMaximaIdealCm:0.##} cm."
+                    + "\nPara modular sem juntas variáveis, ajuste as medidas de eixo a eixo para múltiplos de 5 cm.";
+            }
+
+            janela.Show();
         }
 
         /// <summary>

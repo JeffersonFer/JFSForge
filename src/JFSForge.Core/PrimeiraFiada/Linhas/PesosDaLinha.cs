@@ -12,8 +12,16 @@ namespace JFSForge.Core.PrimeiraFiada.Linhas
         /// <summary>Custo de cada peça usada (menos peças = menos juntas e mão de obra). Desempata soluções equivalentes.</summary>
         public double PorPecaUsada { get; init; } = 1;
 
-        /// <summary>Custo de cada centímetro de folga na ponta livre ou de acréscimo nas juntas.</summary>
+        /// <summary>Custo de cada centímetro de folga na ponta livre (só na opção "folga na ponta livre").</summary>
         public double PorCentimetroDeFolga { get; init; } = 4;
+
+        // ── Juntas variáveis (trecho fora do módulo) ────────────────────────────────────
+
+        /// <summary>Custo de cada centímetro somado ou tirado das juntas para fechar um trecho fora do módulo.</summary>
+        public double PorCentimetroDeJuntaVariavel { get; init; } = 10;
+
+        /// <summary>Custo de cada junta fora da faixa ideal da configuração (0,5 a 2 cm) — só se não houver outro jeito.</summary>
+        public double JuntaForaDaFaixaIdeal { get; init; } = 300;
 
         // ── Amarração entre a 1ª fiada e a 2ª prevista ──────────────────────────────────
 

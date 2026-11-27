@@ -51,7 +51,10 @@ namespace JFSForge.Core.PrimeiraFiada.Configuracao
             Regras ??= new();
 
             ForaDoModulo.FolgaMaximaCm = Ajustar(ForaDoModulo.FolgaMaximaCm, OpcoesForaDoModulo.FaixaFolgaMaxima, "Folga máxima na ponta livre", correcoes);
-            ForaDoModulo.AcrescimoMaximoPorJuntaCm = Ajustar(ForaDoModulo.AcrescimoMaximoPorJuntaCm, OpcoesForaDoModulo.FaixaAcrescimoPorJunta, "Acréscimo máximo por junta", correcoes);
+            ForaDoModulo.JuntaMinimaIdealCm = Ajustar(ForaDoModulo.JuntaMinimaIdealCm, OpcoesForaDoModulo.FaixaJuntaMinimaIdeal, "Junta mínima ideal", correcoes);
+            ForaDoModulo.JuntaMaximaIdealCm = Ajustar(ForaDoModulo.JuntaMaximaIdealCm, OpcoesForaDoModulo.FaixaJuntaMaximaIdeal, "Junta máxima ideal", correcoes);
+            ForaDoModulo.JuntaMinimaAceitaCm = Ajustar(ForaDoModulo.JuntaMinimaAceitaCm, OpcoesForaDoModulo.FaixaJuntaMinimaAceita, "Junta mínima aceita", correcoes);
+            ForaDoModulo.JuntaMaximaAceitaCm = Ajustar(ForaDoModulo.JuntaMaximaAceitaCm, OpcoesForaDoModulo.FaixaJuntaMaximaAceita, "Junta máxima aceita", correcoes);
             Otimizacao.Limiar = Ajustar(Otimizacao.Limiar, OpcoesDeOtimizacao.FaixaLimiar, "Limiar da otimização", correcoes);
             Tolerancias.Validar(correcoes);
 
@@ -95,14 +98,41 @@ namespace JFSForge.Core.PrimeiraFiada.Configuracao
         public static readonly FaixaValida FaixaFolgaMaxima =
             new(0, 10, 3, "cm", "Maior folga aceita na ponta livre de um trecho fora do módulo.");
 
-        public static readonly FaixaValida FaixaAcrescimoPorJunta =
-            new(0, 2, 0.5, "cm", "Maior acréscimo aceito em cada junta ao distribuir a diferença.");
+        public static readonly FaixaValida FaixaJuntaMinimaIdeal =
+            new(0.1, 1, 0.5, "cm", "Menor junta considerada normal ao distribuir a diferença nas juntas.");
 
-        public ComportamentoForaDoModulo Comportamento { get; set; } = ComportamentoForaDoModulo.FolgaNaPontaLivre;
+        public static readonly FaixaValida FaixaJuntaMaximaIdeal =
+            new(1, 3, 2, "cm", "Maior junta considerada normal ao distribuir a diferença nas juntas.");
+
+        public static readonly FaixaValida FaixaJuntaMinimaAceita =
+            new(0.1, 1, 0.3, "cm", "Menor junta aceita em último caso (abaixo disso o trecho não é lançado).");
+
+        public static readonly FaixaValida FaixaJuntaMaximaAceita =
+            new(1, 6, 4, "cm", "Maior junta aceita em último caso (acima disso o trecho não é lançado).");
+
+        /// <summary>
+        /// Padrão combinado com o usuário: nunca deixar o trecho sem bloco — a diferença vai para as juntas, para mais ou
+        /// para menos, de preferência entre <see cref="JuntaMinimaIdealCm"/> e <see cref="JuntaMaximaIdealCm"/>.
+        /// </summary>
+        public ComportamentoForaDoModulo Comportamento { get; set; } = ComportamentoForaDoModulo.DistribuirNasJuntas;
 
         public double FolgaMaximaCm { get; set; } = FaixaFolgaMaxima.Fabrica;
 
-        public double AcrescimoMaximoPorJuntaCm { get; set; } = FaixaAcrescimoPorJunta.Fabrica;
+        public double JuntaMinimaIdealCm { get; set; } = FaixaJuntaMinimaIdeal.Fabrica;
+
+        public double JuntaMaximaIdealCm { get; set; } = FaixaJuntaMaximaIdeal.Fabrica;
+
+        public double JuntaMinimaAceitaCm { get; set; } = FaixaJuntaMinimaAceita.Fabrica;
+
+        public double JuntaMaximaAceitaCm { get; set; } = FaixaJuntaMaximaAceita.Fabrica;
+
+        /// <summary>A junta está na faixa ideal.</summary>
+        public bool JuntaNaFaixaIdeal(double juntaRealCm)
+            => juntaRealCm >= JuntaMinimaIdealCm - 1e-9 && juntaRealCm <= JuntaMaximaIdealCm + 1e-9;
+
+        /// <summary>A junta está dentro dos limites aceitos (último caso).</summary>
+        public bool JuntaAceita(double juntaRealCm)
+            => juntaRealCm >= JuntaMinimaAceitaCm - 1e-9 && juntaRealCm <= JuntaMaximaAceitaCm + 1e-9;
     }
 
     public sealed class OpcoesDeOtimizacao
