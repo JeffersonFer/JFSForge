@@ -211,7 +211,7 @@ Core/PrimeiraFiada/
 | Etapa | Situação |
 |---|---|
 | 1. Base do Core (linhas, papéis, catálogo, configuração de fábrica, testes) | ✅ concluída |
-| 2. Grafo de nós | pendente |
+| 2. Grafo de nós | ✅ concluída |
 | 3. Gerador de candidatos e regras | pendente |
 | 4. Previsão da 2ª fiada e otimização | pendente |
 | 5. Comando no Revit | pendente |
@@ -226,6 +226,17 @@ Core/PrimeiraFiada/
   `ConfiguracaoSerializador` (JSON por cima da fábrica, nunca lança exceção, avisa correções).
 - `tests/JFSForge.Core.Tests/` (xUnit, mesmas configurações R25–R27): 32 testes.
   Rodar: `dotnet test tests/JFSForge.Core.Tests -c "Debug R25"`.
+
+### Etapa 2 — o que existe
+- `src/JFSForge.Core/PrimeiraFiada/Geometria/Vetor2.cs`: ponto/vetor 2D em cm.
+- `src/JFSForge.Core/PrimeiraFiada/Nos/`: `EixoDeParede` (entrada: eixo do núcleo, espessura, ordem), `No` / `Braco` / `TipoDeNo` /
+  `TrechoDeParede`, `GrafoDeNos` (saída) e `MontadorDeGrafo` (algoritmo).
+- Tipos de nó: PontaLivre, Continuacao, L, LObliquo, T, TObliquo, Cruz, CruzObliqua, Irregular (com aviso).
+- Cobre: parede desenhada até a face externa, pé de T parado na face, T de três paredes, cruz de duas ou de quatro paredes,
+  emendas colineares, pequenos desvios de ângulo, paredes sobrepostas (aviso), espessuras diferentes.
+- Limitações conhecidas: nós de Continuação ainda não juntam os trechos numa linha única (fazer na etapa 3);
+  comparação de todos os pares (O(n²)) — adequado ao conjunto local (selecionadas + vizinhas).
+- 19 testes novos (51 no total).
 
 ## Em aberto (próximos pontos)
 
