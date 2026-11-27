@@ -29,9 +29,11 @@ namespace JFSForge.Core.PrimeiraFiada.Linhas
         public required double NoTrecho { get; init; }
 
         /// <summary>Custo como peça da quina do L (a que atravessa a outra parede). null = proibida na quina.</summary>
+        [Newtonsoft.Json.JsonProperty(NullValueHandling = Newtonsoft.Json.NullValueHandling.Include)] // null = proibida: precisa ir para o JSON
         public double? NaQuina { get; init; }
 
         /// <summary>Custo na ponta livre (fim de parede). null = proibida na ponta livre.</summary>
+        [Newtonsoft.Json.JsonProperty(NullValueHandling = Newtonsoft.Json.NullValueHandling.Include)] // null = proibida: precisa ir para o JSON
         public double? NaPontaLivre { get; init; }
 
         // ── Custos extras por vizinhança ────────────────────────────────────────────────

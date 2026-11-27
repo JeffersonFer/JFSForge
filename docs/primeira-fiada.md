@@ -275,7 +275,7 @@ Core/PrimeiraFiada/
 | 3b. Segmentos a partir do grafo + decisão de quem passa (colineares, peça de T fixa) | ✅ concluída |
 | 4. Previsão da 2ª fiada e otimização | ✅ concluída |
 | 5. Comando no Revit | em andamento: 5a ✅ · 5b criar blocos ✅ · 5c parede com 1ª fiada (D4) ✅ (a marca de dono foi para a etapa 7) · 5d vizinhas como restrição (D5) ✅ (sem o modo "ela e arredores") · 5e botão e relatório final |
-| 6. Gravação das configurações e janela React | pendente |
+| 6. Gravação das configurações e janela React | ✅ (teste no Revit pendente) |
 | 7. Conferência de donos | pendente |
 | 8. Versão sempre ligada | pendente |
 
@@ -443,6 +443,24 @@ Core/PrimeiraFiada/
   vizinhas, apagar blocos). Mudar como as vizinhas são buscadas ou os blocos são lidos = um lugar só.
 - **`EscolhaConjuntaDeCandidatos`** (Core): a escolha das juntas que amarram melhor, antes escrita duas vezes (previsão
   e gerador da 2ª).
+
+### Etapa 6 — o que existe
+- **Configuração completa no Core**: além das opções, `ConfiguracaoPrimeiraFiada.Linhas` guarda uma cópia editável da
+  tabela de peças, dos pesos e dos limites de cada linha (fábrica = arquivo da linha); os planejadores pegam a linha por
+  `configuracao.LinhaPorEspessura` (resultado idêntico com a fábrica, conferido nas 4 plantas). Altura da fiada também
+  na configuração. "Proibida" (null) é sempre gravada no JSON. `CamposDaConfiguracao`: faixa, unidade e descrição de
+  cada campo e a lista de regras, para a janela (uma fonte só).
+- **Gravação** (`RepositorioDeConfiguracao`): projeto = JSON em Extensible Storage num `DataStorage` (GUID fixo,
+  acesso público — não depende do VendorId); meu padrão = `%APPDATA%JFSForgeprimeira-fiada.json`. Prioridade
+  projeto → meu padrão → fábrica; os três comandos usam a configuração em uso.
+- **Janela** (botão **Configurar**, React `#/configuracoes-primeira-fiada`, modal): cabeçalho com espaço para logo e a
+  origem em uso; navegação lateral Geral (Encontros, Fora do módulo, Otimização do L, Fiada) · Projeto (Catálogo) ·
+  **Avançado** (Regras, Tabela de peças, Pesos, Limites, Tolerâncias). Cada campo com faixa, unidade, validação na hora
+  e "voltar à fábrica"; marcas de alterado/erro na navegação; rodapé fixo com estado (salvo / não salvo / inválido) e
+  Restaurar fábrica (com confirmação) · Remover do projeto · Salvar como meu padrão · Salvar no projeto (Ctrl+S).
+  Cores do padrão do plugin; o resto do visual é novo. Fora do Revit (`npm run dev`) abre com um exemplo de fábrica.
+- D9 ajustado: as opções de quem passa no **T e na cruz** saíram da janela (decididos pelo encaixe); a tabela de peças e os
+  pesos entraram como seção avançada (pedido do usuário).
 
 ### Etapa 5d — o que existe
 - Motivo: rodando parede por parede, cada rodada otimizava só a própria parede e as rodadas discordavam

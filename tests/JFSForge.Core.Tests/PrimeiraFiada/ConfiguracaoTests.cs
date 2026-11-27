@@ -180,5 +180,20 @@ namespace JFSForge.Core.Tests.PrimeiraFiada
             Assert.NotEmpty(correcoes);
         }
 
+
+        [Fact]
+        public void Avancado_ProibirUmaPecaNumLugarSobreviveAoJson()
+        {
+            // "Proibida" é null; o serializador omite nulos, então esses campos precisam ser gravados mesmo assim.
+            var configuracao = ConfiguracaoPrimeiraFiada.Fabrica();
+            configuracao.Linhas["14"].Pecas[34] = configuracao.Linhas["14"].Pecas[34] with { NaPontaLivre = null };
+            configuracao.Linhas["14"].Pecas[4] = configuracao.Linhas["14"].Pecas[4] with { NaPontaLivre = 15 };
+
+            var lida = ConfiguracaoSerializador.DeJson(ConfiguracaoSerializador.ParaJson(configuracao)).Configuracao;
+
+            Assert.Null(lida.Linhas["14"].Pecas[34].NaPontaLivre);
+            Assert.Equal(15, lida.Linhas["14"].Pecas[4].NaPontaLivre);
+        }
+
     }
 }

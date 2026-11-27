@@ -1,0 +1,106 @@
+// Formato da configuração como o Revit envia (JSON do Core: ConfiguracaoSerializador, nomes em PascalCase).
+
+export type RegraDoL = "Horizontal" | "Vertical" | "MaisLonga" | "MaisCurta";
+export type RegraDoObliquo = "MaisProximaDaHorizontal" | "MaisLonga";
+export type Desempate = "MaisAntiga" | "MaisNova";
+export type ComportamentoForaDoModulo = "FolgaNaPontaLivre" | "DistribuirNasJuntas" | "NaoLancar";
+export type ModoDeOtimizacao = "SoRegra" | "Livre" | "ComLimiar";
+
+export type CustoDaPeca = {
+  NoTrecho: number;
+  NaQuina: number | null;
+  NaPontaLivre: number | null;
+  ForaDoMeioDaParede: number;
+  AoLadoDo54: number;
+  EncostadaNaQuina: number;
+  PodeEncostarNo54Perpendicular: boolean;
+  PodeFicarNaAmarracaoDoL: boolean;
+  AvisarNoTrecho: boolean;
+  MaximoPorTrecho: number;
+};
+
+export type PesosDaLinha = {
+  PorPecaUsada: number;
+  PorCentimetroDeFolga: number;
+  PorCentimetroDeJuntaVariavel: number;
+  JuntaForaDaFaixaIdeal: number;
+  JuntaAPrumo: number;
+  JuntaAPrumoAteCm: number;
+  AmarracaoFraca: number;
+  AmarracaoFracaAteCm: number;
+  AmarracaoMenorQueMeioBloco: number;
+};
+
+export type LimitesDoGerador = {
+  EspeciaisPorTrecho: number;
+  EspeciaisNoMeio: number;
+};
+
+export type AjustesDaLinha = {
+  Pecas: Record<string, CustoDaPeca>;
+  Pesos: PesosDaLinha;
+  Limites: LimitesDoGerador;
+};
+
+export type AjusteDeRegra = { Ligada: boolean; Peso: number };
+
+export type Configuracao = {
+  Versao: number;
+  AlturaDaFiadaCm: number;
+  QuemPassa: { CantoL: RegraDoL; T: string; Cruz: string; Obliquo: RegraDoObliquo; Desempate: Desempate };
+  ForaDoModulo: {
+    Comportamento: ComportamentoForaDoModulo;
+    FolgaMaximaCm: number;
+    JuntaMinimaIdealCm: number;
+    JuntaMaximaIdealCm: number;
+    JuntaMinimaAceitaCm: number;
+    JuntaMaximaAceitaCm: number;
+  };
+  Otimizacao: { Modo: ModoDeOtimizacao; Limiar: number };
+  Tolerancias: Record<string, number>;
+  Catalogo: { Tipos: Record<string, Record<string, string>> };
+  Linhas: Record<string, AjustesDaLinha>;
+  Regras: Record<string, AjusteDeRegra>;
+};
+
+export type DescricaoDeCampo = { Minimo: number; Maximo: number; Fabrica: number; Unidade: string; Descricao: string };
+export type DescricaoDeRegra = { Id: string; Nome: string; Descricao: string; Tipo: "Restricao" | "Preferencia" | "Amarracao" };
+
+export type Origem = "Projeto" | "MeuPadrao" | "Fabrica";
+
+/** Revit → janela. */
+export type MensagemDoRevit =
+  | {
+      tipo: "carregar";
+      configuracao: Configuracao;
+      fabrica: Configuracao;
+      origem: Origem;
+      temNoProjeto: boolean;
+      temMeuPadrao: boolean;
+      nomeDoProjeto: string;
+      campos: Record<string, DescricaoDeCampo>;
+      regras: DescricaoDeRegra[];
+      avisos: string[];
+    }
+  | {
+      tipo: "salvo";
+      destino: "projeto" | "meuPadrao";
+      configuracao: Configuracao;
+      origem: Origem;
+      temNoProjeto: boolean;
+      temMeuPadrao: boolean;
+      correcoes: string[];
+    }
+  | { tipo: "removido"; configuracao: Configuracao; origem: Origem; temNoProjeto: boolean; temMeuPadrao: boolean }
+  | { tipo: "erro"; mensagem: string };
+
+/** Janela → Revit. */
+export type MensagemParaORevit =
+  | { tipo: "pronto" }
+  | { tipo: "salvar"; destino: "projeto" | "meuPadrao"; configuracao: Configuracao }
+  | { tipo: "removerDoProjeto" }
+  | { tipo: "fechar" };
+
+export function enviarParaORevit(mensagem: MensagemParaORevit) {
+  window.chrome?.webview?.postMessage(mensagem);
+}

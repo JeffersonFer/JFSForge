@@ -40,6 +40,11 @@ public class App : IExternalApplication
                 "Calcula a 1ª fiada das paredes estruturais selecionadas, mostra o relatório e lança os blocos",
                 "CompatibilizarBlocos32.png", "CompatibilizarBlocos16.png");
 
+            CreateButton(application, "JFS-Alvenaria", "Blocos", "ConfigurarPrimeiraFiadaButton",
+                "Configurar", "JFSForge.Revit.Commands.ConfigurarPrimeiraFiadaCommand",
+                "Configurações da 1ª fiada: encontros, fora do módulo, otimização, catálogo e avançado (tabela de peças, pesos)",
+                "CompatibilizarBlocos32.png", "CompatibilizarBlocos16.png");
+
             CreateButton(application, "JFS-Alvenaria", "Blocos", "SegundaFiadaButton",
                 "2ª Fiada", "JFSForge.Revit.Commands.SegundaFiadaCommand",
                 "Gera a 2ª fiada das paredes selecionadas sobre a 1ª fiada que já está no modelo",
