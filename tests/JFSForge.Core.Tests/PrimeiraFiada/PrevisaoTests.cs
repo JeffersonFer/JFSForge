@@ -168,6 +168,36 @@ namespace JFSForge.Core.Tests.PrimeiraFiada
             Assert.Contains(linhaDeBaixo.PrimeiraFiada.Avisos, aviso => aviso.Contains("sem modulação"));
         }
 
+        /// <summary>Planta do segundo teste no Revit (paredes aleatórias, quase todas fora do módulo de 5 cm).</summary>
+        private static EixoDeParede[] PlantaAleatoriaDoSegundoTesteNoRevit() => new[]
+        {
+            Parede("1", 0, 266, 440, 266, ordem: 1), Parede("2", 440, 266, 440, 0, ordem: 2),
+            Parede("3", 440, 0, 0, 0, ordem: 3), Parede("4", 0, 0, 0, 266, ordem: 4),
+            Parede("5", 256, 266, 256, 176, ordem: 5), Parede("6", 256, 176, 440, 176, ordem: 6),
+            Parede("7", 113, 0, 113, 340, ordem: 7), Parede("8", 113, 340, 283, 340, ordem: 8),
+        };
+
+        private static int SegmentosSemModulacao(PlanoDaPrimeiraFiada plano)
+            => plano.Linhas.Sum(linha => linha.PrimeiraFiada.Resultados.Count(resultado => resultado.Escolhido == null)
+                                       + linha.SegundaFiadaPrevista.Resultados.Count(resultado => resultado.Escolhido == null));
+
+        [Fact]
+        public void Otimizacao_NaoDesviaParaQuebrarAModulacao()
+        {
+            // No teste no Revit um T desviou (o pé passou na 1ª fiada) porque trecho sem modulação custava zero.
+            var paredes = PlantaAleatoriaDoSegundoTesteNoRevit();
+            var pelaRegra = PlanejadorComPrevisao.Planejar(paredes, ComModo(ModoDeOtimizacao.SoRegra));
+            var comLimiar = PlanejadorComPrevisao.Planejar(paredes, ConfiguracaoPrimeiraFiada.Fabrica());
+            var livre = PlanejadorComPrevisao.Planejar(paredes, ComModo(ModoDeOtimizacao.Livre));
+
+            saida.WriteLine($"Segmentos sem modulação — regra: {SegmentosSemModulacao(pelaRegra)} | com limiar: {SegmentosSemModulacao(comLimiar)} | livre: {SegmentosSemModulacao(livre)}");
+            foreach (var desvio in comLimiar.Desvios)
+                saida.WriteLine("  " + desvio);
+
+            Assert.True(SegmentosSemModulacao(comLimiar) <= SegmentosSemModulacao(pelaRegra));
+            Assert.True(SegmentosSemModulacao(livre) <= SegmentosSemModulacao(pelaRegra));
+        }
+
         [Fact]
         public void ModoComLimiar_NuncaFicaPiorQueARegra()
         {

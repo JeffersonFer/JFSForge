@@ -80,6 +80,13 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
     /// <summary>Modula todos os segmentos de uma fiada e junta as peças (preenchidas + fixas) na coordenada da linha.</summary>
     public static class ModuladorDeLinha
     {
+        /// <summary>
+        /// Custo de um segmento que nenhuma combinação de peças fecha. Sem isso o trecho falho custava zero e a otimização
+        /// de quem passa podia preferir decisões que quebram a modulação (teste no Revit com paredes fora do módulo).
+        /// Bem acima de qualquer regra (junta a prumo = 10000 por junta), para que fechar a modulação venha sempre primeiro.
+        /// </summary>
+        public const double CustoDeSegmentoSemModulacao = 1_000_000;
+
         /// <summary>Modula cada segmento e fica com o melhor candidato de cada um.</summary>
         public static FiadaModulada Modular(SegmentosDaFiada entrada, ConfiguracaoPrimeiraFiada configuracao, CacheDeModulacao? cache = null)
         {
@@ -118,7 +125,10 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
                 avisos.AddRange(resultados[indice].Avisos);
 
                 if (escolhido == null)
+                {
+                    custoTotal += CustoDeSegmentoSemModulacao;
                     continue;
+                }
 
                 custoTotal += escolhido.CustoTotal;
 
