@@ -35,11 +35,13 @@ namespace JFSForge.Revit.Commands
             if (paredesSelecionadas == null)
                 return Result.Cancelled;
 
-            // Etapa 6 trará a configuração gravada; por enquanto, valores de fábrica.
-            var configuracao = ConfiguracaoPrimeiraFiada.Fabrica();
+            // Configuração em uso: a do projeto, ou o meu padrão, ou a de fábrica (D9).
+            var configuracaoCarregada = RepositorioDeConfiguracao.Carregar(documento);
+            var configuracao = configuracaoCarregada.Configuracao;
             var paredes = ParedesDoComando.Ler(documento, paredesSelecionadas, configuracao, "1ª Fiada");
             if (paredes == null)
                 return Result.Cancelled;
+            paredes.Avisos.AddRange(configuracaoCarregada.Avisos);
 
             // Blocos da 1ª fiada já lançados, agrupados pela parede dona (geométrica, D6).
             var primeiraFiada = paredes.BlocosDaFiada(1);

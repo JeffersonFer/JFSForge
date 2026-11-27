@@ -34,10 +34,12 @@ namespace JFSForge.Revit.Commands
             if (paredesSelecionadas == null)
                 return Result.Cancelled;
 
-            var configuracao = ConfiguracaoPrimeiraFiada.Fabrica();
+            var configuracaoCarregada = RepositorioDeConfiguracao.Carregar(documento);
+            var configuracao = configuracaoCarregada.Configuracao;
             var paredes = ParedesDoComando.Ler(documento, paredesSelecionadas, configuracao, Titulo);
             if (paredes == null)
                 return Result.Cancelled;
+            paredes.Avisos.AddRange(configuracaoCarregada.Avisos);
 
             // 1ª fiada existente (de todas as paredes em volta) e 2ª já existente.
             var primeiraFiada = paredes.BlocosDaFiada(1);

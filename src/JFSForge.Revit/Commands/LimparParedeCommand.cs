@@ -32,7 +32,7 @@ namespace JFSForge.Revit.Commands
             if (paredesSelecionadas == null)
                 return Result.Cancelled;
 
-            var paredes = ParedesDoComando.Ler(documento, paredesSelecionadas, ConfiguracaoPrimeiraFiada.Fabrica(), Titulo);
+            var paredes = ParedesDoComando.Ler(documento, paredesSelecionadas, RepositorioDeConfiguracao.Carregar(documento).Configuracao, Titulo);
             if (paredes == null)
                 return Result.Cancelled;
 
