@@ -93,7 +93,7 @@ namespace JFSForge.Core.Tests.PrimeiraFiada
             var pecas = resultado.Escolhido!.Candidato.Pecas;
 
             Assert.False(pecas[^1].Cumpre(PapelPeca.Compensador), resultado.Escolhido.Candidato.Resumo());
-            Assert.DoesNotContain(resultado.Escolhido.Parcelas, parcela => parcela.RegraId == "compensador-ao-lado-do-54");
+            Assert.DoesNotContain(resultado.Escolhido.Parcelas, parcela => parcela.RegraId == "peca-ao-lado-do-54");
         }
 
         [Fact]
@@ -116,8 +116,8 @@ namespace JFSForge.Core.Tests.PrimeiraFiada
             {
                 CustoDasPecas = new TabelaDeCustoDasPecas(new Dictionary<int, CustoDaPeca>
                 {
-                    [39] = new CustoDaPeca(0, 0, 0),
-                    [19] = new CustoDaPeca(300, null, 0, AvisarNoTrecho: true),
+                    [39] = new CustoDaPeca { NoTrecho = 0, NaQuina = 0, NaPontaLivre = 0 },
+                    [19] = new CustoDaPeca { NoTrecho = 300, NaQuina = null, NaPontaLivre = 0, AvisarNoTrecho = true },
                 }),
             };
             var segmento = new SegmentoDeModulacao(linha, 59, TipoDePonta.Encontro, TipoDePonta.Encontro, "teste");
@@ -201,7 +201,7 @@ namespace JFSForge.Core.Tests.PrimeiraFiada
             var resultado = AvaliadorDeModulacao.Modular(segmento, ConfiguracaoPrimeiraFiada.Fabrica());
 
             Assert.Equal(new[] { 4, 39 }, resultado.Escolhido!.Candidato.Pecas.Select(peca => peca.ComprimentoCm).OrderBy(comprimento => comprimento));
-            Assert.DoesNotContain(resultado.Escolhido.Parcelas, parcela => parcela.RegraId == "compensador-no-meio-da-parede");
+            Assert.DoesNotContain(resultado.Escolhido.Parcelas, parcela => parcela.RegraId == "peca-fora-do-meio-da-parede");
         }
 
         [Fact]

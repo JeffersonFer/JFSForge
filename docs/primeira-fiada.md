@@ -150,19 +150,22 @@ já pensada para a amarração das fiadas de cima.
   - Pastas: `Regras/Restricoes`, `Regras/Preferencias`, `Regras/Amarracao`, `Regras/QuemPassa`.
   - Saíram (substituídas pela tabela): menos compensadores, miolo de inteiros, peça especial fora do lugar,
     compensador longe do canto; "canto na ponta que passa" virou "peça permitida na quina" (lê a tabela).
-  - **Compensadores (4 e 9) nunca lado a lado**: virou restrição (`CompensadoresSeparados`).
-  - **Compensador ao lado do 54: evitar ao máximo** (`CompensadorAoLadoDoCinquentaEQuatro`, peso 200 — acima do 54 na
-    quina e do 9, abaixo do 19 no trecho). Vale para o 54 fixo do T/cruz e para um 54 dentro do trecho.
+  - **Compensadores (4 e 9) nunca lado a lado**: restrição (`CompensadoresNuncaVizinhos`).
+  - **Compensador ao lado do 54: evitar ao máximo** (tabela `AoLadoDo54` = 200 — acima do 54 na quina e do 9, abaixo do
+    19 no trecho). Vale para o 54 fixo do T/cruz e para um 54 dentro do trecho.
   - **4 e 9**: nunca na ponta livre (tabela: `null` na ponta livre); **empurrados para o meio da parede**
-    (`CompensadorNoMeioDaParede`, peso 50, substitui "compensador fora do miolo", que fazia o contrário); o gerador aceita
-    até 2 especiais no miolo, separadas por um inteiro. Exceção: o **4 pode ficar na amarração do L** (ponta que para
+    (tabela `ForaDoMeioDaParede` = 50; substitui "compensador fora do miolo", que fazia o contrário); o gerador aceita
+    até 2 especiais no meio, separadas por um inteiro. Exceção: o **4 pode ficar na amarração do L** (ponta que para
     num L, perpendicular ao bloco que entra no nó). O **9 nunca perpendicular ao 54** (`NuncaEncostadaNo54`: ponta que
     para num T ou numa cruz). Os trechos guardam o tipo de nó de cada ponta (`NoDoInicio`, `NoDoFim`).
     Limitação: o 54 usado como quina de L não é visto pela outra parede (ela não sabe qual peça fez a quina).
-  - **9 encostado na quina do L: raríssimo** (coluna `EncostadaNaQuina` da tabela, 9 = 250, regra `PecaEncostadaNaQuina`);
-    o 4 é permitido. Vale ao lado da peça da quina (parede que passa) e na ponta que para no L (perpendicular à quina).
-  - Ficaram para revisar depois: menos peças (1),
-    folga mínima (4/cm). Linha 19: tabela provisória, ainda não revisada.
+  - **9 encostado na quina do L: raríssimo** (tabela `EncostadaNaQuina` = 250); o 4 é permitido. Vale ao lado da peça
+    da quina (parede que passa) e na ponta que para no L (perpendicular à quina).
+  - **Arrumação final** (resultado idêntico, conferido em 4 plantas): todos os números no arquivo da linha, em três seções
+    — PEÇAS (`CustoDaPeca` com campos nomeados), PESOS (`PesosDaLinha`: por peça, folga, amarração) e LIMITES
+    (`LimitesDoGerador`). As regras não guardam números (`PesoDeFabrica` = 1, só multiplicador da configuração).
+    Uma regra por arquivo; `Regras/PosicaoNoTrecho.cs` concentra "quina", "meio", "ao lado do 54"…
+  - Ficaram para revisar depois: menos peças (1), folga mínima (4/cm). Linha 19: tabela provisória, ainda não revisada.
 
 ### D11 — Aberturas e elementos estruturais
 - Pré-requisito: o usuário insere **portas, janelas, vigas e pilares antes** de lançar a 1ª fiada.

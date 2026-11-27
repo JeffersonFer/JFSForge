@@ -1,0 +1,48 @@
+namespace JFSForge.Core.PrimeiraFiada.Linhas
+{
+    /// <summary>
+    /// Pesos das regras que NÃO dependem de uma peça específica (o que depende da peça está em <see cref="CustoDaPeca"/>).
+    /// Cada linha de blocos tem os seus, no arquivo da linha, junto da tabela de peças: a escala de custos inteira fica
+    /// num lugar só.
+    /// </summary>
+    public sealed class PesosDaLinha
+    {
+        // ── Modulação de cada trecho ────────────────────────────────────────────────────
+
+        /// <summary>Custo de cada peça usada (menos peças = menos juntas e mão de obra). Desempata soluções equivalentes.</summary>
+        public double PorPecaUsada { get; init; } = 1;
+
+        /// <summary>Custo de cada centímetro de folga na ponta livre ou de acréscimo nas juntas.</summary>
+        public double PorCentimetroDeFolga { get; init; } = 4;
+
+        // ── Amarração entre a 1ª fiada e a 2ª prevista ──────────────────────────────────
+
+        /// <summary>Junta de cima a menos de <see cref="JuntaAPrumoAteCm"/> de uma junta de baixo: junta vertical contínua.</summary>
+        public double JuntaAPrumo { get; init; } = 10000;
+
+        /// <summary>Distância entre juntas abaixo da qual a junta é considerada a prumo.</summary>
+        public double JuntaAPrumoAteCm { get; init; } = 3;
+
+        /// <summary>Junta de cima entre <see cref="JuntaAPrumoAteCm"/> e <see cref="AmarracaoFracaAteCm"/> de uma junta de baixo.</summary>
+        public double AmarracaoFraca { get; init; } = 50;
+
+        /// <summary>Distância entre juntas abaixo da qual a amarração é fraca.</summary>
+        public double AmarracaoFracaAteCm { get; init; } = 15;
+
+        /// <summary>Junta de cima entre <see cref="AmarracaoFracaAteCm"/> e meio módulo de uma junta de baixo.</summary>
+        public double AmarracaoMenorQueMeioBloco { get; init; } = 5;
+    }
+
+    /// <summary>
+    /// Limites do gerador de candidatos: controlam quantas combinações são testadas. Limite baixo demais pode deixar de fora
+    /// a única solução de um trecho (já aconteceu: parede curta entre T e L sem 2ª fiada); alto demais deixa o cálculo lento.
+    /// </summary>
+    public sealed class LimitesDoGerador
+    {
+        /// <summary>Peças especiais (não inteiras) num trecho, sem contar as peças que fazem a quina.</summary>
+        public int EspeciaisPorTrecho { get; init; } = 4;
+
+        /// <summary>Peças especiais no meio do trecho (centradas, com um inteiro entre elas).</summary>
+        public int EspeciaisNoMeio { get; init; } = 2;
+    }
+}

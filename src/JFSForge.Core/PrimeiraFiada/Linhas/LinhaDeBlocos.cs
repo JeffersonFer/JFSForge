@@ -31,6 +31,12 @@ namespace JFSForge.Core.PrimeiraFiada.Linhas
         /// <summary>Custo de cada peça conforme o lugar no trecho (a "tabela de preferência" das peças).</summary>
         public TabelaDeCustoDasPecas CustoDasPecas { get; init; } = new(new Dictionary<int, CustoDaPeca>());
 
+        /// <summary>Pesos das regras que não dependem de uma peça (por peça usada, folga, amarração).</summary>
+        public PesosDaLinha Pesos { get; init; } = new();
+
+        /// <summary>Limites do gerador de candidatos (quantas combinações testar).</summary>
+        public LimitesDoGerador Limites { get; init; } = new();
+
         /// <summary>Regras que só valem para esta linha (somadas às regras gerais).</summary>
         public IReadOnlyList<Regras.IRegraDeModulacao> RegrasProprias { get; }
 

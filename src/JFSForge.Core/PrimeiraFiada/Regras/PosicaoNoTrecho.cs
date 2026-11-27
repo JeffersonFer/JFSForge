@@ -1,0 +1,77 @@
+using JFSForge.Core.PrimeiraFiada.Linhas;
+using JFSForge.Core.PrimeiraFiada.Modulacao;
+
+namespace JFSForge.Core.PrimeiraFiada.Regras
+{
+    /// <summary>
+    /// Perguntas sobre a posição de uma peça dentro do candidato, usadas pelas regras. Fica num lugar só para que todas
+    /// as regras entendam "quina", "meio", "ao lado do 54" etc. da mesma forma.
+    /// </summary>
+    public static class PosicaoNoTrecho
+    {
+        private static bool EhPrimeira(Candidato candidato, int indice) => indice == 0;
+
+        private static bool EhUltima(Candidato candidato, int indice) => indice == candidato.Pecas.Count - 1;
+
+        /// <summary>Quina (ponta que passa no canto), ponta livre ou trecho comum.</summary>
+        public static LugarDaPeca Lugar(Candidato candidato, int indice)
+        {
+            var segmento = candidato.Segmento;
+
+            if ((EhPrimeira(candidato, indice) && segmento.PontaInicio == TipoDePonta.Canto)
+                || (EhUltima(candidato, indice) && segmento.PontaFim == TipoDePonta.Canto))
+                return LugarDaPeca.NaQuina;
+
+            if ((EhPrimeira(candidato, indice) && segmento.PontaInicio == TipoDePonta.Livre)
+                || (EhUltima(candidato, indice) && segmento.PontaFim == TipoDePonta.Livre))
+                return LugarDaPeca.NaPontaLivre;
+
+            return LugarDaPeca.NoTrecho;
+        }
+
+        /// <summary>No meio da parede: entre blocos inteiros (fora dos grupos de peças especiais das pontas).</summary>
+        public static bool NoMeioDaParede(Candidato candidato, int indice) => candidato.EstaNoMiolo(indice);
+
+        /// <summary>Na ponta que para num L, perpendicular ao bloco que entra no nó (amarração do L).</summary>
+        public static bool NaAmarracaoDoL(Candidato candidato, int indice)
+            => (EhPrimeira(candidato, indice) && candidato.Segmento.PontaEhAmarracaoDeL(doInicio: true))
+            || (EhUltima(candidato, indice) && candidato.Segmento.PontaEhAmarracaoDeL(doInicio: false));
+
+        /// <summary>
+        /// Encostada numa quina de L: logo depois da peça da quina (parede que passa) ou na amarração do L (parede que para).
+        /// </summary>
+        public static bool EncostadaNaQuina(Candidato candidato, int indice)
+        {
+            var segmento = candidato.Segmento;
+            var quantidade = candidato.Pecas.Count;
+
+            var depoisDaQuinaDoInicio = segmento.PontaInicio == TipoDePonta.Canto && quantidade > 1 && indice == 1;
+            var antesDaQuinaDoFim = segmento.PontaFim == TipoDePonta.Canto && quantidade > 1 && indice == quantidade - 2;
+
+            return depoisDaQuinaDoInicio || antesDaQuinaDoFim || NaAmarracaoDoL(candidato, indice);
+        }
+
+        /// <summary>
+        /// Quantos 54 encostam na peça, em linha (0, 1 ou 2): o 54 fixo do T/cruz na ponta do trecho e os 54 vizinhos
+        /// dentro do próprio trecho.
+        /// </summary>
+        public static int QuantidadeDe54AoLado(Candidato candidato, int indice)
+        {
+            var pecas = candidato.Pecas;
+            var segmento = candidato.Segmento;
+            var quantidade = 0;
+
+            if (EhPrimeira(candidato, indice) && segmento.PontaInicio == TipoDePonta.PecaFixa) quantidade++;
+            if (EhUltima(candidato, indice) && segmento.PontaFim == TipoDePonta.PecaFixa) quantidade++;
+            if (indice > 0 && pecas[indice - 1].Cumpre(PapelPeca.T)) quantidade++;
+            if (indice < pecas.Count - 1 && pecas[indice + 1].Cumpre(PapelPeca.T)) quantidade++;
+
+            return quantidade;
+        }
+
+        /// <summary>Na ponta que para encostada, perpendicular, no 54 de um T ou de uma cruz.</summary>
+        public static bool EncostadaPerpendicularNo54(Candidato candidato, int indice)
+            => (EhPrimeira(candidato, indice) && candidato.Segmento.PontaEncostaNo54(doInicio: true))
+            || (EhUltima(candidato, indice) && candidato.Segmento.PontaEncostaNo54(doInicio: false));
+    }
+}

@@ -24,24 +24,28 @@ namespace JFSForge.Core.PrimeiraFiada.Regras
     /// Lista das regras gerais de modulação (D10). Para acrescentar uma regra: criar a classe e incluir uma linha em <see cref="Gerais"/>.
     /// Para retirar: apagar a linha. Regras próprias de uma linha de blocos ficam na própria linha (<see cref="LinhaDeBlocos.RegrasProprias"/>).
     /// </summary>
+    /// <remarks>
+    /// As regras NÃO guardam números: os valores ficam no arquivo de cada linha (tabela de peças, pesos, limites).
+    /// <see cref="IRegraDeModulacao.PesoDeFabrica"/> é 1 em todas — serve só de multiplicador para a configuração do usuário.
+    /// </remarks>
     public static class RegistroDeRegras
     {
         public static IReadOnlyList<IRegraDeModulacao> Gerais { get; } = new IRegraDeModulacao[]
         {
-            // Restrições (eliminam o candidato) — Regras/Restricoes
-            new PecaPermitidaNoLugar(),    // quina e ponta livre, pela tabela da linha
-            new NuncaEncostadaNo54(),      // 9 nunca perpendicular ao 54
-            new MedidasDentroDosLimites(),
+            // ── Restrições: eliminam o candidato (Regras/Restricoes) ──
+            new PecaPermitidaNoLugar(),         // quina e ponta livre, pela tabela (null = proibida)
+            new NuncaEncostadaNo54(),           // 9 nunca perpendicular ao 54 do T/cruz (tabela: PodeEncostarNo54Perpendicular)
+            new CompensadoresNuncaVizinhos(),   // 4 e 9 nunca lado a lado
+            new MedidasDentroDosLimites(),      // folga só na ponta livre, dentro do máximo
             new NaoPassarDoComprimento(),
-            new CompensadoresSeparados(),  // 4 e 9 nunca lado a lado
 
-            // Preferências (somam custo) — Regras/Preferencias
-            new CustoDasPecasNoTrecho(),   // tabela de custo das peças, no arquivo de cada linha
-            new MenosPecas(),
-            new CompensadorNoMeioDaParede(),           // 4 e 9 empurrados para o meio (o 4 pode ficar na amarração do L)
-            new CompensadorAoLadoDoCinquentaEQuatro(),  // evitar ao máximo 4 ou 9 encostado no 54
-            new PecaEncostadaNaQuina(),                 // 9 encostado na quina do L: raríssimo (coluna da tabela)
-            new FolgaMinima(),
+            // ── Preferências: somam custo, vence o menor (Regras/Preferencias) ──
+            new CustoDasPecasNoTrecho(),        // tabela: custo de cada peça no trecho, na quina, na ponta livre
+            new PecaForaDoMeioDaParede(),       // tabela: ForaDoMeioDaParede (4 e 9 empurrados para o meio)
+            new PecaAoLadoDo54(),               // tabela: AoLadoDo54 (evitar 4 e 9 encostados no 54)
+            new PecaEncostadaNaQuina(),         // tabela: EncostadaNaQuina (9 na quina do L: raríssimo)
+            new MenosPecas(),                   // pesos: PorPecaUsada
+            new FolgaMinima(),                  // pesos: PorCentimetroDeFolga
         };
 
         /// <summary>Todas as regras que valem para a linha (gerais não desligadas pela linha + próprias), antes da configuração.</summary>

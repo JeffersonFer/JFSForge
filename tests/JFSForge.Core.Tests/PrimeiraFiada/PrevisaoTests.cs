@@ -77,7 +77,7 @@ namespace JFSForge.Core.Tests.PrimeiraFiada
             var blocos = Core.PrimeiraFiada.Linhas.RegistroDeLinhas.PorId("14")!;
             var contexto = new ContextoDeAmarracao(blocos, new[] { 39.5, 79.5 }, new[] { 40.5, 99.5 }, ConfiguracaoPrimeiraFiada.Fabrica());
 
-            Assert.Equal(1, new JuntaAPrumo().Avaliar(contexto).Custo);
+            Assert.Equal(1 * blocos.Pesos.JuntaAPrumo, new JuntaAPrumo().Avaliar(contexto).Custo); // uma junta a prumo
             Assert.Equal(0, new AmarracaoFraca().Avaliar(contexto).Custo);
             // 40,5 está a 1 cm de 39,5 (prumo); 99,5 está a 20 cm de 79,5 (meio bloco: ideal, sem custo).
             Assert.Equal(0, new AmarracaoMenorQueMeioBloco().Avaliar(contexto).Custo);

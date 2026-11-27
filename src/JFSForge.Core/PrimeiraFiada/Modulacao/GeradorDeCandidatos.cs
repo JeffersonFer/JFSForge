@@ -20,13 +20,9 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
         /// <summary>Tamanho máximo de grupo para variar a ordem; acima disso usa uma ordem padrão.</summary>
         private const int MaximoDePecasParaVariarAOrdem = 4;
 
-        /// <summary>
-        /// Total máximo de peças especiais (não inteiras) num segmento, <b>sem contar as peças de canto que ocupam
-        /// pontas de canto</b> do segmento. Mais especiais que isso não vencem e multiplicavam os candidatos.
-        /// Esses cantos ficam de fora porque uma parede curta com canto nas duas pontas pode precisar de
-        /// 34 + 19 + 9 + 4 + 34 (teste no Revit: parede de 90 cm entre um T e um L).
-        /// </summary>
-        public const int MaximoDePecasEspeciaisPorSegmento = 4;
+        // Limites de peças especiais por trecho e no meio: ficam na linha (LinhaDeBlocos.Limites), junto da tabela de peças.
+        // As peças que fazem a quina não contam no limite: uma parede curta com quina nas duas pontas pode precisar de
+        // 34 + 19 + 9 + 4 + 34 (teste no Revit: parede de 90 cm entre um T e um L).
 
         public sealed class Resultado
         {
@@ -66,7 +62,7 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
                 // Peças de canto que ocupam uma ponta de canto não entram na conta; as demais (canto usado como enchimento) entram.
                 var pecasDeQuina = quantidadePorPeca.Where((_, indice) => podeSerQuina[indice]).Sum();
                 var especiaisQueContam = quantidadePorPeca.Sum() - Math.Min(pecasDeQuina, pontasDeCanto);
-                if (especiaisQueContam > MaximoDePecasEspeciaisPorSegmento)
+                if (especiaisQueContam > linha.Limites.EspeciaisPorTrecho)
                     continue;
 
                 var especiaisUsadas = new List<PecaDaLinha>();
@@ -88,7 +84,7 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
                 var sobra = comprimentoDoSegmento - comprimentoOcupado;
 
                 foreach (var (folgaNoInicio, folgaNoFim, acrescimoPorJunta) in FormasDeTratarASobra(sobra, quantidadeDePecas, segmento, configuracao))
-                foreach (var sequencia in Arranjos(especiaisUsadas, blocoInteiro, quantidadeDeInteiros))
+                foreach (var sequencia in Arranjos(especiaisUsadas, blocoInteiro, quantidadeDeInteiros, linha.Limites.EspeciaisNoMeio))
                 {
                     var chave = $"{string.Join(",", sequencia.Select(peca => peca.ComprimentoCm))}|{folgaNoInicio:0.###}|{folgaNoFim:0.###}|{acrescimoPorJunta:0.###}";
                     if (!sequenciasJaGeradas.Add(chave))
@@ -160,21 +156,18 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
             }
         }
 
-        /// <summary>Até quantas peças especiais ficam no miolo do trecho (separadas por um inteiro entre elas).</summary>
-        private const int MaximoDePecasNoMiolo = 2;
-
         /// <summary>
-        /// Distribui as especiais entre início, fim e miolo (até <see cref="MaximoDePecasNoMiolo"/>, centradas no trecho e
+        /// Distribui as especiais entre início, fim e miolo (até <paramref name="especiaisNoMeio"/>, centradas no trecho e
         /// separadas por um inteiro); varia a ordem dentro dos grupos.
         /// </summary>
-        private static IEnumerable<List<PecaDaLinha>> Arranjos(List<PecaDaLinha> especiais, PecaDaLinha blocoInteiro, int quantidadeDeInteiros)
+        private static IEnumerable<List<PecaDaLinha>> Arranjos(List<PecaDaLinha> especiais, PecaDaLinha blocoInteiro, int quantidadeDeInteiros, int especiaisNoMeio)
         {
             var especiaisPorTipo = especiais
                 .GroupBy(peca => peca.ComprimentoCm)
                 .Select(grupo => (peca: grupo.First(), quantidade: grupo.Count()))
                 .ToList();
 
-            foreach (var pecasNoMiolo in OpcoesDeMiolo(especiaisPorTipo, quantidadeDeInteiros))
+            foreach (var pecasNoMiolo in OpcoesDeMiolo(especiaisPorTipo, quantidadeDeInteiros, especiaisNoMeio))
             {
                 var restantesPorTipo = new List<(PecaDaLinha peca, int quantidade)>();
                 foreach (var tipo in especiaisPorTipo)
@@ -232,17 +225,17 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
         /// Opções de peças no miolo: nenhuma, uma de cada tipo, ou duas (em cada ordem). Precisa de pelo menos um inteiro de
         /// cada lado e um entre elas.
         /// </summary>
-        private static IEnumerable<List<PecaDaLinha>> OpcoesDeMiolo(List<(PecaDaLinha peca, int quantidade)> especiaisPorTipo, int quantidadeDeInteiros)
+        private static IEnumerable<List<PecaDaLinha>> OpcoesDeMiolo(List<(PecaDaLinha peca, int quantidade)> especiaisPorTipo, int quantidadeDeInteiros, int especiaisNoMeio)
         {
             yield return new List<PecaDaLinha>();
 
-            if (quantidadeDeInteiros < 2)
+            if (quantidadeDeInteiros < 2 || especiaisNoMeio < 1)
                 yield break;
 
             foreach (var tipo in especiaisPorTipo)
                 yield return new List<PecaDaLinha> { tipo.peca };
 
-            if (MaximoDePecasNoMiolo < 2 || quantidadeDeInteiros < 3)
+            if (especiaisNoMeio < 2 || quantidadeDeInteiros < 3)
                 yield break;
 
             foreach (var primeiro in especiaisPorTipo)

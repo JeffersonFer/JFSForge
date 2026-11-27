@@ -5,25 +5,59 @@ namespace JFSForge.Core.PrimeiraFiada.Linhas
     /// A espessura (19) é meio módulo, então o bloco inteiro já resolve o canto (39 = 19 + 1 + 19).
     /// </summary>
     /// <remarks>
-    /// Peça de T ainda a definir (em aberto no docs/primeira-fiada.md).
-    /// Nomes dos tipos herdados do LHAlvenaria — confirmar no template.
+    /// Mesmas três seções da <see cref="Linha14"/> (peças, pesos, limites).
+    /// PROVISÓRIA: ainda não revisada com o usuário (a revisão começou pela linha 14); 4 e 9 seguem as regras da linha 14.
+    /// Peça de T ainda a definir. Nomes dos tipos herdados do LHAlvenaria — confirmar no template.
     /// </remarks>
     public static class Linha19
     {
         public const string Id = "19";
 
-        /// <summary>
-        /// Preferência das peças da linha 19. Provisória: ainda não revisada com o usuário (a revisão começou pela linha 14);
-        /// 4 e 9 seguem as mesmas regras de lugar da linha 14.
-        /// </summary>
+        // ═══ 1. PEÇAS ══════════════════════════════════════════════════════════════════
+
         public static TabelaDeCustoDasPecas CustoDasPecas { get; } = new(new Dictionary<int, CustoDaPeca>
         {
-            //                 no trecho   na quina   na ponta livre
-            [39] = new CustoDaPeca(0,       0,         0),
-            [19] = new CustoDaPeca(5,       null,      0),
-            [9]  = new CustoDaPeca(30,      null,      null, PodeEncostarNo54: false, EncostadaNaQuina: 250),
-            [4]  = new CustoDaPeca(10,      null,      null, MaximoPorTrecho: 4, PodeFicarNaAmarracaoDoL: true),
+            [39] = new()
+            {
+                NoTrecho = 0,
+                NaQuina = 0,
+                NaPontaLivre = 0,
+            },
+            [19] = new()
+            {
+                NoTrecho = 5,
+                NaQuina = null,             // proibido
+                NaPontaLivre = 0,
+            },
+            [9] = new()
+            {
+                NoTrecho = 30,
+                NaQuina = null,             // proibido
+                NaPontaLivre = null,        // proibido
+                ForaDoMeioDaParede = 50,
+                AoLadoDo54 = 200,
+                EncostadaNaQuina = 250,
+                PodeEncostarNo54Perpendicular = false,
+            },
+            [4] = new()
+            {
+                NoTrecho = 10,
+                NaQuina = null,             // proibido
+                NaPontaLivre = null,        // proibido
+                ForaDoMeioDaParede = 50,
+                AoLadoDo54 = 200,
+                PodeFicarNaAmarracaoDoL = true,
+                MaximoPorTrecho = 4,
+            },
         });
+
+        // ═══ 2. PESOS ══════════════════════════════════════════════════════════════════
+
+        public static PesosDaLinha Pesos { get; } = new();
+
+        // ═══ 3. LIMITES DO GERADOR ═════════════════════════════════════════════════════
+
+        public static LimitesDoGerador Limites { get; } = new();
 
         public static LinhaDeBlocos Criar() => new LinhaDeBlocos(
             id: Id,
@@ -41,6 +75,8 @@ namespace JFSForge.Core.PrimeiraFiada.Linhas
             })
         {
             CustoDasPecas = CustoDasPecas,
+            Pesos = Pesos,
+            Limites = Limites,
         };
     }
 }

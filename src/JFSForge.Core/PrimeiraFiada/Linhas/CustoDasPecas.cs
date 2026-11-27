@@ -14,33 +14,56 @@ namespace JFSForge.Core.PrimeiraFiada.Linhas
     }
 
     /// <summary>
-    /// Custo de uma peça conforme o lugar em que ela fica. Custo 0 = peça desejada ali; quanto maior, mais rara.
-    /// null num lugar quer dizer que a peça é proibida ali.
+    /// Tudo o que é específico de UMA peça nas regras: quanto custa em cada lugar, onde é proibida, que cuidados ela pede.
+    /// Custo 0 = peça desejada; quanto maior, mais rara. Custo null num lugar = peça proibida ali.
     /// </summary>
-    /// <param name="NoTrecho">Custo em posição comum do trecho.</param>
-    /// <param name="NaQuina">Custo como peça da quina do L (null = proibida).</param>
-    /// <param name="NaPontaLivre">Custo na ponta livre, fim de parede (null = proibida).</param>
-    /// <param name="AvisarNoTrecho">Avisar o usuário quando a peça for usada em posição comum do trecho.</param>
-    /// <param name="MaximoPorTrecho">Quantas dessas peças o gerador pode usar num trecho (o inteiro não tem limite).</param>
-    /// <param name="PodeEncostarNo54">false = nunca na ponta que para encostada, perpendicular, no 54 de um T ou de uma cruz.</param>
-    /// <param name="PodeFicarNaAmarracaoDoL">
-    /// true = como compensador, pode ficar na ponta que para num L (perpendicular ao bloco que entra no nó) sem ser
-    /// empurrado para o meio da parede.
-    /// </param>
-    /// <param name="EncostadaNaQuina">
-    /// Custo extra quando a peça encosta numa quina de L: ao lado da peça da quina (parede que passa) ou como primeira
-    /// peça da parede que para no L (perpendicular à quina).
-    /// </param>
-    public sealed record CustoDaPeca(
-        double NoTrecho,
-        double? NaQuina,
-        double? NaPontaLivre,
-        bool AvisarNoTrecho = false,
-        int MaximoPorTrecho = 2,
-        bool PodeEncostarNo54 = true,
-        bool PodeFicarNaAmarracaoDoL = false,
-        double EncostadaNaQuina = 0)
+    /// <remarks>
+    /// Cada linha de blocos preenche uma dessas por peça, no arquivo da linha (ex.: <see cref="Linha14"/>).
+    /// Valores que não dependem da peça (por peça usada, por cm de folga, amarração) ficam em <see cref="PesosDaLinha"/>.
+    /// </remarks>
+    public sealed class CustoDaPeca
     {
+        // ── Custo por lugar ─────────────────────────────────────────────────────────────
+
+        /// <summary>Custo em posição comum do trecho.</summary>
+        public required double NoTrecho { get; init; }
+
+        /// <summary>Custo como peça da quina do L (a que atravessa a outra parede). null = proibida na quina.</summary>
+        public double? NaQuina { get; init; }
+
+        /// <summary>Custo na ponta livre (fim de parede). null = proibida na ponta livre.</summary>
+        public double? NaPontaLivre { get; init; }
+
+        // ── Custos extras por vizinhança ────────────────────────────────────────────────
+
+        /// <summary>Custo extra quando a peça não está no meio do trecho (entre inteiros). Usado para empurrar compensadores para o meio.</summary>
+        public double ForaDoMeioDaParede { get; init; }
+
+        /// <summary>Custo extra quando a peça encosta, em linha, num 54 (o fixo do T/cruz ou um 54 do próprio trecho).</summary>
+        public double AoLadoDo54 { get; init; }
+
+        /// <summary>
+        /// Custo extra quando a peça encosta numa quina de L: ao lado da peça da quina (parede que passa) ou como primeira
+        /// peça da parede que para no L (perpendicular à quina).
+        /// </summary>
+        public double EncostadaNaQuina { get; init; }
+
+        // ── Permissões ──────────────────────────────────────────────────────────────────
+
+        /// <summary>false = nunca na ponta que para encostada, perpendicular, no 54 de um T ou de uma cruz.</summary>
+        public bool PodeEncostarNo54Perpendicular { get; init; } = true;
+
+        /// <summary>true = na ponta que para num L (perpendicular ao bloco que entra no nó) não paga <see cref="ForaDoMeioDaParede"/>.</summary>
+        public bool PodeFicarNaAmarracaoDoL { get; init; }
+
+        // ── Outros ──────────────────────────────────────────────────────────────────────
+
+        /// <summary>Avisar o usuário quando a peça for usada em posição comum do trecho (ex.: 19 fora da ponta livre).</summary>
+        public bool AvisarNoTrecho { get; init; }
+
+        /// <summary>Quantas dessas peças o gerador pode usar num trecho (o inteiro não tem limite).</summary>
+        public int MaximoPorTrecho { get; init; } = 2;
+
         public double? No(LugarDaPeca lugar) => lugar switch
         {
             LugarDaPeca.NaQuina => NaQuina,
@@ -50,11 +73,13 @@ namespace JFSForge.Core.PrimeiraFiada.Linhas
     }
 
     /// <summary>
-    /// Tabela de custo das peças de uma linha (comprimento → custo por lugar). Fica no arquivo da linha
-    /// (ex.: <see cref="Linha14"/>) porque é o que mais se calibra: mudar uma preferência de peça é mudar um número aqui.
+    /// Tabela de custo das peças de uma linha (comprimento → <see cref="CustoDaPeca"/>). Fica no arquivo da linha porque é
+    /// o que mais se calibra: mudar uma preferência de peça é mudar um número ali.
     /// </summary>
     public sealed class TabelaDeCustoDasPecas
     {
+        private static readonly CustoDaPeca PecaForaDaTabela = new() { NoTrecho = 0, NaQuina = null, NaPontaLivre = 0 };
+
         private readonly IReadOnlyDictionary<int, CustoDaPeca> custoPorComprimento;
 
         public TabelaDeCustoDasPecas(IReadOnlyDictionary<int, CustoDaPeca> custoPorComprimento)
@@ -62,13 +87,15 @@ namespace JFSForge.Core.PrimeiraFiada.Linhas
             this.custoPorComprimento = custoPorComprimento;
         }
 
-        /// <summary>Custo da peça; peça fora da tabela custa zero em qualquer lugar e não pode ser quina.</summary>
+        /// <summary>Custo da peça; peça fora da tabela custa zero no trecho e na ponta livre e não pode ser quina.</summary>
         public CustoDaPeca Da(int comprimentoCm)
-            => custoPorComprimento.TryGetValue(comprimentoCm, out var custo) ? custo : new CustoDaPeca(0, null, 0);
+            => custoPorComprimento.TryGetValue(comprimentoCm, out var custo) ? custo : PecaForaDaTabela;
 
-        public bool PodeSerQuina(PecaDaLinha peca) => Da(peca.ComprimentoCm).NaQuina != null;
+        public CustoDaPeca Da(PecaDaLinha peca) => Da(peca.ComprimentoCm);
+
+        public bool PodeSerQuina(PecaDaLinha peca) => Da(peca).NaQuina != null;
 
         /// <summary>A peça é permitida nesse lugar (custo não nulo).</summary>
-        public bool PermitidaNo(PecaDaLinha peca, LugarDaPeca lugar) => Da(peca.ComprimentoCm).No(lugar) != null;
+        public bool PermitidaNo(PecaDaLinha peca, LugarDaPeca lugar) => Da(peca).No(lugar) != null;
     }
 }
