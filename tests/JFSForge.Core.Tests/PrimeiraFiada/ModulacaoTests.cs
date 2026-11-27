@@ -2,7 +2,7 @@ using JFSForge.Core.PrimeiraFiada.Configuracao;
 using JFSForge.Core.PrimeiraFiada.Linhas;
 using JFSForge.Core.PrimeiraFiada.Modulacao;
 using JFSForge.Core.PrimeiraFiada.Regras;
-using JFSForge.Core.PrimeiraFiada.Regras.Gerais;
+using JFSForge.Core.PrimeiraFiada.Regras.Preferencias;
 
 namespace JFSForge.Core.Tests.PrimeiraFiada
 {
@@ -40,30 +40,56 @@ namespace JFSForge.Core.Tests.PrimeiraFiada
         }
 
         [Fact]
-        public void CantoNasDuasPontas_MeioBlocoNumaPontaENaoNoMiolo()
+        public void CantoNasDuasPontas_QuinaComPecaPermitidaESem19NoTrecho()
         {
-            // 34 + 34 + 19 + 6 × 39 + 8 juntas = 329 (exemplo do D15: passa nos dois cantos)
+            // Passa nos dois cantos. O 19 no trecho é a última opção (tabela da linha 14): fecha com 34/39 nas quinas.
             var resultado = Modular(BlocosDe14, 329, TipoDePonta.Canto, TipoDePonta.Canto);
-            var candidato = resultado.Escolhido!.Candidato;
             var comprimentos = ComprimentosEscolhidos(resultado);
 
-            Assert.Equal(34, comprimentos[0]);
-            Assert.Equal(34, comprimentos[^1]);
-            Assert.Single(comprimentos, 19);
-            Assert.DoesNotContain(comprimentos, comprimento => comprimento < 14);
-
-            var posicaoDoMeioBloco = Array.IndexOf(comprimentos, 19);
-            Assert.False(candidato.EstaNoMiolo(posicaoDoMeioBloco));
+            Assert.Contains(comprimentos[0], new[] { 34, 39, 54 });
+            Assert.Contains(comprimentos[^1], new[] { 34, 39, 54 });
+            Assert.DoesNotContain(19, comprimentos);
         }
 
         [Fact]
-        public void MeioBlocoVaiParaUmaPonta()
+        public void SobraDeMeioBloco_FechaSem19()
         {
-            // 7 × 39 + 19 + 7 juntas = 299
+            // 299 = 7 × 39 + 19 + 7 juntas, mas o 19 no trecho é a última opção: fecha com 34 e/ou 4.
             var comprimentos = ComprimentosEscolhidos(Modular(BlocosDe14, 299, TipoDePonta.Encontro, TipoDePonta.Encontro));
 
-            Assert.Single(comprimentos, 19);
-            Assert.True(comprimentos[0] == 19 || comprimentos[^1] == 19);
+            Assert.DoesNotContain(19, comprimentos);
+            Assert.DoesNotContain(9, comprimentos);
+        }
+
+        [Fact]
+        public void PontaLivre_19NaPontaSemCusto()
+        {
+            // 299 com uma ponta livre: o 19 é a peça normal da ponta livre (custo zero na tabela).
+            var resultado = Modular(BlocosDe14, 299, TipoDePonta.Encontro, TipoDePonta.Livre);
+            var comprimentos = ComprimentosEscolhidos(resultado);
+
+            Assert.Equal(19, comprimentos[^1]);
+            Assert.Empty(resultado.Avisos);
+        }
+
+        [Fact]
+        public void Unico19PossivelNoTrecho_GeraAviso()
+        {
+            // Linha só com 39 e 19: 59 cm entre dois encontros só fecha com 39 + 19 — o 19 no trecho vira aviso.
+            var linha = new LinhaDeBlocos("teste", "Teste", 14, 40, 20, 1,
+                new[] { new PecaDaLinha(39, "A", PapelPeca.Inteiro), new PecaDaLinha(19, "B", PapelPeca.Meio) })
+            {
+                CustoDasPecas = new TabelaDeCustoDasPecas(new Dictionary<int, CustoDaPeca>
+                {
+                    [39] = new CustoDaPeca(0, 0, 0),
+                    [19] = new CustoDaPeca(300, null, 0, AvisarNoTrecho: true),
+                }),
+            };
+            var segmento = new SegmentoDeModulacao(linha, 59, TipoDePonta.Encontro, TipoDePonta.Encontro, "teste");
+            var resultado = AvaliadorDeModulacao.Modular(segmento, ConfiguracaoPrimeiraFiada.Fabrica());
+
+            Assert.Contains(19, resultado.Escolhido!.Candidato.Pecas.Select(peca => peca.ComprimentoCm));
+            Assert.NotEmpty(CustoDasPecasNoTrecho.Avisos(resultado.Escolhido.Candidato));
         }
 
         [Fact]
@@ -75,7 +101,7 @@ namespace JFSForge.Core.Tests.PrimeiraFiada
 
             Assert.Single(comprimentos, 4);
             Assert.True(comprimentos[0] == 4 || comprimentos[^1] == 4);
-            Assert.Contains(resultado.Escolhido!.Parcelas, parcela => parcela.RegraId == "menos-compensadores");
+            Assert.Contains(resultado.Escolhido!.Parcelas, parcela => parcela.RegraId == "custo-das-pecas");
         }
 
         [Fact]
@@ -151,14 +177,14 @@ namespace JFSForge.Core.Tests.PrimeiraFiada
             var resultado = Modular(BlocosDe14, 19, TipoDePonta.Canto, TipoDePonta.Encontro);
 
             Assert.Null(resultado.Escolhido);
-            Assert.True(resultado.EliminacoesPorRegra.ContainsKey("canto-na-ponta-que-passa"));
+            Assert.True(resultado.EliminacoesPorRegra.ContainsKey("peca-permitida-na-quina"));
         }
 
         [Fact]
         public void RegraDesligadaNaConfiguracaoNaoSeAplica()
         {
             var configuracao = ConfiguracaoPrimeiraFiada.Fabrica();
-            configuracao.Regras["canto-na-ponta-que-passa"] = new AjusteDeRegra { Ligada = false };
+            configuracao.Regras["peca-permitida-na-quina"] = new AjusteDeRegra { Ligada = false };
 
             var resultado = Modular(BlocosDe14, 19, TipoDePonta.Canto, TipoDePonta.Encontro, configuracao);
 
@@ -169,13 +195,13 @@ namespace JFSForge.Core.Tests.PrimeiraFiada
         public void PesoDaConfiguracaoMultiplicaOPesoDeFabrica()
         {
             var configuracao = ConfiguracaoPrimeiraFiada.Fabrica();
-            configuracao.Regras["menos-compensadores"] = new AjusteDeRegra { Peso = 3 };
+            configuracao.Regras["menos-pecas"] = new AjusteDeRegra { Peso = 3 };
 
             var resultado = Modular(BlocosDe14, 284, TipoDePonta.Livre, TipoDePonta.Encontro, configuracao);
-            var parcela = resultado.Escolhido!.Parcelas.Single(item => item.RegraId == "menos-compensadores");
+            var parcela = resultado.Escolhido!.Parcelas.Single(item => item.RegraId == "menos-pecas");
 
-            var umCompensador = 1;
-            Assert.Equal(umCompensador * new MenosCompensadores().PesoDeFabrica * 3, parcela.Custo, 6);
+            var quantidadeDePecas = resultado.Escolhido.Candidato.Quantidade;
+            Assert.Equal(quantidadeDePecas * new MenosPecas().PesoDeFabrica * 3, parcela.Custo, 6);
         }
 
         [Fact]
@@ -224,11 +250,11 @@ namespace JFSForge.Core.Tests.PrimeiraFiada
             var linhaDeTeste = new LinhaDeBlocos("T", "Teste", 14, 40, 20, 1,
                 new[] { new PecaDaLinha(39, "X", PapelPeca.Inteiro) },
                 regrasProprias: Array.Empty<IRegraDeModulacao>(),
-                regrasGeraisDesligadas: new[] { "menos-compensadores" });
+                regrasGeraisDesligadas: new[] { "compensadores-separados" });
 
             var ids = RegistroDeRegras.DaLinha(linhaDeTeste).Select(regra => regra.Id).ToList();
 
-            Assert.DoesNotContain("menos-compensadores", ids);
+            Assert.DoesNotContain("compensadores-separados", ids);
             Assert.Contains(new MenosPecas().Id, ids);
         }
     }

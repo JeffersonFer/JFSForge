@@ -53,7 +53,7 @@ namespace JFSForge.Core.PrimeiraFiada.Regras
     }
 
     /// <summary>
-    /// Uma regra de modulação (D10). Para criar uma: uma classe pequena em Regras/Gerais (ou junto da linha, se for própria dela)
+    /// Uma regra de modulação (D10). Para criar uma: uma classe pequena em Regras/Restricoes ou Regras/Preferencias (ou junto da linha, se for própria dela)
     /// e uma linha em <see cref="RegistroDeRegras"/> (ou nas regras próprias da linha).
     /// </summary>
     public interface IRegraDeModulacao

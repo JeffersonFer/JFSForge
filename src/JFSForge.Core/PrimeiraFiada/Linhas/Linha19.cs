@@ -12,6 +12,18 @@ namespace JFSForge.Core.PrimeiraFiada.Linhas
     {
         public const string Id = "19";
 
+        /// <summary>
+        /// Preferência das peças da linha 19. Provisória: ainda não revisada com o usuário (a revisão começou pela linha 14).
+        /// </summary>
+        public static TabelaDeCustoDasPecas CustoDasPecas { get; } = new(new Dictionary<int, CustoDaPeca>
+        {
+            //                 no trecho   na quina   na ponta livre
+            [39] = new CustoDaPeca(0,       0,         0),
+            [19] = new CustoDaPeca(5,       null,      0),
+            [9]  = new CustoDaPeca(30,      null,      30),
+            [4]  = new CustoDaPeca(10,      null,      10, MaximoPorTrecho: 4),
+        });
+
         public static LinhaDeBlocos Criar() => new LinhaDeBlocos(
             id: Id,
             nome: "Linha 19",
@@ -25,6 +37,9 @@ namespace JFSForge.Core.PrimeiraFiada.Linhas
                 new PecaDaLinha(19, "TBL19X19", PapelPeca.Meio),
                 new PecaDaLinha(9, "TBL19X9X19", PapelPeca.Compensador),
                 new PecaDaLinha(4, "TBL19X4X19", PapelPeca.Compensador),
-            });
+            })
+        {
+            CustoDasPecas = CustoDasPecas,
+        };
     }
 }

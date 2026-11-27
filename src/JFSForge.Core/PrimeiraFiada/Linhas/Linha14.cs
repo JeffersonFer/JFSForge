@@ -9,6 +9,23 @@ namespace JFSForge.Core.PrimeiraFiada.Linhas
     {
         public const string Id = "14";
 
+        /// <summary>
+        /// Preferência das peças (custo; 0 = desejada). Ordem combinada com o usuário:
+        /// 39 (alvo) → 34 e 4 (o mínimo possível) → 9 (último caso) → 54 na quina do L (raro) → 19 (quase nunca, com aviso).
+        /// O 19 é a peça normal da ponta livre (fim de parede). O 39 e o 54 também podem fazer a quina do L, além do 34.
+        /// O 4 pode ficar junto da quina (na amarração).
+        /// </summary>
+        public static TabelaDeCustoDasPecas CustoDasPecas { get; } = new(new Dictionary<int, CustoDaPeca>
+        {
+            //                 no trecho   na quina   na ponta livre
+            [39] = new CustoDaPeca(0,       0,         0),
+            [34] = new CustoDaPeca(10,      0,         10, MaximoPorTrecho: 4),
+            [4]  = new CustoDaPeca(10,      null,      10, MaximoPorTrecho: 4),
+            [9]  = new CustoDaPeca(30,      null,      30),
+            [54] = new CustoDaPeca(100,     100,       100),
+            [19] = new CustoDaPeca(300,     null,      0, AvisarNoTrecho: true),
+        });
+
         public static LinhaDeBlocos Criar() => new LinhaDeBlocos(
             id: Id,
             nome: "Linha 14",
@@ -24,6 +41,9 @@ namespace JFSForge.Core.PrimeiraFiada.Linhas
                 new PecaDaLinha(19, "TBL14X19", PapelPeca.Meio),
                 new PecaDaLinha(9, "TBL9X19", PapelPeca.Compensador),
                 new PecaDaLinha(4, "TBL4X19", PapelPeca.Compensador),
-            });
+            })
+        {
+            CustoDasPecas = CustoDasPecas,
+        };
     }
 }

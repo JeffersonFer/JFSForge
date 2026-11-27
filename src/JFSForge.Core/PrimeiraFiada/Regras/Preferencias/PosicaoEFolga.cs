@@ -1,9 +1,9 @@
 using JFSForge.Core.PrimeiraFiada.Linhas;
 using JFSForge.Core.PrimeiraFiada.Modulacao;
 
-namespace JFSForge.Core.PrimeiraFiada.Regras.Gerais
+namespace JFSForge.Core.PrimeiraFiada.Regras.Preferencias
 {
-    /// <summary>Regra 5 — menos peças: menos juntas, menos mão de obra.</summary>
+    /// <summary>Menos peças: menos juntas, menos mão de obra. Desempata candidatos de mesmo custo de peças.</summary>
     public sealed class MenosPecas : IRegraDeModulacao
     {
         public string Id => "menos-pecas";
@@ -16,23 +16,7 @@ namespace JFSForge.Core.PrimeiraFiada.Regras.Gerais
             => ResultadoDeRegra.Custar(candidato.Quantidade);
     }
 
-    /// <summary>Regra 6 — menos compensadores: peças frágeis, que quebram o ritmo da paginação.</summary>
-    public sealed class MenosCompensadores : IRegraDeModulacao
-    {
-        public string Id => "menos-compensadores";
-        public string Nome => "Menos compensadores";
-        public string Descricao => "Cada compensador custa pontos.";
-        public TipoDeRegra Tipo => TipoDeRegra.Preferencia;
-        public double PesoDeFabrica => 10;
-
-        public ResultadoDeRegra Avaliar(Candidato candidato, ContextoDeAvaliacao contexto)
-        {
-            var quantidade = candidato.Pecas.Count(peca => peca.Cumpre(PapelPeca.Compensador));
-            return ResultadoDeRegra.Custar(quantidade, quantidade > 0 ? $"{quantidade} compensador(es)" : null);
-        }
-    }
-
-    /// <summary>Regra 7 — compensador nas pontas, nunca no miolo da parede.</summary>
+    /// <summary>Compensador nas pontas do trecho, não entre blocos inteiros.</summary>
     public sealed class CompensadorForaDoMiolo : IRegraDeModulacao
     {
         public string Id => "compensador-fora-do-miolo";
@@ -52,12 +36,12 @@ namespace JFSForge.Core.PrimeiraFiada.Regras.Gerais
         }
     }
 
-    /// <summary>Regra 8 — nada de dois compensadores lado a lado.</summary>
+    /// <summary>Nada de dois compensadores lado a lado.</summary>
     public sealed class CompensadoresSeparados : IRegraDeModulacao
     {
         public string Id => "compensadores-separados";
         public string Nome => "Compensadores separados";
-        public string Descricao => "Dois compensadores vizinhos custam pontos (prefira uma peça maior).";
+        public string Descricao => "Dois compensadores vizinhos custam pontos.";
         public TipoDeRegra Tipo => TipoDeRegra.Preferencia;
         public double PesoDeFabrica => 20;
 
@@ -72,26 +56,21 @@ namespace JFSForge.Core.PrimeiraFiada.Regras.Gerais
         }
     }
 
-    /// <summary>Regra 10 — miolo de inteiros: meio-bloco e peças especiais ficam nas pontas.</summary>
-    public sealed class MioloDeInteiros : IRegraDeModulacao
+    /// <summary>Prefere fechar exatamente: folga e acréscimo nas juntas custam por centímetro.</summary>
+    public sealed class FolgaMinima : IRegraDeModulacao
     {
-        public string Id => "miolo-de-inteiros";
-        public string Nome => "Miolo de inteiros";
-        public string Descricao => "Peça especial (que não é inteiro nem compensador) entre blocos inteiros custa pontos.";
+        public string Id => "folga-minima";
+        public string Nome => "Folga mínima";
+        public string Descricao => "Cada centímetro de folga na ponta ou de acréscimo nas juntas custa pontos.";
         public TipoDeRegra Tipo => TipoDeRegra.Preferencia;
-        public double PesoDeFabrica => 5;
+        public double PesoDeFabrica => 4;
 
         public ResultadoDeRegra Avaliar(Candidato candidato, ContextoDeAvaliacao contexto)
         {
-            var quantidade = 0;
-            for (var indice = 0; indice < candidato.Pecas.Count; indice++)
-            {
-                var peca = candidato.Pecas[indice];
-                if (!peca.Cumpre(PapelPeca.Inteiro) && !peca.Cumpre(PapelPeca.Compensador) && candidato.EstaNoMiolo(indice))
-                    quantidade++;
-            }
+            var juntas = Math.Max(0, candidato.Quantidade - 1);
+            var total = candidato.FolgaTotalCm + candidato.AcrescimoPorJuntaCm * juntas;
 
-            return ResultadoDeRegra.Custar(quantidade, quantidade > 0 ? $"{quantidade} peça(s) especial(is) no miolo" : null);
+            return ResultadoDeRegra.Custar(total, total > 0 ? $"{total:0.#} cm de folga/acréscimo" : null);
         }
     }
 }

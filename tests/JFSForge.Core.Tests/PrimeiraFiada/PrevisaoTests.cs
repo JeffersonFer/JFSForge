@@ -1,3 +1,4 @@
+using JFSForge.Core.PrimeiraFiada.Regras.QuemPassa;
 using JFSForge.Core.PrimeiraFiada.Configuracao;
 using JFSForge.Core.PrimeiraFiada.Geometria;
 using JFSForge.Core.PrimeiraFiada.Modulacao;
@@ -83,11 +84,12 @@ namespace JFSForge.Core.Tests.PrimeiraFiada
         }
 
         [Fact]
-        public void ModoSoRegra_NaoTestaCombinacoesNemDesvia()
+        public void ModoSoRegra_SoTestaOsTENaoDesviaNoLNemNaCruz()
         {
+            // A sala com parede interna tem dois T: no modo só regra, testa só as 4 combinações deles (encaixe).
             var plano = PlanejadorComPrevisao.Planejar(SalaComParedeInterna(), ComModo(ModoDeOtimizacao.SoRegra));
 
-            Assert.Equal(1, plano.CombinacoesAvaliadas);
+            Assert.Equal(4, plano.CombinacoesAvaliadas);
             Assert.Empty(plano.Desvios);
             Assert.Equal(plano.CustoPelaRegra, plano.CustoTotal, 6);
         }
@@ -116,21 +118,24 @@ namespace JFSForge.Core.Tests.PrimeiraFiada
         }
 
         [Fact]
-        public void LimiarDeFabrica_DesviaSoQuandoOGanhoDeCadaEncontroCompensa()
+        public void LimiarDeFabrica_DesviosDeLECruzCompensamETNuncaEhDesvio()
         {
-            // Calibração: na sala simples cada canto desviado ganha ~174 pontos (vale); com a parede interna os três
-            // desvios juntos ganham só ~18 pontos, e cada um isolado fica abaixo de 100 (não vale).
+            // Os números exatos mudam a cada ajuste da tabela de peças; o que não pode mudar: cada desvio ganha mais que o
+            // limiar, o conjunto ganha da regra por mais que o limiar, e o T nunca aparece como desvio.
             var salaSimples = new[]
             {
                 Parede("Sul", 0, 0, 515, 0, ordem: 1), Parede("Leste", 515, 0, 515, 400, ordem: 2),
                 Parede("Norte", 515, 400, 0, 400, ordem: 3), Parede("Oeste", 0, 400, 0, 0, ordem: 4),
             };
-            var planoSimples = PlanejadorComPrevisao.Planejar(salaSimples, ConfiguracaoPrimeiraFiada.Fabrica());
-            Assert.Equal(2, planoSimples.Desvios.Count);
-            Assert.All(planoSimples.Desvios, desvio => Assert.True(desvio.Ganho > OpcoesDeOtimizacao.FaixaLimiar.Fabrica));
 
-            var planoComInterna = PlanejadorComPrevisao.Planejar(SalaComParedeInterna(), ConfiguracaoPrimeiraFiada.Fabrica());
-            Assert.Empty(planoComInterna.Desvios);
+            foreach (var paredes in new[] { salaSimples, SalaComParedeInterna(), PlantaDoPrimeiroTesteNoRevit(115) })
+            {
+                var plano = PlanejadorComPrevisao.Planejar(paredes, ConfiguracaoPrimeiraFiada.Fabrica());
+                Assert.All(plano.Desvios, desvio => Assert.True(desvio.Ganho > OpcoesDeOtimizacao.FaixaLimiar.Fabrica));
+                Assert.All(plano.Desvios, desvio => Assert.False(DecisaoDeQuemPassa.DecidePeloEncaixe(desvio.No)));
+                if (plano.Desvios.Count > 0)
+                    Assert.True(plano.CustoPelaRegra - plano.CustoTotal > OpcoesDeOtimizacao.FaixaLimiar.Fabrica);
+            }
         }
 
         /// <summary>Planta do primeiro teste no Revit (relativa ao canto de baixo à esquerda); a parede 7 cruza o topo.</summary>

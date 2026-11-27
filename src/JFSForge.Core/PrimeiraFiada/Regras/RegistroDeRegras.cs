@@ -1,6 +1,7 @@
 using JFSForge.Core.PrimeiraFiada.Configuracao;
 using JFSForge.Core.PrimeiraFiada.Linhas;
-using JFSForge.Core.PrimeiraFiada.Regras.Gerais;
+using JFSForge.Core.PrimeiraFiada.Regras.Preferencias;
+using JFSForge.Core.PrimeiraFiada.Regras.Restricoes;
 
 namespace JFSForge.Core.PrimeiraFiada.Regras
 {
@@ -27,20 +28,17 @@ namespace JFSForge.Core.PrimeiraFiada.Regras
     {
         public static IReadOnlyList<IRegraDeModulacao> Gerais { get; } = new IRegraDeModulacao[]
         {
-            // Restrições
-            new CantoNaPontaQuePassa(),
+            // Restrições (eliminam o candidato) — Regras/Restricoes
+            new PecaPermitidaNaQuina(),
             new MedidasDentroDosLimites(),
             new NaoPassarDoComprimento(),
 
-            // Preferências
+            // Preferências (somam custo) — Regras/Preferencias
+            new CustoDasPecasNoTrecho(),   // tabela de custo das peças, no arquivo de cada linha
             new MenosPecas(),
-            new MenosCompensadores(),
             new CompensadorForaDoMiolo(),
             new CompensadoresSeparados(),
-            new CompensadorLongeDoCanto(),
-            new MioloDeInteiros(),
             new FolgaMinima(),
-            new PecaEspecialForaDoLugar(),
         };
 
         /// <summary>Todas as regras que valem para a linha (gerais não desligadas pela linha + próprias), antes da configuração.</summary>

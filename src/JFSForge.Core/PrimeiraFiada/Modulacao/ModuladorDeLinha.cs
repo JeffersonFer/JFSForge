@@ -1,3 +1,5 @@
+using JFSForge.Core.PrimeiraFiada.Regras.Preferencias;
+using JFSForge.Core.PrimeiraFiada.Regras.QuemPassa;
 using JFSForge.Core.PrimeiraFiada.Configuracao;
 using JFSForge.Core.PrimeiraFiada.Geometria;
 using JFSForge.Core.PrimeiraFiada.Linhas;
@@ -131,6 +133,7 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
                 }
 
                 custoTotal += escolhido.CustoTotal;
+                avisos.AddRange(CustoDasPecasNoTrecho.Avisos(escolhido.Candidato).Select(aviso => $"{segmentoPosicionado.Segmento.Descricao}: {aviso}."));
 
                 foreach (var pecaPosicionada in escolhido.Candidato.Posicionadas())
                 {

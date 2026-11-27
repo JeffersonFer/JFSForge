@@ -1,7 +1,7 @@
 using JFSForge.Core.PrimeiraFiada.Configuracao;
 using JFSForge.Core.PrimeiraFiada.Nos;
 
-namespace JFSForge.Core.PrimeiraFiada.Modulacao
+namespace JFSForge.Core.PrimeiraFiada.Regras.QuemPassa
 {
     /// <summary>
     /// Quem passa na 1ª fiada em cada nó, pela regra configurada (D9), quando nenhuma parede do nó tem blocos ainda.
@@ -10,6 +10,13 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
     public static class DecisaoDeQuemPassa
     {
         /// <summary>Ids das paredes que passam no nó (vazio para ponta livre, continuação e nó irregular).</summary>
+        /// <summary>
+        /// No T, quem passa na 1ª fiada não é convenção: decide o encaixe (a cabeça com o 54, ou o pé amarrado — o que
+        /// fechar melhor a modulação dos trechos; com vários T, testa as combinações). A 2ª fiada é sempre o inverso.
+        /// <see cref="PorRegra"/> continua dando o ponto de partida (cabeça passa); o planejador testa a inversão.
+        /// </summary>
+        public static bool DecidePeloEncaixe(No no) => no.Tipo is TipoDeNo.T or TipoDeNo.TObliquo;
+
         public static IReadOnlySet<string> PorRegra(No no, IReadOnlyDictionary<string, EixoDeParede> paredes, RegrasDeQuemPassa regras)
         {
             switch (no.Tipo)

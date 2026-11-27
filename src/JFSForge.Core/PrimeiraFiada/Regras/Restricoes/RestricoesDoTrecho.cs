@@ -1,8 +1,37 @@
+using JFSForge.Core.PrimeiraFiada.Linhas;
 using JFSForge.Core.PrimeiraFiada.Modulacao;
 
-namespace JFSForge.Core.PrimeiraFiada.Regras.Gerais
+namespace JFSForge.Core.PrimeiraFiada.Regras.Restricoes
 {
-    /// <summary>Regra 3 — juntas e folgas dentro do que a configuração "fora do módulo" permite.</summary>
+    /// <summary>
+    /// Na ponta em que a parede passa no canto, a peça da quina precisa ser uma que a tabela da linha aceita na quina
+    /// (linha 14: 34, 39 ou 54). Peças curtas não atravessam a outra parede.
+    /// </summary>
+    public sealed class PecaPermitidaNaQuina : IRegraDeModulacao
+    {
+        public string Id => "peca-permitida-na-quina";
+        public string Nome => "Peça permitida na quina";
+        public string Descricao => "Na ponta que passa no canto, a peça da quina deve ser uma das aceitas na quina pela tabela da linha.";
+        public TipoDeRegra Tipo => TipoDeRegra.Restricao;
+        public double PesoDeFabrica => 1;
+
+        public ResultadoDeRegra Avaliar(Candidato candidato, ContextoDeAvaliacao contexto)
+        {
+            var pecas = candidato.Pecas;
+            var segmento = candidato.Segmento;
+            var tabela = segmento.Linha.CustoDasPecas;
+
+            if (segmento.PontaInicio == TipoDePonta.Canto && (pecas.Count == 0 || !tabela.PodeSerQuina(pecas[0])))
+                return ResultadoDeRegra.Eliminar("o início passa no canto e a primeira peça não pode ser quina");
+
+            if (segmento.PontaFim == TipoDePonta.Canto && (pecas.Count == 0 || !tabela.PodeSerQuina(pecas[^1])))
+                return ResultadoDeRegra.Eliminar("o fim passa no canto e a última peça não pode ser quina");
+
+            return ResultadoDeRegra.Ok;
+        }
+    }
+
+    /// <summary>Juntas e folgas dentro do que a configuração "fora do módulo" permite.</summary>
     public sealed class MedidasDentroDosLimites : IRegraDeModulacao
     {
         public string Id => "medidas-dentro-dos-limites";
@@ -33,7 +62,7 @@ namespace JFSForge.Core.PrimeiraFiada.Regras.Gerais
         }
     }
 
-    /// <summary>Regra 4 — as peças não podem passar do espaço disponível.</summary>
+    /// <summary>As peças não podem passar do espaço disponível.</summary>
     public sealed class NaoPassarDoComprimento : IRegraDeModulacao
     {
         public string Id => "nao-passar-do-comprimento";
@@ -49,24 +78,6 @@ namespace JFSForge.Core.PrimeiraFiada.Regras.Gerais
             return excesso > contexto.Configuracao.Tolerancias.FechamentoCm
                 ? ResultadoDeRegra.Eliminar($"passa {excesso:0.##} cm do comprimento")
                 : ResultadoDeRegra.Ok;
-        }
-    }
-
-    /// <summary>Regra 11 — prefere fechar exatamente; folga e acréscimo nas juntas custam por centímetro.</summary>
-    public sealed class FolgaMinima : IRegraDeModulacao
-    {
-        public string Id => "folga-minima";
-        public string Nome => "Folga mínima";
-        public string Descricao => "Cada centímetro de folga na ponta ou de acréscimo nas juntas custa pontos.";
-        public TipoDeRegra Tipo => TipoDeRegra.Preferencia;
-        public double PesoDeFabrica => 4;
-
-        public ResultadoDeRegra Avaliar(Candidato candidato, ContextoDeAvaliacao contexto)
-        {
-            var juntas = Math.Max(0, candidato.Quantidade - 1);
-            var total = candidato.FolgaTotalCm + candidato.AcrescimoPorJuntaCm * juntas;
-
-            return ResultadoDeRegra.Custar(total, total > 0 ? $"{total:0.#} cm de folga/acréscimo" : null);
         }
     }
 }

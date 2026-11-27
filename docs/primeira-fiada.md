@@ -141,6 +141,17 @@ já pensada para a amarração das fiadas de cima.
   Um único arquivo de **registro** lista as regras ativas no código; incluir/remover regra = uma linha.
 - A janela de configurações (D9) lista as regras do registro automaticamente: ligar/desligar e ajustar peso.
 - Cada regra testável isoladamente; o relatório mostra, por trecho, quais regras decidiram a escolha.
+- **Revisão com o usuário (1ª rodada)** — organização para manutenção (ver `Regras/LEIA-ME.md`):
+  - A preferência das peças virou **tabela de números no arquivo da linha** (`Linha14.CustoDasPecas`): custo de cada peça
+    no trecho, na quina do L e na ponta livre; peça proibida na quina = `null`; aviso; máximo por trecho.
+  - Ordem combinada (linha 14): **39** (alvo) → **34 e 4** (o mínimo possível; o 34 também como enchimento) → **9**
+    (último caso) → **54 na quina do L** (raro) → **19 no trecho** (quase nunca, com aviso). O **19 é a peça da ponta
+    livre** (custo zero ali). Na quina do L valem **34, 39 e 54**. O 4 pode ficar junto da quina (na amarração).
+  - Pastas: `Regras/Restricoes`, `Regras/Preferencias`, `Regras/Amarracao`, `Regras/QuemPassa`.
+  - Saíram (substituídas pela tabela): menos compensadores, miolo de inteiros, peça especial fora do lugar,
+    compensador longe do canto; "canto na ponta que passa" virou "peça permitida na quina" (lê a tabela).
+  - Ficaram para revisar depois: menos peças (1), compensador fora do miolo (20), compensadores separados (20),
+    folga mínima (4/cm). Linha 19: tabela provisória, ainda não revisada.
 
 ### D11 — Aberturas e elementos estruturais
 - Pré-requisito: o usuário insere **portas, janelas, vigas e pilares antes** de lançar a 1ª fiada.
@@ -191,7 +202,7 @@ já pensada para a amarração das fiadas de cima.
 ```
 Core/PrimeiraFiada/
   Linhas/      Linha14.cs · Linha19.cs · RegistroDeLinhas.cs
-  Regras/      Gerais/ ... (regras próprias ficam junto da linha)
+  Regras/      Restricoes/ · Preferencias/ · Amarracao/ · QuemPassa/ (regras próprias ficam junto da linha)
   Gerador/     GeradorDeCandidatos.cs
   Previsao/    PrevisaoSegundaFiada.cs
 ```
@@ -199,6 +210,9 @@ Core/PrimeiraFiada/
 ### D15 — Otimização local de quem passa (com limiar)
 - Escopo: só os **encontros livres da parede processada** (vizinha sem blocos). Até 2^k combinações (k normalmente ≤ 4 → ≤ 16).
   Sem busca global (diferente do LHAlvenaria, item 36).
+- **T pelo encaixe** (revisão com o usuário): no T não há convenção nem limiar. Testa a cabeça com o 54 ou o pé amarrado
+  (e as combinações quando há vários T) e fica o que fecha melhor; a 2ª fiada é sempre o inverso. A inversão do T não
+  aparece como desvio. O limiar abaixo vale só para L e cruz.
 - Modo padrão **3 — otimização com limiar**: segue a regra do D9 e só desvia se o ganho (custo das regras D10 + previsão D13)
   superar o limiar configurado.
 - O limiar vale **por encontro**: cada desvio precisa ter ganho marginal (custo sem ele − custo com ele) acima do limiar.
@@ -385,8 +399,10 @@ Core/PrimeiraFiada/
 - **Paredes fora do módulo**: avisar e sugerir medidas (linha sem blocos) ou deslocar a peça de T? A decidir com o
   usuário depois de ver os blocos lançados.
 - A janela de configurações (etapa 6) deve listar também as regras de amarração.
-- Calibrar os pesos de fábrica das regras. Se o peso da amarração fraca (50) mudar, recalibrar o limiar (hoje 100).
-- Revisão das regras herdadas do LHAlvenaria (o usuário discorda de algumas).
+- Calibrar os pesos de fábrica das regras. O limiar 100 foi calibrado com as regras antigas: recalibrar quando a tabela
+  de peças estabilizar.
+- Revisão das regras: 1ª rodada feita (tabela de peças, quina, T pelo encaixe). Em aberto: onde ficam os 34/4
+  ("equilibrados"), dois 4 vizinhos × um 9, regras de posição que ficaram, tabela da linha 19.
 - Regra de T para a linha 19.
 - Confirmar nomes dos tipos da linha 19 no template.
 - Modulação de cada trecho (peças, compensadores, comprimento fora do módulo).

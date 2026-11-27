@@ -1,3 +1,4 @@
+using JFSForge.Core.PrimeiraFiada.Regras.QuemPassa;
 using JFSForge.Core.PrimeiraFiada.Configuracao;
 using JFSForge.Core.PrimeiraFiada.Geometria;
 using JFSForge.Core.PrimeiraFiada.Modulacao;
@@ -45,8 +46,8 @@ namespace JFSForge.Core.Tests.PrimeiraFiada
             ConferirSegmento(segmentoDoLeste, 8, 392, TipoDePonta.Encontro, TipoDePonta.Encontro);
 
             var pecasDoSul = FiadaDaParede(plano, "Sul").Pecas;
-            Assert.Equal(34, pecasDoSul[0].Peca.ComprimentoCm);
-            Assert.Equal(34, pecasDoSul[^1].Peca.ComprimentoCm);
+            Assert.Contains(pecasDoSul[0].Peca.ComprimentoCm, new[] { 34, 39, 54 }); // peças aceitas na quina (linha 14)
+            Assert.Contains(pecasDoSul[^1].Peca.ComprimentoCm, new[] { 34, 39, 54 });
             Assert.Equal(-7, pecasDoSul[0].InicioNaLinhaCm, 6);
 
             Assert.All(plano.Fiadas, fiada => Assert.True(fiada.Completa));

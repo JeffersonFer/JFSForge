@@ -28,6 +28,9 @@ namespace JFSForge.Core.PrimeiraFiada.Linhas
 
         public IReadOnlyList<PecaDaLinha> Pecas { get; }
 
+        /// <summary>Custo de cada peça conforme o lugar no trecho (a "tabela de preferência" das peças).</summary>
+        public TabelaDeCustoDasPecas CustoDasPecas { get; init; } = new(new Dictionary<int, CustoDaPeca>());
+
         /// <summary>Regras que só valem para esta linha (somadas às regras gerais).</summary>
         public IReadOnlyList<Regras.IRegraDeModulacao> RegrasProprias { get; }
 

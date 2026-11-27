@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using JFSForge.Core.PrimeiraFiada.Regras.QuemPassa;
 using JFSForge.Core.PrimeiraFiada.Configuracao;
 using JFSForge.Core.PrimeiraFiada.Linhas;
 using JFSForge.Core.PrimeiraFiada.Nos;
@@ -66,6 +67,7 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
         public IReadOnlyList<string> Avisos { get; }
 
         public double CustoTotal { get; }
+        /// <summary>Custo seguindo a regra: L e cruz pela convenção (D9), T pelo melhor encaixe.</summary>
         public double CustoPelaRegra { get; }
         public int CombinacoesAvaliadas { get; }
         public TimeSpan Tempo { get; }
@@ -195,47 +197,66 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
                 return (linhasPlanejadas, linhasPlanejadas.Sum(linhaPlanejada => linhaPlanejada.CustoTotal), avisosDaCombinacao);
             }
 
+            // T: decidido pelo encaixe em qualquer modo (a inversão do T não é desvio, é a própria regra).
+            // L e cruz: regra + otimização conforme o modo (D15).
+            var modo = configuracao.Otimizacao.Modo;
+            var idsDosT = encontrosLivres.Where(DecisaoDeQuemPassa.DecidePeloEncaixe).Select(no => no.Id).ToHashSet();
+            var encontrosQueVariam = modo == ModoDeOtimizacao.SoRegra
+                ? encontrosLivres.Where(no => idsDosT.Contains(no.Id)).ToList()
+                : encontrosLivres;
+
             // Combinações a testar.
             var combinacoes = new List<HashSet<int>> { new() };
-            var modo = configuracao.Otimizacao.Modo;
 
-            if (modo != ModoDeOtimizacao.SoRegra && encontrosLivres.Count > 0)
+            if (encontrosQueVariam.Count <= MaximoDeEncontrosLivresParaTestarTodasAsCombinacoes)
             {
-                if (encontrosLivres.Count <= MaximoDeEncontrosLivresParaTestarTodasAsCombinacoes)
+                for (var mascara = 1; mascara < (1 << encontrosQueVariam.Count); mascara++)
                 {
-                    for (var mascara = 1; mascara < (1 << encontrosLivres.Count); mascara++)
-                    {
-                        var invertidos = new HashSet<int>();
-                        for (var posicao = 0; posicao < encontrosLivres.Count; posicao++)
-                            if ((mascara & (1 << posicao)) != 0)
-                                invertidos.Add(encontrosLivres[posicao].Id);
-                        combinacoes.Add(invertidos);
-                    }
-                }
-                else
-                {
-                    avisos.Add($"{encontrosLivres.Count} encontros livres: testada só a inversão de um encontro de cada vez.");
-                    combinacoes.AddRange(encontrosLivres.Select(no => new HashSet<int> { no.Id }));
+                    var invertidos = new HashSet<int>();
+                    for (var posicao = 0; posicao < encontrosQueVariam.Count; posicao++)
+                        if ((mascara & (1 << posicao)) != 0)
+                            invertidos.Add(encontrosQueVariam[posicao].Id);
+                    combinacoes.Add(invertidos);
                 }
             }
-
-            var avaliacaoPelaRegra = Avaliar(combinacoes[0]);
-            var melhorCombinacao = combinacoes[0];
-            var melhorAvaliacao = avaliacaoPelaRegra;
+            else
+            {
+                avisos.Add($"{encontrosQueVariam.Count} encontros livres: testada só a inversão de um encontro de cada vez.");
+                combinacoes.AddRange(encontrosQueVariam.Select(no => new HashSet<int> { no.Id }));
+            }
 
             static string ChaveDaCombinacao(IEnumerable<int> encontrosInvertidos) => string.Join(",", encontrosInvertidos.OrderBy(noId => noId));
-            var custoPorCombinacao = new Dictionary<string, double> { [ChaveDaCombinacao(combinacoes[0])] = avaliacaoPelaRegra.custo };
+            var custoPorCombinacao = new Dictionary<string, double>();
+            bool SoMexeNosT(HashSet<int> combinacao) => combinacao.All(idsDosT.Contains);
 
-            foreach (var combinacao in combinacoes.Skip(1))
+            // "Pela regra" = L e cruz pela regra, T pelo melhor encaixe. "Melhor" = menor custo entre todas.
+            HashSet<int> combinacaoPelaRegra = combinacoes[0];
+            HashSet<int> melhorCombinacao = combinacoes[0];
+            var custoPelaRegra = double.MaxValue;
+            var menorCustoDeTodas = double.MaxValue;
+
+            foreach (var combinacao in combinacoes)
             {
-                var avaliacao = Avaliar(combinacao);
-                custoPorCombinacao[ChaveDaCombinacao(combinacao)] = avaliacao.custo;
-                if (avaliacao.custo < melhorAvaliacao.custo - 1e-9)
+                var custo = Avaliar(combinacao).custo;
+                custoPorCombinacao[ChaveDaCombinacao(combinacao)] = custo;
+
+                if (SoMexeNosT(combinacao) && custo < custoPelaRegra - 1e-9)
                 {
-                    melhorAvaliacao = avaliacao;
+                    custoPelaRegra = custo;
+                    combinacaoPelaRegra = combinacao;
+                }
+
+                if (custo < menorCustoDeTodas - 1e-9)
+                {
+                    menorCustoDeTodas = custo;
                     melhorCombinacao = combinacao;
                 }
             }
+
+            var avaliacaoPelaRegra = Avaliar(combinacaoPelaRegra);
+            if (modo == ModoDeOtimizacao.SoRegra)
+                melhorCombinacao = combinacaoPelaRegra;
+            var melhorAvaliacao = Avaliar(melhorCombinacao);
 
             // Ganho marginal de um desvio: quanto o custo sobe se só aquele encontro voltar para a regra.
             double GanhoMarginal(HashSet<int> combinacao, double custoDaCombinacao, int noId)
@@ -245,25 +266,25 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
                 return Avaliar(semEsteDesvio).custo - custoDaCombinacao;
             }
 
-            // Modo com limiar (D15). Uma combinação de desvios só vale se:
-            //   - ganha da regra por mais que o limiar, e
-            //   - cada desvio dela, sozinho, ganha mais que o limiar (voltar só ele para a regra encarece mais que o limiar).
+            // Modo com limiar (D15), só para L e cruz. Uma combinação com desvios só vale se:
+            //   - ganha da regra (T pelo encaixe) por mais que o limiar, e
+            //   - cada desvio de L/cruz dela, sozinho, ganha mais que o limiar (voltar só ele para a regra encarece mais que o limiar).
             // Entre as que valem, fica a de menor custo; se nenhuma vale, segue a regra.
             var limiar = configuracao.Otimizacao.Limiar;
-            var todasAsCombinacoesTestadas = encontrosLivres.Count <= MaximoDeEncontrosLivresParaTestarTodasAsCombinacoes;
+            var todasAsCombinacoesTestadas = encontrosQueVariam.Count <= MaximoDeEncontrosLivresParaTestarTodasAsCombinacoes;
 
             if (modo == ModoDeOtimizacao.ComLimiar && todasAsCombinacoesTestadas)
             {
-                melhorCombinacao = combinacoes[0];
-                var menorCusto = avaliacaoPelaRegra.custo;
+                melhorCombinacao = combinacaoPelaRegra;
+                var menorCusto = custoPelaRegra;
 
-                foreach (var combinacao in combinacoes.Skip(1))
+                foreach (var combinacao in combinacoes.Where(combinacao => !SoMexeNosT(combinacao)))
                 {
                     var custo = custoPorCombinacao[ChaveDaCombinacao(combinacao)];
-                    if (custo >= menorCusto - 1e-9 || avaliacaoPelaRegra.custo - custo <= limiar)
+                    if (custo >= menorCusto - 1e-9 || custoPelaRegra - custo <= limiar)
                         continue;
 
-                    var cadaDesvioCompensa = combinacao.All(noId =>
+                    var cadaDesvioCompensa = combinacao.Where(noId => !idsDosT.Contains(noId)).All(noId =>
                         custoPorCombinacao[ChaveDaCombinacao(combinacao.Where(outroNoId => outroNoId != noId))] - custo > limiar);
 
                     if (cadaDesvioCompensa)
@@ -277,13 +298,14 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
             }
             else if (modo == ModoDeOtimizacao.ComLimiar)
             {
-                // Muitos encontros (só inversões isoladas foram testadas): desfaz os desvios mais fracos um a um.
-                while (melhorCombinacao.Count > 0)
+                // Muitos encontros (só inversões isoladas foram testadas): desfaz os desvios de L/cruz mais fracos um a um.
+                while (melhorCombinacao.Any(noId => !idsDosT.Contains(noId)))
                 {
                     var combinacaoAtual = new HashSet<int>(melhorCombinacao);
                     var custoAtual = melhorAvaliacao.custo;
 
                     var desvioMaisFraco = combinacaoAtual
+                        .Where(noId => !idsDosT.Contains(noId))
                         .Select(noId => (noId, ganho: GanhoMarginal(combinacaoAtual, custoAtual, noId)))
                         .OrderBy(item => item.ganho)
                         .First();
@@ -296,11 +318,10 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
                     melhorAvaliacao = Avaliar(combinacaoAtual);
                 }
 
-                // Cada desvio passou no limiar, mas o conjunto também precisa ganhar da regra pelo limiar:
-                // dois desvios que só se ajudam entre si podem, juntos, ficar piores que a regra.
-                if (melhorCombinacao.Count > 0 && avaliacaoPelaRegra.custo - melhorAvaliacao.custo <= limiar)
+                // O conjunto também precisa ganhar da regra pelo limiar.
+                if (!SoMexeNosT(melhorCombinacao) && custoPelaRegra - melhorAvaliacao.custo <= limiar)
                 {
-                    melhorCombinacao = combinacoes[0];
+                    melhorCombinacao = combinacaoPelaRegra;
                     melhorAvaliacao = avaliacaoPelaRegra;
                 }
             }
@@ -309,7 +330,7 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
             var decisaoFinal = DecisaoDaCombinacao(combinacaoFinal);
             var quemPassa = grafo.Nos.ToDictionary(no => no.Id, no => decisaoFinal(no));
             var desvios = encontrosLivres
-                .Where(no => combinacaoFinal.Contains(no.Id))
+                .Where(no => combinacaoFinal.Contains(no.Id) && !idsDosT.Contains(no.Id))
                 .Select(no => new DesvioDaRegra(no, pelaRegra[no.Id], quemPassa[no.Id],
                                                 GanhoMarginal(combinacaoFinal, melhorAvaliacao.custo, no.Id)))
                 .ToList();

@@ -1,0 +1,39 @@
+# Regras da 1ª fiada — onde mexer
+
+Tudo o que decide **quais peças** entram e **quem passa** nos encontros está aqui ou na tabela de cada linha.
+A lógica de geometria (grafo, segmentos, gerador de candidatos) não tem preferência nenhuma: só monta as opções.
+
+## Mudanças mais comuns
+
+| Quero… | Onde |
+|---|---|
+| Mudar a preferência de uma peça (ex.: 9 mais caro que dois 4) | `Linhas/Linha14.cs` → `CustoDasPecas` (só números) |
+| Permitir ou proibir uma peça na quina do L | `Linhas/Linha14.cs` → coluna "na quina" (`null` = proibida) |
+| Avisar o usuário quando uma peça for usada fora da ponta livre | `Linhas/Linha14.cs` → `AvisarNoTrecho: true` |
+| Limitar quantas peças de um tipo cabem num trecho | `Linhas/Linha14.cs` → `MaximoPorTrecho` |
+| Mudar o peso de uma regra de posição (compensador no miolo, vizinhos…) | `Regras/Preferencias/PosicaoEFolga.cs` → `PesoDeFabrica` |
+| Ligar/desligar uma regra | `Regras/RegistroDeRegras.cs` (uma linha por regra) |
+| Mudar a amarração entre a 1ª e a 2ª fiada | `Regras/Amarracao/RegrasDeAmarracao.cs` |
+| Mudar quem passa no L e na cruz (convenção) | `Regras/QuemPassa/DecisaoDeQuemPassa.cs` + configuração `RegrasDeQuemPassa` |
+| Mudar como o T é decidido | `Regras/QuemPassa/DecisaoDeQuemPassa.cs` → `DecidePeloEncaixe` |
+
+## Pastas
+
+- `Restricoes/` — eliminam o candidato (não fecha, peça proibida na quina, passou do comprimento).
+- `Preferencias/` — somam custo; vence o menor. A principal é `CustoDasPecasNoTrecho`, que lê a tabela da linha.
+- `Amarracao/` — custo entre a 1ª fiada e a 2ª prevista (junta a prumo, amarração fraca).
+- `QuemPassa/` — quem passa em cada encontro na 1ª fiada; a 2ª é sempre o inverso.
+
+## Como as decisões se combinam
+
+1. Para cada trecho entre encontros, o gerador monta as formas de preencher; as restrições descartam as inválidas;
+   as preferências somam custo (tabela das peças + posição + folga).
+2. Quem passa: T **pelo encaixe** (testa o 54 ou o pé amarrado, e as combinações quando há vários T);
+   L e cruz pela convenção, podendo desviar se o ganho passar do limiar (D15).
+3. Blocos que já existem nas vizinhas mandam no encontro (D5) — nada aqui é recalculado nesses encontros.
+
+## Regra para criar uma regra nova
+
+Uma classe pequena em `Restricoes/` ou `Preferencias/` implementando `IRegraDeModulacao`, com `Id` estável
+(gravado nas configurações — não mudar depois de publicado), e uma linha em `RegistroDeRegras.Gerais`.
+Antes de criar, veja se não é só um número na tabela da linha.

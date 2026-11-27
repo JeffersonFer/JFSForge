@@ -52,20 +52,20 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
 
             var blocoInteiro = linha.Principal(PapelPeca.Inteiro)!;
             var pecasEspeciais = linha.Pecas.Where(peca => !peca.Cumpre(PapelPeca.Inteiro)).ToList();
-            var limitePorPeca = pecasEspeciais.Select(QuantidadeMaximaDe).ToArray();
+            var limitePorPeca = pecasEspeciais.Select(peca => linha.CustoDasPecas.Da(peca.ComprimentoCm).MaximoPorTrecho).ToArray();
             var passoDoInteiro = blocoInteiro.ComprimentoCm + linha.JuntaCm;
 
             var candidatos = new List<Candidato>();
             var sequenciasJaGeradas = new HashSet<string>();
 
-            var ehPecaDeCanto = pecasEspeciais.Select(peca => peca.Cumpre(PapelPeca.Canto)).ToArray();
+            var podeSerQuina = pecasEspeciais.Select(linha.CustoDasPecas.PodeSerQuina).ToArray();
             var pontasDeCanto = (segmento.PontaInicio == TipoDePonta.Canto ? 1 : 0) + (segmento.PontaFim == TipoDePonta.Canto ? 1 : 0);
 
             foreach (var quantidadePorPeca in TodasAsQuantidades(limitePorPeca))
             {
                 // Peças de canto que ocupam uma ponta de canto não entram na conta; as demais (canto usado como enchimento) entram.
-                var pecasDeCanto = quantidadePorPeca.Where((_, indice) => ehPecaDeCanto[indice]).Sum();
-                var especiaisQueContam = quantidadePorPeca.Sum() - Math.Min(pecasDeCanto, pontasDeCanto);
+                var pecasDeQuina = quantidadePorPeca.Where((_, indice) => podeSerQuina[indice]).Sum();
+                var especiaisQueContam = quantidadePorPeca.Sum() - Math.Min(pecasDeQuina, pontasDeCanto);
                 if (especiaisQueContam > MaximoDePecasEspeciaisPorSegmento)
                     continue;
 
@@ -102,12 +102,6 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
             }
 
             return new Resultado(candidatos, truncado: false);
-        }
-
-        private static int QuantidadeMaximaDe(PecaDaLinha peca)
-        {
-            if (peca.Cumpre(PapelPeca.T)) return 1;
-            return 2; // canto, meio e compensadores: até dois de cada
         }
 
         /// <summary>Todas as combinações de quantidades (de 0 até o limite) para cada posição do vetor de limites.</summary>
