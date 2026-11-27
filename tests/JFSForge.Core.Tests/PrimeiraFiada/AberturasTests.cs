@@ -59,6 +59,23 @@ namespace JFSForge.Core.Tests.PrimeiraFiada
         }
 
         [Fact]
+        public void PlantaModular_SeteAberturas_JanelaAteOChaoCortaComoPorta()
+        {
+            var paredes = PlantasComAberturas.Modular();
+            var aberturas = paredes.SelectMany(parede => parede.Aberturas.Select(abertura => (parede, abertura))).ToList();
+
+            Assert.Equal(7, aberturas.Count);
+            Assert.Equal(12, PlantasComAberturas.ProcessadasDaModular().Count);
+            Assert.All(aberturas, item => Assert.InRange(item.abertura.FimCm, item.abertura.InicioCm, item.parede.ComprimentoCm));
+
+            var janelaAteOChao = aberturas.Single(item => item.abertura.Id == "1152186").abertura;
+            Assert.True(janelaAteOChao.CortaAFaixa(0, 20) && janelaAteOChao.CortaAFaixa(20, 40));
+
+            var paredeLonga = paredes.Single(parede => parede.Id == "1139748");
+            Assert.Equal(new[] { "1152186", "1150334", "1151429" }, paredeLonga.Aberturas.Select(abertura => abertura.Id));
+        }
+
+        [Fact]
         public void AberturaSemLarguraOuAltura_NaoECriada()
         {
             Assert.Throws<ArgumentException>(() => new AberturaNaParede("x", TipoDeAbertura.Porta, 50, 50, 0, 210));
