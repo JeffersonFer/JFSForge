@@ -1,0 +1,240 @@
+# Lançamento da 1ª fiada — decisões de projeto
+
+Documento vivo: registra as decisões tomadas, ponto a ponto, antes e durante a implementação.
+Referência de comparação: plugin LHAlvenaria (descompilado), mapa em `D:\DECOMPILAR\fonte_descompilada\ARQUITETURA.md`
+(os "itens" citados abaixo são as Observações daquele documento).
+
+## Objetivo
+
+Lançar automaticamente a 1ª fiada de blocos a partir das **paredes** do modelo (estrutural ou arquitetônico),
+já pensada para a amarração das fiadas de cima.
+
+## Decisões
+
+### D1 — Acionamento
+- O usuário **seleciona** as paredes e executa o comando. **Seleção obrigatória**: sem seleção, o comando avisa e não faz nada.
+- Haverá também uma **versão sempre ligada** (atualiza ao desenhar/editar), construída sobre o mesmo núcleo.
+  Restrições: atua só na parede alterada e vizinhas diretas; nunca apaga nada fora da 1ª fiada marcada da própria parede
+  (evita os itens 36, 37, 39 e 40 do LHAlvenaria).
+
+### D2 — Parede estrutural
+- Critério único do plugin: `RevitElementoIdentificador.IsParedeEstrutural` (Comentário de tipo = "Estrutural").
+- A seleção usa o `ParedeEstruturalFilter`.
+- Paredes estruturais **não selecionadas** que encostam nas selecionadas são **vizinhas**: não recebem blocos, mas entram nos encontros.
+
+### D3 — Eixo e espessura
+- Eixo = **eixo do núcleo** (camada estrutural do tipo), qualquer que seja a linha de localização.
+- Espessura = **largura do núcleo** (não a largura total). Paredes com acabamento não mudam de espessura (item 38).
+- A parede **não é movida**; o eixo só é calculado. Permite usar o modelo do arquitetônico como base.
+- Encontros também usam os eixos do núcleo.
+- Núcleo sem família de bloco correspondente (ex.: 11,5 cm) → parede ignorada, com aviso.
+
+### D4 — Parede que já tem 1ª fiada
+- Antes de qualquer cálculo, para cada parede selecionada que já tem blocos: centraliza a vista, destaca temporariamente
+  (sem gravar no modelo) e pergunta: **Processar / Pular / Processar todas as restantes / Pular todas as restantes**.
+- Todas as perguntas acontecem antes do cálculo; depois calcula e cria numa única operação (um Ctrl+Z desfaz).
+- Ao refazer, apaga **somente** blocos da 1ª fiada daquela parede.
+
+### D5 — Processamento local (o modelo é o estado)
+- Nenhum plano é guardado fora do modelo: o estado são os blocos existentes.
+- Processar uma parede = decidir **só ela**; os blocos das vizinhas são **restrições**.
+  - Vizinha com blocos no encontro → a parede se adapta a quem já passa.
+  - Vizinha sem blocos → a parede decide pela convenção (D8) e seus blocos viram a restrição futura da vizinha.
+- Várias paredes selecionadas = **fila** de processamentos locais (cada um enxerga o resultado do anterior).
+- Voltar numa parede antiga, dois níveis:
+  1. **Só ela** — refaz com todas as vizinhas fixas.
+  2. **Ela e arredores** — para inverter quem passa num encontro; refaz a parede e as vizinhas diretas,
+     com os outros encontros das vizinhas fixos. Nada além disso.
+- Conjunto considerado: paredes estruturais na mesma faixa de altura da 1ª fiada (descarta outros pavimentos)
+  e próximas em planta (caixa + margem).
+
+### D6 — Dono do bloco
+- **Verdade = geometria**: o dono geométrico é a parede que reconhece o bloco na cascata já existente
+  (`DeteccaoBoundingBox` → `DeteccaoOrientacaoVetores` → `DeteccaoSolidOrigin`).
+  O teste de vetor face resolve blocos quadrados (19×19).
+- **Marca = registro** (Extensible Storage, sobrevive a salvar/fechar/reabrir), dois campos:
+  - `ParedeUniqueId` — parede dona;
+  - `BlocoUniqueId` — UniqueId do próprio bloco ao ser marcado (se diferente do atual → é cópia → marca inválida).
+- Acesso do esquema: `AccessLevel.Vendor` (ligado ao VendorId do .addin). GUID do esquema fixo e nunca alterado.
+- Tolerância de paralelismo: valor **configurável** (ver D9), com padrão de fábrica no código
+  (ex.: `ToleranciaParalelismoGraus = 0.5`), substituindo o `IsAlmostEqualTo(XYZ.Zero)` atual.
+
+### D7 — Serviço de conferência de donos
+- Compara marca × dono geométrico, parede por parede.
+
+| Caso | Ação |
+|---|---|
+| OK | nada |
+| Cópia (`BlocoUniqueId` ≠ atual) | automática: regrava com o dono geométrico |
+| Dono apagado, bloco dentro de outra parede | automática |
+| Mudou de parede (movido) | automática |
+| Sem marca, dentro de uma parede | automática: adota |
+| Órfão (nenhuma parede reconhece) | pergunta: excluir / manter sem dono / mostrar |
+| Ambíguo (duas paredes reconhecem — sobreposição) | pergunta, salvo se o dono gravado for um dos candidatos |
+
+- Roda ao final dos comandos (paredes tocadas + vizinhas) e por um botão próprio "Conferir blocos".
+- Não roda como IUpdater.
+- A verificar na implementação: alteração de Extensible Storage em elementos dentro de grupos
+  (se não for possível, blocos agrupados usam só o dono geométrico).
+
+### D8 — Encontros: grafo de nós
+- Escopo: encontros a **90° e oblíquos**.
+- Substitui a classificação do `ColetarCorpusCommand.ObterPontosDeParede` (PI/PIL/I/PF/PFL), que não distingue
+  L × pé de T, cabeça de T × cruz, não detecta pé de T parado na face, cruz de 4 paredes, emendas colineares, oblíquos.
+- Montagem:
+  1. Pontos candidatos: pontas e interseções dos eixos do núcleo, inclusive pontas "quase encostadas"
+     (até meia espessura + tolerância do eixo da outra).
+  2. Agrupamento de pontos próximos (tolerância calibrável) em **nós**.
+  3. Cada nó tem **braços** (parede, direção saindo do nó, termina ou atravessa).
+  4. Classificação por nº de braços e ângulos:
+
+| Braços | Ângulos | Tipo |
+|---|---|---|
+| 1 | — | ponta livre |
+| 2 | 180° | continuação (parede dividida = uma linha) |
+| 2 | 90° | L |
+| 2 | outro | L oblíquo |
+| 3 | 90°/180° | T (identificando a cabeça) |
+| 4 | 90° | cruz (de 2 ou de 4 paredes) |
+| 3+ | outros | nó oblíquo / irregular (aviso) |
+
+  5. Trechos de cada parede = pedaços entre nós consecutivos (alimenta `SegmentadorDeTrechos` / `TrechoDados`).
+  6. Amarração existente (blocos perpendiculares a 9 e 29 cm) vira atributo do nó: quem passa hoje na 1ª e na 2ª fiada.
+- Fica no **Core** (sem Revit), com testes por casos sintéticos.
+
+### D9 — Configurações
+- Janela **"Configurações da 1ª fiada"** (página React via `ReactWindow`), aberta por um botão "Configurar" ao lado do comando.
+- **Quem passa na 1ª fiada** (quando nenhuma das paredes do encontro tem blocos), por tipo de nó:
+
+| Nó | Opções |
+|---|---|
+| L | horizontal · vertical · a mais longa · a mais curta |
+| T | a cabeça (contínua) · o pé |
+| Cruz | horizontal · vertical · a mais longa |
+| Oblíquo | a mais próxima da horizontal · a mais longa |
+| Desempate | a mais antiga · menor Id |
+
+- **Tolerâncias** também ficam na janela, numa seção "Avançado", cada uma com faixa válida (mín./máx.) e botão para voltar ao valor de fábrica.
+  Ex.: paralelismo (graus), agrupamento de pontos em nós (cm), ponta "quase encostada" (cm), margem do conjunto de vizinhas (cm).
+- **Padrão de fábrica**: valores definidos no código (Core), usados quando não há configuração gravada e pelo botão "Restaurar".
+- **Duas camadas de gravação**, prioridade projeto → meu padrão → fábrica:
+  1. **Projeto**: dentro do .rvt (Extensible Storage num elemento de dados); viaja com o arquivo.
+  2. **Meu padrão**: JSON em `%APPDATA%\JFSForge\`, por usuário; ponto de partida para projetos sem configuração.
+- **Trecho que não fecha no módulo** (passos de 5 cm), opção configurável:
+  a) folga na ponta livre (até X cm), com aviso · b) distribuir nas juntas (até X cm por junta), com aviso · c) não lançar o trecho, com aviso.
+- **Regras de modulação** (D10) aparecem na janela automaticamente: ligar/desligar e peso de cada uma.
+- Botões: Salvar no projeto · Salvar como meu padrão · Restaurar padrão de fábrica.
+- Formato com **número de versão**; opções novas assumem o valor de fábrica ao abrir configurações antigas.
+- Mudar a configuração afeta só processamentos futuros (D5).
+- Core: classe `ConfiguracaoPrimeiraFiada` (dados + fábrica, sem Revit). Revit: serviço de leitura/gravação das duas camadas.
+
+### D10 — Regras de modulação plugáveis
+- Objetivo: poder testar, propor, acrescentar e retirar regras sem mexer no resto do código.
+  O conjunto inicial parte das regras do LHAlvenaria e será revisto (há regras com as quais o usuário não concorda).
+- Separação em duas etapas:
+  1. **Gerador de candidatos** (fixo, simples): monta as sequências de peças possíveis para um trecho, dadas as bordas e as peças disponíveis.
+  2. **Regras** (plugáveis): avaliam cada candidato. Vence o de menor custo.
+- Dois tipos de regra:
+  - **Restrição** (eliminatória): descarta o candidato (ex.: "no canto em L em que a parede passa, a ponta é um 34").
+  - **Preferência** (pontuação): soma custo × peso (ex.: "menos compensadores", "compensador na ponta livre").
+- Cada regra é uma classe pequena, num único diretório do Core, com: Id, nome, descrição, tipo, peso padrão de fábrica.
+  Um único arquivo de **registro** lista as regras ativas no código; incluir/remover regra = uma linha.
+- A janela de configurações (D9) lista as regras do registro automaticamente: ligar/desligar e ajustar peso.
+- Cada regra testável isoladamente; o relatório mostra, por trecho, quais regras decidiram a escolha.
+
+### D11 — Aberturas e elementos estruturais
+- Pré-requisito: o usuário insere **portas, janelas, vigas e pilares antes** de lançar a 1ª fiada.
+- A modulação é **contínua através das aberturas** (o trecho não é cortado nas portas).
+- Aberturas e obstáculos entram como **dados do trecho** (já existe `AberturaNoTrecho` em `TrechoDados`), disponíveis para as regras —
+  permite criar regras específicas (ex.: junta alinhada ao batente, sem compensador junto ao batente).
+- O recorte dos blocos nas aberturas fica com o **CompatibilizadorBlocos** existente (a ser refinado depois), rodado em seguida.
+- **Pilares e vigas de concreto** são tratados da mesma forma: obstáculos com modulação contínua, disponíveis para as regras.
+  O CompatibilizadorBlocos será estendido para recortar também em pilares e vigas (hoje só trata portas e janelas) — tarefa posterior.
+
+### D12 — Famílias de bloco
+- Convenções já usadas no plugin: categoria Modelo genérico, Comentário de tipo "Bloco"; parâmetros de tipo `Largura` e
+  `Comprimento`, de instância `SP_H_BLOCO`; família baseada em ponto, girada pelo vetor Hand; origem no centro do bloco em planta
+  e na base da junta (o bloco começa 1 cm acima do ponto de inserção).
+- Linhas suportadas desde a 1ª versão: **14 e 19**.
+- **Catálogo de peças** no Core: (espessura, comprimento) → nome do tipo. Fábrica:
+  - 14: TBL4X19 · TBL9X19 · TBL14X19 · TBL14X34 · TBL14X39 · TBL14X54
+  - 19: TBL19X4X19 · TBL19X9X19 · TBL19X19 · TBL19X39 (nomes a confirmar no template)
+- O catálogo aparece na janela de configurações (D9), editável; tipo ausente no projeto → aviso, e a peça fica indisponível para o gerador.
+- O CompatibilizadorBlocos será refinado depois (inclusive para a linha de 19).
+
+### D13 — 2ª fiada: previsão e consolidação
+- **Previsão**: a 2ª fiada é calculada só em memória (Core) para avaliar cada candidato de 1ª fiada; nada é criado.
+  - Inverte quem passa em cada nó (L: quem passou para na face com junta; quem parou passa com a peça de canto; T: idem para cabeça/pé).
+  - Preenche o miolo com o mesmo gerador e as mesmas regras (D10).
+  - Regras de amarração entre 1ª e 2ª (ex.: junta a prumo < 3 cm = restrição; sobreposição pequena = preferência) entram no sistema plugável.
+  - O candidato vence pela soma dos custos da 1ª e da 2ª.
+  - Se a vizinha já tem 2ª fiada consolidada, a previsão a respeita (o modelo é o estado).
+- **Consolidação**: criação real da 2ª fiada, em comando próprio, posterior, usando **a mesma função** da previsão.
+
+### D14 — Linhas de bloco extensíveis
+- As regras falam em **papéis de peça**, não em medidas: inteiro, meio, canto, T, compensadores.
+  Cada linha define qual peça cumpre cada papel (ex.: canto = 34 na linha 14; 39 na linha 19, pois 19 é meio módulo).
+
+| Papel | Linha 14 | Linha 19 |
+|---|---|---|
+| inteiro | 39 | 39 |
+| meio | 19 | 19 |
+| canto | 34 | 39 |
+| T | 54 | a definir |
+| compensadores | 4, 9 | 4, 9 |
+
+- **Um arquivo por linha** (`Linha14.cs`, `Linha19.cs`): espessura, módulo, altura da fiada, junta, peças com papéis e **regras próprias**
+  (somadas às regras gerais; podem desligar regras gerais).
+- **Registro de linhas**: nova linha = novo arquivo + uma linha no registro; gerador, previsão, janela e catálogo (D12) passam a conhecê-la.
+- Estrutura prevista no Core:
+
+```
+Core/PrimeiraFiada/
+  Linhas/      Linha14.cs · Linha19.cs · RegistroDeLinhas.cs
+  Regras/      Gerais/ ... (regras próprias ficam junto da linha)
+  Gerador/     GeradorDeCandidatos.cs
+  Previsao/    PrevisaoSegundaFiada.cs
+```
+
+### D15 — Otimização local de quem passa (com limiar)
+- Escopo: só os **encontros livres da parede processada** (vizinha sem blocos). Até 2^k combinações (k normalmente ≤ 4 → ≤ 16).
+  Sem busca global (diferente do LHAlvenaria, item 36).
+- Modo padrão **3 — otimização com limiar**: segue a regra do D9 e só desvia se o ganho (custo das regras D10 + previsão D13)
+  superar o limiar configurado.
+- Modos na janela de configurações: 1 só a regra · 2 otimização livre · 3 otimização com limiar (padrão); limiar configurável.
+- O relatório lista cada desvio da regra e o motivo (ex.: "canto A–C: regra 'A passa'; escolhido 'C passa' — evita meio-bloco em A").
+  O usuário pode impor a regra refazendo com "ela e arredores" (D5).
+- Observação: a escolha é gulosa (melhor para a parede atual); a ordem de processamento influencia o resultado — aceito por projeto.
+
+## Implementação
+
+| Etapa | Situação |
+|---|---|
+| 1. Base do Core (linhas, papéis, catálogo, configuração de fábrica, testes) | ✅ concluída |
+| 2. Grafo de nós | pendente |
+| 3. Gerador de candidatos e regras | pendente |
+| 4. Previsão da 2ª fiada e otimização | pendente |
+| 5. Comando no Revit | pendente |
+| 6. Gravação das configurações e janela React | pendente |
+| 7. Conferência de donos | pendente |
+| 8. Versão sempre ligada | pendente |
+
+### Etapa 1 — o que existe
+- `src/JFSForge.Core/PrimeiraFiada/Linhas/`: `PapelPeca`, `PecaDaLinha`, `LinhaDeBlocos`, `Linha14`, `Linha19`, `RegistroDeLinhas`.
+- `src/JFSForge.Core/PrimeiraFiada/Catalogo/CatalogoDeTipos.cs`: fábrica a partir das linhas; completa peças ausentes.
+- `src/JFSForge.Core/PrimeiraFiada/Configuracao/`: `ConfiguracaoPrimeiraFiada` (+ opções e `Tolerancias` com `FaixaValida`),
+  `ConfiguracaoSerializador` (JSON por cima da fábrica, nunca lança exceção, avisa correções).
+- `tests/JFSForge.Core.Tests/` (xUnit, mesmas configurações R25–R27): 32 testes.
+  Rodar: `dotnet test tests/JFSForge.Core.Tests -c "Debug R25"`.
+
+## Em aberto (próximos pontos)
+
+- Calibrar o limiar de fábrica da otimização (hoje 10 pontos, provisório).
+- Revisão das regras herdadas do LHAlvenaria (o usuário discorda de algumas).
+- Regra de T para a linha 19.
+- Confirmar nomes dos tipos da linha 19 no template.
+- Modulação de cada trecho (peças, compensadores, comprimento fora do módulo).
+- Portas já inseridas na 1ª fiada.
+- Considerar a 2ª fiada na escolha da 1ª.
+- Famílias e nomes de tipos de bloco.
+- Projeto de testes para o Core.

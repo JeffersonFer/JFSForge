@@ -45,6 +45,17 @@
       <Platform Solution="Release R27|*" Project="x64" />
     </Project>
   </Folder>
+  <Folder Name="/tests/" />
+  <Folder Name="/tests/JFSForge.Core.Tests/">
+    <Project Path="tests/JFSForge.Core.Tests/JFSForge.Core.Tests.csproj">
+      <Platform Solution="Debug R25|*" Project="x64" />
+      <Platform Solution="Debug R26|*" Project="x64" />
+      <Platform Solution="Debug R27|*" Project="x64" />
+      <Platform Solution="Release R25|*" Project="x64" />
+      <Platform Solution="Release R26|*" Project="x64" />
+      <Platform Solution="Release R27|*" Project="x64" />
+    </Project>
+  </Folder>
   <Folder Name="/src/JFSForge.Installer/">
     <File Path="src/JFSForge.Installer/JFSForge.iss" />
   </Folder>
