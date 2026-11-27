@@ -213,7 +213,7 @@ Core/PrimeiraFiada/
 | 1. Base do Core (linhas, papéis, catálogo, configuração de fábrica, testes) | ✅ concluída |
 | 2. Grafo de nós | ✅ concluída |
 | 3a. Gerador de candidatos e regras (segmento 1D) | ✅ concluída |
-| 3b. Segmentos a partir do grafo + decisão de quem passa (colineares, peça de T fixa) | pendente |
+| 3b. Segmentos a partir do grafo + decisão de quem passa (colineares, peça de T fixa) | ✅ concluída |
 | 4. Previsão da 2ª fiada e otimização | pendente |
 | 5. Comando no Revit | pendente |
 | 6. Gravação das configurações e janela React | pendente |
@@ -271,8 +271,25 @@ Core/PrimeiraFiada/
 - Pesos de fábrica são provisórios, para calibrar com casos reais.
 - 19 testes novos (70 no total).
 
+### Etapa 3b — o que existe
+- `Nos/LinhaDeModulacao` + `MontadorDeLinhas`: encadeia trechos colineares ligados por braços opostos (continuação,
+  cabeça de T, pares da cruz) numa linha única, com coordenada própria e a parede dona de cada posição.
+  Espessuras diferentes não são encadeadas.
+- `Modulacao/DecisaoDeQuemPassa.PorRegra`: aplica as regras do D9 por tipo de nó (L, T, cruz, oblíquo, desempate por Ordem).
+- `Modulacao/MontadorDeSegmentos`: zíper dos encontros —
+  ponta que passa vai até a face externa (Canto); ponta que para fica na face menos a junta (Encontro);
+  T com cabeça passando fixa a peça de T centrada no pé (regra 2) e divide o segmento (PecaFixa);
+  a linha que não passa num T/cruz é cortada na largura da outra + uma junta de cada lado.
+  Encontros oblíquos e irregulares: a parede para na face (distância corrigida pelo ângulo), com aviso — amarração oblíqua não modulada.
+  Peça de T que não cabe (pé perto da ponta) → T sem peça de T, com aviso.
+- `Modulacao/ModuladorDeLinha` + `PlanejadorDaPrimeiraFiada`: grafo → linhas → segmentos → modulação, com as peças
+  finais na coordenada da linha, parede dona de cada peça e posição das juntas (para a etapa 4).
+- Aceita uma decisão de quem passa personalizada (para blocos existentes e otimização, etapas 4–5).
+- 11 testes novos (81 no total).
+
 ## Em aberto (próximos pontos)
 
+- Desempenho: a suíte leva ~3 s; medir o tempo por parede antes da otimização (etapa 4), que multiplica as avaliações.
 - Calibrar os pesos de fábrica das regras e o limiar de fábrica da otimização (hoje 10 pontos, provisório).
 - Revisão das regras herdadas do LHAlvenaria (o usuário discorda de algumas).
 - Regra de T para a linha 19.
