@@ -1,0 +1,52 @@
+.botao {
+  height: 36px;
+  padding: 0 16px;
+  border-radius: var(--raio);
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease, transform 0.08s ease;
+}
+
+.primario {
+  border: none;
+  background: var(--destaque);
+  color: var(--texto-sobre-destaque) !important;
+}
+
+.primario:hover:not(:disabled) {
+  background: var(--destaque-hover);
+}
+
+.secundario {
+  border: 1px solid var(--borda-forte);
+  background: transparent;
+  color: var(--texto-forte);
+}
+
+.secundario:hover:not(:disabled) {
+  border-color: var(--destaque-borda);
+  background: var(--destaque-suave);
+}
+
+.texto {
+  border: none;
+  background: transparent;
+  color: var(--texto);
+  padding: 0 12px;
+}
+
+.texto:hover:not(:disabled) {
+  color: var(--texto-forte);
+  background: var(--superficie-hover);
+}
+
+.primario:active:not(:disabled),
+.secundario:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.botao:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}

@@ -1,0 +1,65 @@
+.rolagem {
+  overflow-x: auto;
+  border: 1px solid var(--borda);
+  border-radius: var(--raio-grande);
+  background: var(--superficie);
+}
+
+.tabela {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.tabela th,
+.tabela td {
+  padding: 8px;
+  border-bottom: 1px solid var(--borda);
+  vertical-align: middle;
+}
+
+.tabela thead th {
+  position: sticky;
+  top: 0;
+  background: var(--superficie-elevada);
+  font-size: 11px;
+  font-weight: 600;
+  text-align: left;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--texto-fraco);
+  white-space: nowrap;
+  cursor: help;
+}
+
+.tabela tbody tr:last-child th,
+.tabela tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.tabela tbody tr:hover {
+  background: var(--superficie-hover);
+}
+
+.tabela .tituloDeLinha {
+  padding-left: 16px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--texto-forte);
+  text-align: left;
+}
+
+.tabela .centro {
+  text-align: center;
+}
+
+.soAoPassarOMouse {
+  display: inline-flex;
+  opacity: 0;
+  transition: opacity 0.12s ease;
+}
+
+.tabela tr:hover .soAoPassarOMouse,
+.soAoPassarOMouse:focus-within {
+  opacity: 1;
+}

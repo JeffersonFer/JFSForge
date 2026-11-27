@@ -8,6 +8,15 @@ namespace JFSForge.Core.PrimeiraFiada.Configuracao
     /// </summary>
     public sealed class AjustesDaLinha
     {
+        // Faixas válidas (uma fonte só: a validação abaixo e a janela de configurações usam estas).
+        // O valor "fábrica" de cada FaixaValida aqui é só o mínimo — o de fábrica real varia por peça e vem do arquivo da linha.
+
+        public static readonly FaixaValida FaixaCusto = new(0, 1_000_000, 0, "pts", "Custo (0 = desejado).");
+        public static readonly FaixaValida FaixaMaximoPorTrecho = new(0, 6, 0, "", "Quantas dessas peças cabem num trecho.");
+        public static readonly FaixaValida FaixaEspeciaisPorTrecho = new(1, 6, 1, "", "Peças especiais por trecho, sem contar as da quina.");
+        public static readonly FaixaValida FaixaEspeciaisNoMeio = new(0, 3, 0, "", "Peças especiais no meio do trecho.");
+        public static readonly FaixaValida FaixaDistanciaEntreJuntas = new(0, 40, 0, "cm", "Distância entre juntas de fiadas vizinhas.");
+
         /// <summary>Comprimento da peça (cm) → custo por lugar e cuidados.</summary>
         public Dictionary<int, CustoDaPeca> Pecas { get; set; } = new();
 
@@ -40,13 +49,13 @@ namespace JFSForge.Core.PrimeiraFiada.Configuracao
 
                 var corrigido = custo with
                 {
-                    NoTrecho = Math.Max(0, custo.NoTrecho),
-                    NaQuina = custo.NaQuina is { } naQuina ? Math.Max(0, naQuina) : null,
-                    NaPontaLivre = custo.NaPontaLivre is { } naPontaLivre ? Math.Max(0, naPontaLivre) : null,
-                    ForaDoMeioDaParede = Math.Max(0, custo.ForaDoMeioDaParede),
-                    AoLadoDo54 = Math.Max(0, custo.AoLadoDo54),
-                    EncostadaNaQuina = Math.Max(0, custo.EncostadaNaQuina),
-                    MaximoPorTrecho = Math.Clamp(custo.MaximoPorTrecho, 0, 6),
+                    NoTrecho = FaixaCusto.Ajustar(custo.NoTrecho),
+                    NaQuina = custo.NaQuina is { } naQuina ? FaixaCusto.Ajustar(naQuina) : null,
+                    NaPontaLivre = custo.NaPontaLivre is { } naPontaLivre ? FaixaCusto.Ajustar(naPontaLivre) : null,
+                    ForaDoMeioDaParede = FaixaCusto.Ajustar(custo.ForaDoMeioDaParede),
+                    AoLadoDo54 = FaixaCusto.Ajustar(custo.AoLadoDo54),
+                    EncostadaNaQuina = FaixaCusto.Ajustar(custo.EncostadaNaQuina),
+                    MaximoPorTrecho = (int)FaixaMaximoPorTrecho.Ajustar(custo.MaximoPorTrecho),
                 };
 
                 if (corrigido != custo)
@@ -56,10 +65,28 @@ namespace JFSForge.Core.PrimeiraFiada.Configuracao
                 }
             }
 
+            var pesosCorrigidos = Pesos with
+            {
+                PorPecaUsada = FaixaCusto.Ajustar(Pesos.PorPecaUsada),
+                PorCentimetroDeFolga = FaixaCusto.Ajustar(Pesos.PorCentimetroDeFolga),
+                PorCentimetroDeJuntaVariavel = FaixaCusto.Ajustar(Pesos.PorCentimetroDeJuntaVariavel),
+                JuntaForaDaFaixaIdeal = FaixaCusto.Ajustar(Pesos.JuntaForaDaFaixaIdeal),
+                JuntaAPrumo = FaixaCusto.Ajustar(Pesos.JuntaAPrumo),
+                JuntaAPrumoAteCm = FaixaDistanciaEntreJuntas.Ajustar(Pesos.JuntaAPrumoAteCm),
+                AmarracaoFraca = FaixaCusto.Ajustar(Pesos.AmarracaoFraca),
+                AmarracaoFracaAteCm = FaixaDistanciaEntreJuntas.Ajustar(Pesos.AmarracaoFracaAteCm),
+                AmarracaoMenorQueMeioBloco = FaixaCusto.Ajustar(Pesos.AmarracaoMenorQueMeioBloco),
+            };
+            if (pesosCorrigidos != Pesos)
+            {
+                correcoes.Add($"Linha {linhaDeFabrica.Id}: pesos fora da faixa foram corrigidos.");
+                Pesos = pesosCorrigidos;
+            }
+
             var limitesCorrigidos = Limites with
             {
-                EspeciaisPorTrecho = Math.Clamp(Limites.EspeciaisPorTrecho, 1, 6),
-                EspeciaisNoMeio = Math.Clamp(Limites.EspeciaisNoMeio, 0, 3),
+                EspeciaisPorTrecho = (int)FaixaEspeciaisPorTrecho.Ajustar(Limites.EspeciaisPorTrecho),
+                EspeciaisNoMeio = (int)FaixaEspeciaisNoMeio.Ajustar(Limites.EspeciaisNoMeio),
             };
             if (limitesCorrigidos != Limites)
             {

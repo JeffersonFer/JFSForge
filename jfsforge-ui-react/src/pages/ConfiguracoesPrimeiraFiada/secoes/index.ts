@@ -1,0 +1,61 @@
+// Mapa das seções da janela. Para criar uma seção: escreva o componente nesta pasta e acrescente-o aqui.
+// "caminhos" diz que partes da configuração a seção mostra (para marcar "alterado" e "erro" na navegação).
+import type { ReactNode } from "react";
+import type { Caminho } from "../caminhos";
+import type { Configuracao } from "../tipos";
+import { SecaoCatalogo } from "./Catalogo";
+import { SecaoEncontros } from "./Encontros";
+import { SecaoFiada } from "./Fiada";
+import { SecaoForaDoModulo } from "./ForaDoModulo";
+import { SecaoLimites } from "./Limites";
+import { SecaoOtimizacao } from "./Otimizacao";
+import { SecaoPesos } from "./Pesos";
+import { SecaoRegras } from "./Regras";
+import { SecaoTabelaDePecas } from "./TabelaDePecas";
+import { SecaoTolerancias } from "./Tolerancias";
+
+export type IdDaSecao =
+  | "encontros" | "foraDoModulo" | "otimizacao" | "fiada"
+  | "catalogo"
+  | "regras" | "pecas" | "pesos" | "limites" | "tolerancias";
+
+export type DefinicaoDaSecao = {
+  id: IdDaSecao;
+  titulo: string;
+  caminhos: (configuracao: Configuracao) => Caminho[];
+  componente: () => ReactNode;
+};
+
+const fixo = (...caminhos: Caminho[]) => () => caminhos;
+/** Mesma parte em todas as linhas de blocos (ex.: Linhas.14.Pesos e Linhas.19.Pesos). */
+const emCadaLinha = (parte: string) => (configuracao: Configuracao) =>
+  Object.keys(configuracao.Linhas).map((linha): Caminho => ["Linhas", linha, parte]);
+
+export const GRUPOS_DE_SECOES: { titulo: string; avancado?: boolean; secoes: DefinicaoDaSecao[] }[] = [
+  {
+    titulo: "Geral",
+    secoes: [
+      { id: "encontros", titulo: "Encontros", caminhos: fixo(["QuemPassa"]), componente: SecaoEncontros },
+      { id: "foraDoModulo", titulo: "Fora do módulo", caminhos: fixo(["ForaDoModulo"]), componente: SecaoForaDoModulo },
+      { id: "otimizacao", titulo: "Otimização do L", caminhos: fixo(["Otimizacao"]), componente: SecaoOtimizacao },
+      { id: "fiada", titulo: "Fiada", caminhos: fixo(["AlturaDaFiadaCm"]), componente: SecaoFiada },
+    ],
+  },
+  {
+    titulo: "Projeto",
+    secoes: [{ id: "catalogo", titulo: "Catálogo de tipos", caminhos: fixo(["Catalogo"]), componente: SecaoCatalogo }],
+  },
+  {
+    titulo: "Avançado",
+    avancado: true,
+    secoes: [
+      { id: "regras", titulo: "Regras", caminhos: fixo(["Regras"]), componente: SecaoRegras },
+      { id: "pecas", titulo: "Tabela de peças", caminhos: emCadaLinha("Pecas"), componente: SecaoTabelaDePecas },
+      { id: "pesos", titulo: "Pesos", caminhos: emCadaLinha("Pesos"), componente: SecaoPesos },
+      { id: "limites", titulo: "Limites do gerador", caminhos: emCadaLinha("Limites"), componente: SecaoLimites },
+      { id: "tolerancias", titulo: "Tolerâncias", caminhos: fixo(["Tolerancias"]), componente: SecaoTolerancias },
+    ],
+  },
+];
+
+export const TODAS_AS_SECOES = GRUPOS_DE_SECOES.flatMap((grupo) => grupo.secoes);

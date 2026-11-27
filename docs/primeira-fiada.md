@@ -461,6 +461,15 @@ Core/PrimeiraFiada/
   Cores do padrão do plugin; o resto do visual é novo. Fora do Revit (`npm run dev`) abre com um exemplo de fábrica.
 - D9 ajustado: as opções de quem passa no **T e na cruz** saíram da janela (decididos pelo encaixe); a tabela de peças e os
   pesos entraram como seção avançada (pedido do usuário).
+- **Manutenção da janela**:
+  - Faixas válidas só no Core (`AjustesDaLinha.Faixa*`, `CamposDaConfiguracao.Metadados()`); a janela recebe tudo em
+    `metadados` e valida com elas (`validacao.ts`). O Core valida de novo ao salvar.
+  - Teste `JanelaDeConfiguracoesTests`: regenera `exemploDeDesenvolvimento.json` (falha se estava velho) e confere que
+    todo campo do JSON existe em `tipos.ts`.
+  - Design system em `jfsforge-ui-react/src/ui` (tema, Botao, Campo, Grupo, EntradaNumerica, Segmentado, Interruptor,
+    Aviso, Abas, Tabela, Diálogo, Notificação, layout `JanelaDeConfiguracao`) — base para refazer as outras janelas.
+  - Página: `camposLigados.tsx` liga os componentes à configuração por caminho; uma seção por arquivo em `secoes/`, e
+    `secoes/index.ts` é o mapa da navegação (seção nova = arquivo + uma linha).
 
 ### Etapa 5d — o que existe
 - Motivo: rodando parede por parede, cada rodada otimizava só a própria parede e as rodadas discordavam

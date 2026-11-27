@@ -1,0 +1,79 @@
+/*
+ * Tema das janelas do JFS Forge (design system "ui").
+ * Aplique a classe .temaJfs no elemento raiz da página; todos os componentes de src/ui usam estas variáveis.
+ * Cores: as do padrão do plugin (index.css). Para mudar uma cor em todas as janelas, mude aqui.
+ */
+
+.temaJfs {
+  /* Superfícies */
+  --fundo: #16171d;
+  --superficie: #1f2028;
+  --superficie-elevada: #24252e;
+  --superficie-hover: #292a34;
+  --entrada-fundo: #1a1b21;
+
+  /* Bordas */
+  --borda: #2e303a;
+  --borda-forte: #454857;
+
+  /* Texto */
+  --texto: #9ca3af;
+  --texto-forte: #f3f4f6;
+  --texto-fraco: #6b7280;
+  --texto-sobre-destaque: #0b0c10;
+
+  /* Destaque */
+  --destaque: #13e8af;
+  --destaque-hover: #15ffc1;
+  --destaque-suave: rgba(19, 232, 175, 0.1);
+  --destaque-borda: rgba(19, 232, 175, 0.5);
+
+  /* Estados (derivados, só para erro e atenção) */
+  --erro: #f87171;
+  --erro-suave: rgba(248, 113, 113, 0.1);
+  --atencao: #fbbf24;
+  --atencao-suave: rgba(251, 191, 36, 0.08);
+
+  /* Forma */
+  --raio: 8px;
+  --raio-grande: 12px;
+  --sombra: rgba(0, 0, 0, 0.4) 0 10px 15px -3px, rgba(0, 0, 0, 0.25) 0 4px 6px -2px;
+  --foco: 0 0 0 2px var(--fundo), 0 0 0 4px var(--destaque-borda);
+
+  /* Tipografia: corpo 13 px; espaçamentos em múltiplos de 4 px */
+  --fonte: system-ui, "Segoe UI", Roboto, sans-serif;
+
+  background: var(--fundo);
+  color: var(--texto);
+  font-family: var(--fonte);
+  font-size: 13px;
+  line-height: 1.5;
+  letter-spacing: 0;
+  text-align: left;
+}
+
+.temaJfs *,
+.temaJfs *::before,
+.temaJfs *::after {
+  box-sizing: border-box;
+}
+
+/* :where() zera a especificidade: a cor de cada componente (ex.: BotaoIcone) sempre vence. */
+:where(.temaJfs) button {
+  font: inherit;
+  color: inherit;
+}
+
+.temaJfs :focus-visible {
+  outline: none;
+  box-shadow: var(--foco);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .temaJfs *,
+  .temaJfs *::before,
+  .temaJfs *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

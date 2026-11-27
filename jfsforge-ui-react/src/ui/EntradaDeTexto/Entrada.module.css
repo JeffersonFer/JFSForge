@@ -1,0 +1,66 @@
+/* Visual comum às entradas de texto e numérica. */
+
+.entrada {
+  display: inline-flex;
+  align-items: center;
+  height: 34px;
+  min-width: 200px;
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  background: var(--entrada-fundo);
+  transition: border-color 0.12s ease, box-shadow 0.12s ease;
+}
+
+.entrada:hover {
+  border-color: var(--borda-forte);
+}
+
+.entrada:focus-within {
+  border-color: var(--destaque-borda);
+  box-shadow: 0 0 0 3px var(--destaque-suave);
+}
+
+.entrada input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0 10px;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--texto-forte);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
+.entrada input:focus-visible {
+  box-shadow: none;
+}
+
+.unidade {
+  padding: 0 10px 0 2px;
+  color: var(--texto-fraco);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.invalida,
+.invalida:hover {
+  border-color: var(--erro);
+}
+
+.compacta {
+  min-width: 0;
+  width: 60px;
+  height: 30px;
+}
+
+.compacta input {
+  padding: 0 8px;
+  text-align: right;
+}
+
+.destacada {
+  background: var(--destaque-suave);
+  border-color: var(--destaque-borda);
+}

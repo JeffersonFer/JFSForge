@@ -97,8 +97,7 @@ namespace JFSForge.Revit.Commands
                 temNoProjeto = RepositorioDeConfiguracao.ProjetoTemConfiguracao(documento),
                 temMeuPadrao = RepositorioDeConfiguracao.ExisteMeuPadrao(),
                 nomeDoProjeto = documento.Title,
-                campos = CamposDaConfiguracao.Numericos(),
-                regras = CamposDaConfiguracao.Regras(),
+                metadados = CamposDaConfiguracao.Metadados(),
                 avisos = carregada.Avisos,
             });
         }

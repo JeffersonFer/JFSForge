@@ -57,14 +57,30 @@ export type Configuracao = {
     JuntaMaximaAceitaCm: number;
   };
   Otimizacao: { Modo: ModoDeOtimizacao; Limiar: number };
-  Tolerancias: Record<string, number>;
+  Tolerancias: {
+    ParalelismoGraus: number;
+    FechamentoCm: number;
+    AgrupamentoDeNosCm: number;
+    PontaQuaseEncostadaCm: number;
+    MargemDeVizinhasCm: number;
+    EspessuraDoNucleoCm: number;
+  };
   Catalogo: { Tipos: Record<string, Record<string, string>> };
   Linhas: Record<string, AjustesDaLinha>;
   Regras: Record<string, AjusteDeRegra>;
 };
 
-export type DescricaoDeCampo = { Minimo: number; Maximo: number; Fabrica: number; Unidade: string; Descricao: string };
+export type DescricaoDeCampo = { Minimo: number; Maximo: number; Fabrica: number; Unidade: string; Descricao: string; Inteiro: boolean };
 export type DescricaoDeRegra = { Id: string; Nome: string; Descricao: string; Tipo: "Restricao" | "Preferencia" | "Amarracao" };
+
+/** Faixas de todos os campos e lista de regras (CamposDaConfiguracao.Metadados no Core). */
+export type MetadadosDaJanela = {
+  Campos: Record<string, DescricaoDeCampo>;
+  CamposDaPeca: Record<string, DescricaoDeCampo>;
+  CamposDosPesos: Record<string, DescricaoDeCampo>;
+  CamposDosLimites: Record<string, DescricaoDeCampo>;
+  Regras: DescricaoDeRegra[];
+};
 
 export type Origem = "Projeto" | "MeuPadrao" | "Fabrica";
 
@@ -78,8 +94,7 @@ export type MensagemDoRevit =
       temNoProjeto: boolean;
       temMeuPadrao: boolean;
       nomeDoProjeto: string;
-      campos: Record<string, DescricaoDeCampo>;
-      regras: DescricaoDeRegra[];
+      metadados: MetadadosDaJanela;
       avisos: string[];
     }
   | {

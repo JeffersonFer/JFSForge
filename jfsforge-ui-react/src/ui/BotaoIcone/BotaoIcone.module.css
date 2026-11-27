@@ -1,0 +1,52 @@
+.botaoIcone,
+.espaco {
+  width: 28px;
+  height: 28px;
+  flex: none;
+}
+
+.botaoIcone {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--raio);
+  background: transparent;
+  cursor: pointer;
+  font-size: 15px;
+  line-height: 1;
+  transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease, opacity 0.12s ease;
+}
+
+.pequeno {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  font-size: 13px;
+}
+
+.destaque {
+  color: var(--destaque);
+}
+
+.destaque:hover {
+  background: var(--destaque-suave);
+  border-color: var(--destaque-borda);
+}
+
+.discreto {
+  color: var(--texto);
+}
+
+.discreto:hover {
+  background: var(--superficie-hover);
+  color: var(--texto-forte);
+}
+
+.perigo {
+  color: var(--texto-fraco);
+}
+
+.perigo:hover {
+  color: var(--erro);
+}
