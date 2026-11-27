@@ -3,6 +3,7 @@ using Autodesk.Revit.DB;
 using Autodesk.Revit.UI;
 using Autodesk.Revit.UI.Selection;
 using JFSForge.Core.PrimeiraFiada.Configuracao;
+using JFSForge.Core.PrimeiraFiada.Existentes;
 using JFSForge.Core.PrimeiraFiada.Modulacao;
 using JFSForge.Revit.Application;
 using JFSForge.Revit.Domain;
@@ -53,12 +54,29 @@ namespace JFSForge.Revit.Commands
                 .OfType<ParedeLida>()
                 .ToList();
 
-            var plano = PlanejadorComPrevisao.Planejar(
-                processadas.Concat(vizinhas).Select(parede => parede.Eixo),
-                configuracao,
-                paredesProcessadas: new HashSet<string>(processadas.Select(parede => parede.Eixo.Id)));
+            var idsProcessados = new HashSet<string>(processadas.Select(parede => parede.Eixo.Id));
+            var eixosPorId = processadas.Concat(vizinhas).ToDictionary(parede => parede.Eixo.Id, parede => parede.Eixo);
 
-            var escolha = MostrarRelatorio(plano, processadas, vizinhas, avisosDaLeitura);
+            // D5: blocos da 1ª fiada das vizinhas decidem quem passa nos encontros com elas.
+            var blocosExistentes = LeitorDeBlocosExistentes.Ler(documento, processadas, configuracao.Tolerancias.MargemDeVizinhasCm);
+            AvisarParedesProcessadasQueJaTemBlocos(processadas, eixosPorId, blocosExistentes, configuracao, avisosDaLeitura);
+
+            var encontrosDecididosPorBlocos = new HashSet<int>();
+            IReadOnlySet<string>? DecisaoPelosBlocos(JFSForge.Core.PrimeiraFiada.Nos.No no)
+            {
+                var quemPassa = DecisaoPorBlocosExistentes.QuemPassa(no, eixosPorId, blocosExistentes, idsProcessados, configuracao.Tolerancias);
+                if (quemPassa != null)
+                    encontrosDecididosPorBlocos.Add(no.Id);
+                return quemPassa;
+            }
+
+            var plano = PlanejadorComPrevisao.Planejar(
+                eixosPorId.Values,
+                configuracao,
+                paredesProcessadas: idsProcessados,
+                decisoesFixas: DecisaoPelosBlocos);
+
+            var escolha = MostrarRelatorio(plano, processadas, vizinhas, avisosDaLeitura, encontrosDecididosPorBlocos);
             if (escolha == EscolhaDoUsuario.SoRelatorio)
                 return Result.Succeeded;
 
@@ -78,6 +96,28 @@ namespace JFSForge.Revit.Commands
 
             MostrarResultadoDoLancamento(plano, lancamento, incluirSegundaFiada);
             return Result.Succeeded;
+        }
+
+        /// <summary>
+        /// Enquanto a 5c não existe, o comando não apaga blocos antigos: avisa que lançar de novo vai duplicar.
+        /// </summary>
+        private static void AvisarParedesProcessadasQueJaTemBlocos(
+            List<ParedeLida> processadas,
+            IReadOnlyDictionary<string, JFSForge.Core.PrimeiraFiada.Nos.EixoDeParede> eixosPorId,
+            List<BlocoExistente> blocosExistentes,
+            ConfiguracaoPrimeiraFiada configuracao,
+            List<string> avisos)
+        {
+            var idsProcessados = processadas.Select(parede => parede.Eixo.Id).ToList();
+
+            var blocosPorParede = blocosExistentes
+                .Select(bloco => DecisaoPorBlocosExistentes.Dono(bloco, eixosPorId.Keys, eixosPorId, configuracao.Tolerancias))
+                .Where(dono => dono != null && idsProcessados.Contains(dono))
+                .GroupBy(dono => dono!);
+
+            foreach (var grupo in blocosPorParede)
+                avisos.Add($"Parede {grupo.Key} já tem {grupo.Count()} bloco(s) na 1ª fiada. Eles ainda não são apagados: " +
+                           "lançar de novo vai duplicar os blocos (apague-os antes).");
         }
 
         private enum EscolhaDoUsuario
@@ -140,10 +180,10 @@ namespace JFSForge.Revit.Commands
             return null;
         }
 
-        private static EscolhaDoUsuario MostrarRelatorio(PlanoDaPrimeiraFiada plano, List<ParedeLida> processadas, List<ParedeLida> vizinhas, List<string> avisosDaLeitura)
+        private static EscolhaDoUsuario MostrarRelatorio(PlanoDaPrimeiraFiada plano, List<ParedeLida> processadas, List<ParedeLida> vizinhas, List<string> avisosDaLeitura, IReadOnlySet<int> encontrosDecididosPorBlocos)
         {
             var resumo = RelatorioDaPrimeiraFiada.Resumo(plano, processadas, vizinhas, avisosDaLeitura);
-            var detalhes = RelatorioDaPrimeiraFiada.Detalhes(plano, processadas, vizinhas, avisosDaLeitura);
+            var detalhes = RelatorioDaPrimeiraFiada.Detalhes(plano, processadas, vizinhas, avisosDaLeitura, encontrosDecididosPorBlocos);
 
             while (true)
             {
@@ -151,7 +191,7 @@ namespace JFSForge.Revit.Commands
                 {
                     MainInstruction = "Cálculo da 1ª fiada",
                     MainContent = resumo +
-                                  "\n\nBlocos já existentes ainda não são considerados nesta versão: rode em paredes sem blocos.",
+                                  "\n\nEncontros com vizinhas que já têm blocos seguem esses blocos. Blocos das paredes selecionadas ainda não são apagados.",
                     ExpandedContent = detalhes,
                     CommonButtons = TaskDialogCommonButtons.Close,
                 };

@@ -231,7 +231,7 @@ Core/PrimeiraFiada/
 | 3a. Gerador de candidatos e regras (segmento 1D) | ✅ concluída |
 | 3b. Segmentos a partir do grafo + decisão de quem passa (colineares, peça de T fixa) | ✅ concluída |
 | 4. Previsão da 2ª fiada e otimização | ✅ concluída |
-| 5. Comando no Revit | em andamento: 5a ✅ · 5b criar blocos ✅ (sem a marca de dono, que foi para a 5c) · 5c parede com 1ª fiada (D4) · 5d vizinhas como restrição (D5) · 5e botão e relatório final |
+| 5. Comando no Revit | em andamento: 5a ✅ · 5b criar blocos ✅ (sem a marca de dono, que foi para a 5c) · 5c parede com 1ª fiada (D4) · 5d vizinhas como restrição (D5) ✅ (sem o modo "ela e arredores") · 5e botão e relatório final |
 | 6. Gravação das configurações e janela React | pendente |
 | 7. Conferência de donos | pendente |
 | 8. Versão sempre ligada | pendente |
@@ -360,6 +360,24 @@ Core/PrimeiraFiada/
 - Provisório para os testes: linhas que não fecham são lançadas só nas partes que fecharam (inclusive peças de T).
   A decisão definitiva sobre paredes fora do módulo está em aberto.
 - A marca de dono (Extensible Storage, D6) ficou para a 5c, onde passa a ser usada.
+
+### Etapa 5d — o que existe
+- Motivo: rodando parede por parede, cada rodada otimizava só a própria parede e as rodadas discordavam
+  (teste no Revit: blocos sobrepostos num T; no Core, também um canto vazio num L).
+- Core `Existentes/DecisaoPorBlocosExistentes`:
+  - `BlocoExistente`: centro em planta, direção (Hand), comprimento e largura (cm).
+  - `Dono`: parede do encontro paralela ao bloco (`ParalelismoGraus`) cujo eixo passa pelo centro (`AgrupamentoDeNosCm`);
+    entre colineares, a que contém o centro. O teste de paralelismo separa blocos quadrados no canto.
+  - `QuemPassa`: só em encontros com vizinha (parede não processada). Vizinha com bloco cobrindo o ponto do encontro
+    **passa**; vizinha com blocos encostados no encontro mas sem cobrir o ponto **parou** e as demais passam;
+    vizinha sem blocos no encontro → livre (regra / otimização, D15). A decisão vira `decisoesFixas` do planejador.
+- Revit `LeitorDeBlocosExistentes`: Modelo genérico com Comentário de tipo "Bloco", na caixa das processadas + margem,
+  com a origem na cota da base de alguma processada (±3 cm): só a 1ª fiada.
+- Relatório marca os encontros decididos "(pelos blocos existentes)". Avisa quando uma parede selecionada já tem blocos
+  (ainda não são apagados — 5c — e lançar de novo duplica).
+- Teste `ParedePorParede_TodasAsRodadasConcordamENaoHaSobreposicao`: planta modular do Revit, uma parede por rodada,
+  nas duas ordens; todas as rodadas concordam em todos os encontros e nenhum bloco sobrepõe outro.
+- Falta: modo "ela e arredores" (refazer a parede e as vizinhas diretas para inverter quem passa).
 
 ## Em aberto (próximos pontos)
 

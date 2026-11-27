@@ -19,7 +19,8 @@ namespace JFSForge.Revit.Services.PrimeiraFiada
                    $"Tempo de cálculo: {plano.Tempo.TotalMilliseconds:0} ms";
         }
 
-        public static string Detalhes(PlanoDaPrimeiraFiada plano, IReadOnlyList<ParedeLida> processadas, IReadOnlyList<ParedeLida> vizinhas, IReadOnlyList<string> avisosDaLeitura)
+        public static string Detalhes(PlanoDaPrimeiraFiada plano, IReadOnlyList<ParedeLida> processadas, IReadOnlyList<ParedeLida> vizinhas, IReadOnlyList<string> avisosDaLeitura,
+                                      IReadOnlySet<int>? encontrosDecididosPorBlocos = null)
         {
             var texto = new StringBuilder();
 
@@ -39,7 +40,8 @@ namespace JFSForge.Revit.Services.PrimeiraFiada
             foreach (var no in plano.Grafo.Nos.Where(no => no.Bracos.Count > 1))
             {
                 var quemPassa = plano.QuemPassa.TryGetValue(no.Id, out var paredesQuePassam) ? string.Join(" + ", paredesQuePassam) : "—";
-                texto.AppendLine($"  {no.Tipo} em {no.Posicao}: paredes {string.Join(", ", no.Bracos.Select(braco => braco.ParedeId).Distinct())} | passa: {quemPassa}");
+                var origemDaDecisao = encontrosDecididosPorBlocos?.Contains(no.Id) == true ? " (pelos blocos existentes)" : "";
+                texto.AppendLine($"  {no.Tipo} em {no.Posicao}: paredes {string.Join(", ", no.Bracos.Select(braco => braco.ParedeId).Distinct())} | passa: {quemPassa}{origemDaDecisao}");
             }
 
             texto.AppendLine();
