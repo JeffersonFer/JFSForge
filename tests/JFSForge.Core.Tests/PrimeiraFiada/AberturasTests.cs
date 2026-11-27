@@ -45,6 +45,20 @@ namespace JFSForge.Core.Tests.PrimeiraFiada
         }
 
         [Fact]
+        public void PlantaAleatoria_AberturasDentroDasParedes_PortasCortamAsDuasFiadas()
+        {
+            var paredes = PlantasComAberturas.Aleatoria();
+            var aberturas = paredes.SelectMany(parede => parede.Aberturas.Select(abertura => (parede, abertura))).ToList();
+
+            Assert.Equal(5, aberturas.Count);
+            Assert.All(aberturas, item => Assert.InRange(item.abertura.FimCm, item.abertura.InicioCm, item.parede.ComprimentoCm));
+            Assert.All(aberturas.Where(item => item.abertura.Tipo == TipoDeAbertura.Porta),
+                       item => Assert.True(item.abertura.CortaAFaixa(0, 20) && item.abertura.CortaAFaixa(20, 40)));
+            Assert.All(aberturas.Where(item => item.abertura.Tipo == TipoDeAbertura.Janela),
+                       item => Assert.False(item.abertura.CortaAFaixa(0, 40)));
+        }
+
+        [Fact]
         public void AberturaSemLarguraOuAltura_NaoECriada()
         {
             Assert.Throws<ArgumentException>(() => new AberturaNaParede("x", TipoDeAbertura.Porta, 50, 50, 0, 210));
