@@ -1,3 +1,4 @@
+using JFSForge.Core.PrimeiraFiada.Aberturas;
 using JFSForge.Core.PrimeiraFiada.Linhas;
 using JFSForge.Core.PrimeiraFiada.Modulacao;
 
@@ -67,6 +68,78 @@ namespace JFSForge.Core.PrimeiraFiada.Regras
             if (indice < pecas.Count - 1 && pecas[indice + 1].Cumpre(PapelPeca.T)) quantidade++;
 
             return quantidade;
+        }
+
+        // ─── Aberturas (D17) ──────────────────────────────────────────────────────────────────────────────────────
+        // Uma peça "passa" do batente só quando avança mais que uma junta: até isso, a junta é que fica no batente.
+
+        /// <summary>O vão que contém a peça inteira (ela some no recorte quando o vão corta a fiada); null se nenhum.</summary>
+        public static VaoNoSegmento? VaoQueContem(Candidato candidato, int indice)
+        {
+            var peca = candidato.Posicionadas()[indice];
+            var junta = candidato.Segmento.Linha.JuntaCm;
+            return candidato.Segmento.Vaos.FirstOrDefault(vao => peca.InicioCm >= vao.InicioCm - junta && peca.FimCm <= vao.FimCm + junta);
+        }
+
+        /// <summary>
+        /// Cada batente de vão dentro do segmento, visto do lado de fora: a peça encostada nele, se ela faceia ou atravessa,
+        /// e quanto sobra depois do recorte. Batentes fora do segmento (vão passando da ponta) não entram.
+        /// </summary>
+        public static IReadOnlyList<BatenteNoTrecho> Batentes(Candidato candidato)
+        {
+            var segmento = candidato.Segmento;
+            if (!segmento.TemVaos)
+                return Array.Empty<BatenteNoTrecho>();
+
+            var comprimento = segmento.ComprimentoCm;
+            var junta = segmento.Linha.JuntaCm;
+            var meioBloco = segmento.Linha.Principal(PapelPeca.Meio)?.ComprimentoCm ?? 0;
+            var posicionadas = candidato.Posicionadas();
+            var batentes = new List<BatenteNoTrecho>();
+
+            foreach (var vao in segmento.Vaos)
+            {
+                // Batente do início do vão: o lado de fora vai para o início do segmento.
+                if (vao.InicioCm > junta)
+                    batentes.Add(MedirBatente(vao, ladoDoInicioDoVao: true, vao.InicioCm, zonaDeFora: vao.InicioCm,
+                                              posicionadas.Select((peca, indice) => (indice, inicio: peca.InicioCm, fim: peca.FimCm)),
+                                              junta, meioBloco));
+
+                // Batente do fim do vão: espelhado, o lado de fora vai para o fim do segmento.
+                if (vao.FimCm < comprimento - junta)
+                    batentes.Add(MedirBatente(vao, ladoDoInicioDoVao: false, vao.FimCm, zonaDeFora: comprimento - vao.FimCm,
+                                              posicionadas.Select((peca, indice) => (indice, inicio: comprimento - peca.FimCm, fim: comprimento - peca.InicioCm)),
+                                              junta, meioBloco));
+            }
+
+            return batentes;
+        }
+
+        /// <summary>
+        /// Mede um batente numa coordenada em que o lado de fora é [0, zonaDeFora] e o batente fica em zonaDeFora.
+        /// </summary>
+        private static BatenteNoTrecho MedirBatente(VaoNoSegmento vao, bool ladoDoInicioDoVao, double posicaoNoSegmento, double zonaDeFora,
+                                                    IEnumerable<(int indice, double inicio, double fim)> pecasVistasDeFora,
+                                                    double junta, double meioBloco)
+        {
+            if (zonaDeFora < meioBloco + junta)
+                return new BatenteNoTrecho(vao, ladoDoInicioDoVao, posicaoNoSegmento, zonaDeFora, EncontroComOBatente.VaoPertoDoNo, null, 0);
+
+            var pecas = pecasVistasDeFora.ToList();
+
+            var atravessando = pecas.FirstOrDefault(peca => peca.inicio < zonaDeFora - junta && peca.fim > zonaDeFora + junta);
+            if (atravessando != default)
+                return new BatenteNoTrecho(vao, ladoDoInicioDoVao, posicaoNoSegmento, zonaDeFora, EncontroComOBatente.Atravessando,
+                                           atravessando.indice, zonaDeFora - atravessando.inicio);
+
+            var faceando = pecas.Where(peca => peca.inicio < zonaDeFora - junta && peca.fim <= zonaDeFora + junta)
+                                .OrderByDescending(peca => peca.fim)
+                                .FirstOrDefault();
+            if (faceando != default)
+                return new BatenteNoTrecho(vao, ladoDoInicioDoVao, posicaoNoSegmento, zonaDeFora, EncontroComOBatente.Faceando,
+                                           faceando.indice, faceando.fim - faceando.inicio);
+
+            return new BatenteNoTrecho(vao, ladoDoInicioDoVao, posicaoNoSegmento, zonaDeFora, EncontroComOBatente.Faceando, null, 0);
         }
 
         /// <summary>Na ponta que para encostada, perpendicular, no 54 de um T ou de uma cruz.</summary>

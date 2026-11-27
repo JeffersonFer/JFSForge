@@ -1,3 +1,4 @@
+using JFSForge.Core.PrimeiraFiada.Aberturas;
 using JFSForge.Core.PrimeiraFiada.Linhas;
 using JFSForge.Core.PrimeiraFiada.Nos;
 
@@ -43,9 +44,20 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
         /// <summary>Tipo do encontro na ponta do fim; null se desconhecido.</summary>
         public TipoDeNo? NoDoFim { get; }
 
+        /// <summary>Portas e janelas que tocam o segmento (D17), em ordem; vazio se não houver.</summary>
+        public IReadOnlyList<VaoNoSegmento> Vaos { get; }
+
+        /// <summary>1 ou 2: de qual fiada é o segmento (decide se o vão corta esta fiada).</summary>
+        public int NumeroDaFiada { get; }
+
+        public bool TemVaos => Vaos.Count > 0;
+
         public SegmentoDeModulacao(LinhaDeBlocos linha, double comprimentoCm, TipoDePonta pontaInicio, TipoDePonta pontaFim, string descricao = "",
-                                   TipoDeNo? noDoInicio = null, TipoDeNo? noDoFim = null)
+                                   TipoDeNo? noDoInicio = null, TipoDeNo? noDoFim = null,
+                                   IReadOnlyList<VaoNoSegmento>? vaos = null, int numeroDaFiada = 1)
         {
+            Vaos = vaos ?? Array.Empty<VaoNoSegmento>();
+            NumeroDaFiada = numeroDaFiada;
             Linha = linha ?? throw new ArgumentNullException(nameof(linha));
 
             if (comprimentoCm < 0)

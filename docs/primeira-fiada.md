@@ -278,8 +278,11 @@ Core/PrimeiraFiada/
   descartada: o usuário pode mexer nos blocos à mão e a marca ficaria errada.
 - Etapas: **A ✅ leitura** — `LeitorDeAberturas` (Revit) lê portas e janelas hospedadas como o CompatibilizadorBlocos
   mede (centro no ponto de inserção, largura e altura do tipo) e entrega `AberturaNaParede` (Core) no
-  `EixoDeParede.Aberturas`; o relatório da 1ª fiada lista cada abertura e quais fiadas ela corta. Próximas: B posição em
-  relação ao vão (`PosicaoNoTrecho`) · C regras (colunas "Faceando o batente" e "No vão") · D gerador acerta o batente
+  `EixoDeParede.Aberturas`; o relatório da 1ª fiada lista cada abertura e quais fiadas ela corta. **B ✅ posição** — `AberturasDaLinha` leva os vãos da parede para a linha e para cada `SegmentoDeModulacao`
+  (`Vaos`, `NumeroDaFiada`; entram na chave do cache); `PosicaoNoTrecho.Batentes` mede cada batente pelo lado de fora
+  (faceando, atravessando com a sobra, vão perto do nó quando a zona de fora é menor que meio bloco + junta) e
+  `VaoQueContem` acha a peça inteira dentro do vão. Uma peça só "passa" do batente quando avança mais que uma junta.
+  Próximas: C regras (colunas "Faceando o batente" e "No vão") · D gerador acerta o batente
   (ajuste na junta da peça do batente; acima de 2 cm distribui) · E configurações · F testes com plantas do usuário.
 
 

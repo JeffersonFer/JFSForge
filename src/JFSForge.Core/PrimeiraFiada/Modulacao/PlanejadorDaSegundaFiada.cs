@@ -132,7 +132,7 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
                 if (juntasDaPrimeira.Count == 0 && !linha.Paredes.Any(blocosPorParede.ContainsKey))
                     avisos.Add($"{descricao}: a linha não tem 1ª fiada; a 2ª foi calculada sem amarração com a 1ª.");
 
-                var segmentos = MontadorDeSegmentos.Montar(linha, blocos, paredes, DecisaoNaSegunda, tolerancias, $"{descricao}, fiada 2");
+                var segmentos = MontadorDeSegmentos.Montar(linha, blocos, paredes, DecisaoNaSegunda, tolerancias, $"{descricao}, fiada 2", numeroDaFiada: 2);
                 linhas.Add(EscolherAMelhorAmarracao(linha, segmentos, juntasDaPrimeira, configuracao, cache));
                 avisos.AddRange(linhas[^1].SegundaFiada.Avisos);
             }

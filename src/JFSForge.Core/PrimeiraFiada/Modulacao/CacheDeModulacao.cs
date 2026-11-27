@@ -26,7 +26,7 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
 
         public ResultadoDaModulacao Modular(SegmentoDeModulacao segmento)
         {
-            var chave = $"{segmento.Linha.Id}|{segmento.ComprimentoCm:F3}|{segmento.PontaInicio}|{segmento.PontaFim}|{segmento.NoDoInicio}|{segmento.NoDoFim}|{segmento.Descricao}";
+            var chave = $"{segmento.Linha.Id}|{segmento.ComprimentoCm:F3}|{segmento.PontaInicio}|{segmento.PontaFim}|{segmento.NoDoInicio}|{segmento.NoDoFim}|{segmento.Descricao}|{segmento.NumeroDaFiada}|{string.Join(",", segmento.Vaos.Select(vao => vao.Chave))}";
 
             if (resultadosPorSegmento.TryGetValue(chave, out var resultadoGuardado))
             {

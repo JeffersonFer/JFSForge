@@ -80,8 +80,12 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
 
         private double AcrescimoNaPontaDoFim => JuntaDoFimVaria ? AcrescimoPorJuntaCm : 0;
 
-        /// <summary>Peças com as posições calculadas (junta nominal + acréscimo).</summary>
-        public IReadOnlyList<PecaPosicionada> Posicionadas()
+        private IReadOnlyList<PecaPosicionada>? posicionadasCalculadas;
+
+        /// <summary>Peças com as posições calculadas (junta nominal + acréscimo). Calculadas uma vez só.</summary>
+        public IReadOnlyList<PecaPosicionada> Posicionadas() => posicionadasCalculadas ??= CalcularPosicoes();
+
+        private IReadOnlyList<PecaPosicionada> CalcularPosicoes()
         {
             var posicionadas = new List<PecaPosicionada>(Pecas.Count);
             var inicioDaProximaPeca = FolgaInicioCm + AcrescimoNaPontaDoInicio;

@@ -1,3 +1,4 @@
+using JFSForge.Core.PrimeiraFiada.Aberturas;
 using JFSForge.Core.PrimeiraFiada.Configuracao;
 using JFSForge.Core.PrimeiraFiada.Linhas;
 using JFSForge.Core.PrimeiraFiada.Nos;
@@ -94,9 +95,11 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
             IReadOnlyDictionary<string, EixoDeParede> paredes,
             Func<No, IReadOnlySet<string>> quemPassa,
             Tolerancias tolerancias,
-            string descricao)
+            string descricao,
+            int numeroDaFiada = 1)
         {
             var avisos = new List<string>();
+            var aberturasDaLinha = AberturasDaLinha.Posicionar(linha, paredes);
             var junta = blocos.JuntaCm;
 
             // Encontro "reto": ângulo entre as paredes a até a tolerância de 90°, ou seja, |seno| ≥ cos(tolerância).
@@ -170,8 +173,9 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
 
                 if (comprimento > tolerancias.FechamentoCm)
                 {
+                    var vaos = AberturasDaLinha.NoSegmento(aberturasDaLinha, inicioDoSegmentoAtual, fimDoSegmento);
                     var segmento = new SegmentoDeModulacao(blocos, comprimento, pontaDoSegmentoAtual, pontaDoFimDoSegmento, $"{descricao}, parte {numeroDaParte}",
-                                                           noDoSegmentoAtual, noDoFimDoSegmento);
+                                                           noDoSegmentoAtual, noDoFimDoSegmento, vaos, numeroDaFiada);
                     segmentos.Add(new SegmentoPosicionado(segmento, inicioDoSegmentoAtual));
                     numeroDaParte++;
                 }
