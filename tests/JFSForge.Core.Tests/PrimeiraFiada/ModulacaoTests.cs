@@ -61,6 +61,26 @@ namespace JFSForge.Core.Tests.PrimeiraFiada
             Assert.DoesNotContain(9, comprimentos);
         }
 
+        [Theory]
+        [InlineData(289)]
+        [InlineData(299)]
+        [InlineData(304)]
+        [InlineData(309)]
+        public void CompensadoresNuncaVizinhos(double comprimento)
+        {
+            foreach (var (pontaDoInicio, pontaDoFim) in new[] { (TipoDePonta.Encontro, TipoDePonta.Encontro), (TipoDePonta.Canto, TipoDePonta.Encontro), (TipoDePonta.Canto, TipoDePonta.Canto) })
+            {
+                var resultado = Modular(BlocosDe14, comprimento, pontaDoInicio, pontaDoFim);
+                if (resultado.Escolhido == null)
+                    continue;
+
+                var pecas = resultado.Escolhido.Candidato.Pecas;
+                for (var indice = 1; indice < pecas.Count; indice++)
+                    Assert.False(pecas[indice].Cumpre(PapelPeca.Compensador) && pecas[indice - 1].Cumpre(PapelPeca.Compensador),
+                        $"{comprimento} cm ({pontaDoInicio}→{pontaDoFim}): {resultado.Escolhido.Candidato.Resumo()}");
+            }
+        }
+
         [Fact]
         public void PontaLivre_19NaPontaSemCusto()
         {

@@ -11,7 +11,7 @@ A lógica de geometria (grafo, segmentos, gerador de candidatos) não tem prefer
 | Permitir ou proibir uma peça na quina do L | `Linhas/Linha14.cs` → coluna "na quina" (`null` = proibida) |
 | Avisar o usuário quando uma peça for usada fora da ponta livre | `Linhas/Linha14.cs` → `AvisarNoTrecho: true` |
 | Limitar quantas peças de um tipo cabem num trecho | `Linhas/Linha14.cs` → `MaximoPorTrecho` |
-| Mudar o peso de uma regra de posição (compensador no miolo, vizinhos…) | `Regras/Preferencias/PosicaoEFolga.cs` → `PesoDeFabrica` |
+| Mudar o peso de uma regra de posição (compensador no miolo…) | `Regras/Preferencias/PosicaoEFolga.cs` → `PesoDeFabrica` |
 | Ligar/desligar uma regra | `Regras/RegistroDeRegras.cs` (uma linha por regra) |
 | Mudar a amarração entre a 1ª e a 2ª fiada | `Regras/Amarracao/RegrasDeAmarracao.cs` |
 | Mudar quem passa no L e na cruz (convenção) | `Regras/QuemPassa/DecisaoDeQuemPassa.cs` + configuração `RegrasDeQuemPassa` |
@@ -19,7 +19,7 @@ A lógica de geometria (grafo, segmentos, gerador de candidatos) não tem prefer
 
 ## Pastas
 
-- `Restricoes/` — eliminam o candidato (não fecha, peça proibida na quina, passou do comprimento).
+- `Restricoes/` — eliminam o candidato (não fecha, peça proibida na quina, passou do comprimento, compensadores vizinhos).
 - `Preferencias/` — somam custo; vence o menor. A principal é `CustoDasPecasNoTrecho`, que lê a tabela da linha.
 - `Amarracao/` — custo entre a 1ª fiada e a 2ª prevista (junta a prumo, amarração fraca).
 - `QuemPassa/` — quem passa em cada encontro na 1ª fiada; a 2ª é sempre o inverso.

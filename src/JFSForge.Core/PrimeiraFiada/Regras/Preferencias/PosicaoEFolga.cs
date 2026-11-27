@@ -36,25 +36,6 @@ namespace JFSForge.Core.PrimeiraFiada.Regras.Preferencias
         }
     }
 
-    /// <summary>Nada de dois compensadores lado a lado.</summary>
-    public sealed class CompensadoresSeparados : IRegraDeModulacao
-    {
-        public string Id => "compensadores-separados";
-        public string Nome => "Compensadores separados";
-        public string Descricao => "Dois compensadores vizinhos custam pontos.";
-        public TipoDeRegra Tipo => TipoDeRegra.Preferencia;
-        public double PesoDeFabrica => 20;
-
-        public ResultadoDeRegra Avaliar(Candidato candidato, ContextoDeAvaliacao contexto)
-        {
-            var quantidade = 0;
-            for (var indice = 1; indice < candidato.Pecas.Count; indice++)
-                if (candidato.Pecas[indice].Cumpre(PapelPeca.Compensador) && candidato.Pecas[indice - 1].Cumpre(PapelPeca.Compensador))
-                    quantidade++;
-
-            return ResultadoDeRegra.Custar(quantidade, quantidade > 0 ? $"{quantidade} par(es) de compensadores vizinhos" : null);
-        }
-    }
 
     /// <summary>Prefere fechar exatamente: folga e acréscimo nas juntas custam por centímetro.</summary>
     public sealed class FolgaMinima : IRegraDeModulacao

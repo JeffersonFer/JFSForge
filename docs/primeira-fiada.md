@@ -150,7 +150,8 @@ já pensada para a amarração das fiadas de cima.
   - Pastas: `Regras/Restricoes`, `Regras/Preferencias`, `Regras/Amarracao`, `Regras/QuemPassa`.
   - Saíram (substituídas pela tabela): menos compensadores, miolo de inteiros, peça especial fora do lugar,
     compensador longe do canto; "canto na ponta que passa" virou "peça permitida na quina" (lê a tabela).
-  - Ficaram para revisar depois: menos peças (1), compensador fora do miolo (20), compensadores separados (20),
+  - **Compensadores (4 e 9) nunca lado a lado**: virou restrição (`CompensadoresSeparados`).
+  - Ficaram para revisar depois: menos peças (1), compensador fora do miolo (20),
     folga mínima (4/cm). Linha 19: tabela provisória, ainda não revisada.
 
 ### D11 — Aberturas e elementos estruturais
@@ -402,7 +403,7 @@ Core/PrimeiraFiada/
 - Calibrar os pesos de fábrica das regras. O limiar 100 foi calibrado com as regras antigas: recalibrar quando a tabela
   de peças estabilizar.
 - Revisão das regras: 1ª rodada feita (tabela de peças, quina, T pelo encaixe). Em aberto: onde ficam os 34/4
-  ("equilibrados"), dois 4 vizinhos × um 9, regras de posição que ficaram, tabela da linha 19.
+  ("equilibrados"), regras de posição que ficaram, tabela da linha 19, cruzamentos.
 - Regra de T para a linha 19.
 - Confirmar nomes dos tipos da linha 19 no template.
 - Modulação de cada trecho (peças, compensadores, comprimento fora do módulo).

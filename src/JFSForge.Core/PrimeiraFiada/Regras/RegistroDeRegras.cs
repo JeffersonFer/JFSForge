@@ -32,12 +32,12 @@ namespace JFSForge.Core.PrimeiraFiada.Regras
             new PecaPermitidaNaQuina(),
             new MedidasDentroDosLimites(),
             new NaoPassarDoComprimento(),
+            new CompensadoresSeparados(),  // 4 e 9 nunca lado a lado
 
             // Preferências (somam custo) — Regras/Preferencias
             new CustoDasPecasNoTrecho(),   // tabela de custo das peças, no arquivo de cada linha
             new MenosPecas(),
             new CompensadorForaDoMiolo(),
-            new CompensadoresSeparados(),
             new FolgaMinima(),
         };
 

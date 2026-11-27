@@ -31,6 +31,28 @@ namespace JFSForge.Core.PrimeiraFiada.Regras.Restricoes
         }
     }
 
+    /// <summary>
+    /// Compensadores (linha 14: 4 e 9) nunca lado a lado — combinado com o usuário. Antes era preferência (custo 20);
+    /// virou restrição porque dois compensadores juntos nunca são aceitáveis.
+    /// </summary>
+    public sealed class CompensadoresSeparados : IRegraDeModulacao
+    {
+        public string Id => "compensadores-separados";
+        public string Nome => "Compensadores nunca vizinhos";
+        public string Descricao => "Dois compensadores (4 ou 9) lado a lado eliminam o candidato.";
+        public TipoDeRegra Tipo => TipoDeRegra.Restricao;
+        public double PesoDeFabrica => 1;
+
+        public ResultadoDeRegra Avaliar(Candidato candidato, ContextoDeAvaliacao contexto)
+        {
+            for (var indice = 1; indice < candidato.Pecas.Count; indice++)
+                if (candidato.Pecas[indice].Cumpre(PapelPeca.Compensador) && candidato.Pecas[indice - 1].Cumpre(PapelPeca.Compensador))
+                    return ResultadoDeRegra.Eliminar($"compensadores vizinhos ({candidato.Pecas[indice - 1].ComprimentoCm} e {candidato.Pecas[indice].ComprimentoCm})");
+
+            return ResultadoDeRegra.Ok;
+        }
+    }
+
     /// <summary>Juntas e folgas dentro do que a configuração "fora do módulo" permite.</summary>
     public sealed class MedidasDentroDosLimites : IRegraDeModulacao
     {
