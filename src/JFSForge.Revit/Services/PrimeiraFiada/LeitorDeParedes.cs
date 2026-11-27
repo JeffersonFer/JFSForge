@@ -29,9 +29,6 @@ namespace JFSForge.Revit.Services.PrimeiraFiada
     /// </summary>
     internal static class LeitorDeParedes
     {
-        /// <summary>Altura de uma fiada (bloco de 19 + junta de 1), usada para achar paredes na mesma faixa de altura.</summary>
-        private const double AlturaDaFiadaCm = 20;
-
         public static double EmCentimetros(double valorInterno)
             => UnitUtils.ConvertFromInternalUnits(valorInterno, UnitTypeId.Centimeters);
 
@@ -134,14 +131,14 @@ namespace JFSForge.Revit.Services.PrimeiraFiada
         /// Vizinhas (D2, D5): paredes estruturais não selecionadas, perto em planta (caixa das selecionadas + margem)
         /// e que cruzam a faixa de altura da 1ª fiada de alguma selecionada (descarta outros pavimentos).
         /// </summary>
-        public static List<Wall> BuscarVizinhas(Document documento, IReadOnlyList<ParedeLida> selecionadas, Tolerancias tolerancias)
+        public static List<Wall> BuscarVizinhas(Document documento, IReadOnlyList<ParedeLida> selecionadas, ConfiguracaoPrimeiraFiada configuracao)
         {
             if (selecionadas.Count == 0)
                 return new List<Wall>();
 
-            var margem = EmUnidadesInternas(tolerancias.MargemDeVizinhasCm);
+            var margem = EmUnidadesInternas(configuracao.Tolerancias.MargemDeVizinhasCm);
             var umCentimetro = EmUnidadesInternas(1);
-            var alturaDaFiada = EmUnidadesInternas(AlturaDaFiadaCm);
+            var alturaDaFiada = EmUnidadesInternas(configuracao.AlturaDaFiadaCm);
 
             var caixas = selecionadas.Select(parede => parede.Parede.get_BoundingBox(null)).Where(caixa => caixa != null).ToList();
             var cotasDasBases = selecionadas.Select(parede => EmUnidadesInternas(parede.CotaDaBaseCm)).ToList();

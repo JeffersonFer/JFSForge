@@ -1,7 +1,7 @@
 namespace JFSForge.Core.PrimeiraFiada.Linhas
 {
     /// <summary>
-    /// Uma linha (família) de blocos: espessura, módulo, altura da fiada, junta e as peças disponíveis.
+    /// Uma linha (família) de blocos: espessura, módulo, junta e as peças disponíveis (a altura da fiada fica na configuração).
     /// Cada linha é declarada num arquivo próprio (ex.: <see cref="Linha14"/>) e registrada em <see cref="RegistroDeLinhas"/> (D14).
     /// </summary>
     /// <remarks>
@@ -19,9 +19,6 @@ namespace JFSForge.Core.PrimeiraFiada.Linhas
 
         /// <summary>Módulo horizontal (bloco inteiro + junta).</summary>
         public int ModuloCm { get; }
-
-        /// <summary>Altura de uma fiada (bloco + junta).</summary>
-        public int AlturaFiadaCm { get; }
 
         /// <summary>Espessura nominal da junta de argamassa.</summary>
         public int JuntaCm { get; }
@@ -48,7 +45,6 @@ namespace JFSForge.Core.PrimeiraFiada.Linhas
             string nome,
             double espessuraCm,
             int moduloCm,
-            int alturaFiadaCm,
             int juntaCm,
             IEnumerable<PecaDaLinha> pecas,
             IEnumerable<Regras.IRegraDeModulacao>? regrasProprias = null,
@@ -76,7 +72,6 @@ namespace JFSForge.Core.PrimeiraFiada.Linhas
             Nome = nome;
             EspessuraCm = espessuraCm;
             ModuloCm = moduloCm;
-            AlturaFiadaCm = alturaFiadaCm;
             JuntaCm = juntaCm;
             Pecas = listaDePecas.OrderByDescending(peca => peca.ComprimentoCm).ToList();
         }

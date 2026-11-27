@@ -99,7 +99,7 @@ namespace JFSForge.Core.Tests.PrimeiraFiada
         [Fact]
         public void Linha_RejeitaComprimentosRepetidos()
         {
-            Assert.Throws<ArgumentException>(() => new LinhaDeBlocos("X", "X", 14, 40, 20, 1, new[]
+            Assert.Throws<ArgumentException>(() => new LinhaDeBlocos("X", "X", 14, 40, 1, new[]
             {
                 new PecaDaLinha(39, "A", PapelPeca.Inteiro),
                 new PecaDaLinha(39, "B", PapelPeca.Canto),
@@ -109,7 +109,7 @@ namespace JFSForge.Core.Tests.PrimeiraFiada
         [Fact]
         public void Linha_ExigePecaInteira()
         {
-            Assert.Throws<ArgumentException>(() => new LinhaDeBlocos("X", "X", 14, 40, 20, 1, new[]
+            Assert.Throws<ArgumentException>(() => new LinhaDeBlocos("X", "X", 14, 40, 1, new[]
             {
                 new PecaDaLinha(19, "A", PapelPeca.Meio),
             }));

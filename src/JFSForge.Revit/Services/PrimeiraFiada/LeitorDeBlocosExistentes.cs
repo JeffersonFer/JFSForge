@@ -1,6 +1,7 @@
 using Autodesk.Revit.DB;
 using JFSForge.Core.PrimeiraFiada.Existentes;
 using JFSForge.Core.PrimeiraFiada.Geometria;
+using JFSForge.Revit.Domain;
 
 namespace JFSForge.Revit.Services.PrimeiraFiada
 {
@@ -13,9 +14,7 @@ namespace JFSForge.Revit.Services.PrimeiraFiada
         /// <summary>Diferença de cota aceita entre a origem do bloco e a cota da fiada.</summary>
         private const double ToleranciaDeCotaCm = 3;
 
-        private const string ComentarioDeTipoDoBloco = "Bloco";
-
-        /// <param name="alturaAcimaDaBaseCm">0 para a 1ª fiada; 20 para a 2ª (altura da fiada).</param>
+        /// <param name="alturaAcimaDaBaseCm">0 para a 1ª fiada; a altura da fiada (configuração) para a 2ª.</param>
         public static List<BlocoExistente> Ler(Document documento, IReadOnlyList<ParedeLida> processadas, double margemCm, double alturaAcimaDaBaseCm = 0)
         {
             var tolerancia = LeitorDeParedes.EmUnidadesInternas(ToleranciaDeCotaCm);
@@ -63,7 +62,7 @@ namespace JFSForge.Revit.Services.PrimeiraFiada
 
             foreach (var instancia in instancias)
             {
-                if (instancia.Symbol.get_Parameter(BuiltInParameter.ALL_MODEL_TYPE_COMMENTS)?.AsString() != ComentarioDeTipoDoBloco)
+                if (!RevitElementoIdentificador.IsBloco(instancia))
                     continue;
 
                 var transformacao = instancia.GetTransform();

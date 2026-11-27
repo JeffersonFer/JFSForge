@@ -64,7 +64,6 @@ namespace JFSForge.Core.PrimeiraFiada.Linhas
             nome: "Linha 19",
             espessuraCm: 19,
             moduloCm: 40,
-            alturaFiadaCm: 20,
             juntaCm: 1,
             pecas: new[]
             {

@@ -1,6 +1,8 @@
 using Autodesk.Revit.DB;
 using Autodesk.Revit.DB.Structure;
 using JFSForge.Core.PrimeiraFiada.Catalogo;
+using JFSForge.Core.PrimeiraFiada.Configuracao;
+using JFSForge.Revit.Domain;
 using JFSForge.Core.PrimeiraFiada.Modulacao;
 
 namespace JFSForge.Revit.Services.PrimeiraFiada
@@ -20,16 +22,11 @@ namespace JFSForge.Revit.Services.PrimeiraFiada
     /// </summary>
     internal static class LancadorDeBlocos
     {
-        /// <summary>Altura de uma fiada (bloco de 19 + junta de 1): a 2ª fiada fica 20 cm acima da 1ª.</summary>
-        public const double AlturaDaFiadaCm = 20;
-
-        private const string ComentarioDeTipoDoBloco = "Bloco";
-
         public static ResultadoDoLancamento Lancar(
             Document documento,
             PlanoDaPrimeiraFiada plano,
             IReadOnlyDictionary<string, ParedeLida> paredesProcessadas,
-            CatalogoDeTipos catalogo,
+            ConfiguracaoPrimeiraFiada configuracao,
             bool incluirSegundaFiadaPrevista)
         {
             var resultado = new ResultadoDoLancamento();
@@ -39,11 +36,11 @@ namespace JFSForge.Revit.Services.PrimeiraFiada
             foreach (var linha in plano.Linhas)
             {
                 resultado.BlocosNaPrimeiraFiada += LancarFiada(documento, linha.PrimeiraFiada, alturaDaFiadaCm: 0,
-                    paredesProcessadas, catalogo, tiposDeBloco, tiposAusentes);
+                    paredesProcessadas, configuracao.Catalogo, tiposDeBloco, tiposAusentes);
 
                 if (incluirSegundaFiadaPrevista)
-                    resultado.BlocosNaSegundaFiada += LancarFiada(documento, linha.SegundaFiadaPrevista, AlturaDaFiadaCm,
-                        paredesProcessadas, catalogo, tiposDeBloco, tiposAusentes);
+                    resultado.BlocosNaSegundaFiada += LancarFiada(documento, linha.SegundaFiadaPrevista, configuracao.AlturaDaFiadaCm,
+                        paredesProcessadas, configuracao.Catalogo, tiposDeBloco, tiposAusentes);
             }
 
             foreach (var tipoAusente in tiposAusentes.OrderBy(nome => nome))
@@ -52,19 +49,19 @@ namespace JFSForge.Revit.Services.PrimeiraFiada
             return resultado;
         }
 
-        /// <summary>Lança só a 2ª fiada (gerada sobre a 1ª existente), 20 cm acima da base de cada parede.</summary>
+        /// <summary>Lança só a 2ª fiada (gerada sobre a 1ª existente), uma altura de fiada acima da base de cada parede.</summary>
         public static ResultadoDoLancamento LancarSegundaFiada(
             Document documento,
             IEnumerable<FiadaModulada> segundasFiadas,
             IReadOnlyDictionary<string, ParedeLida> paredesProcessadas,
-            CatalogoDeTipos catalogo)
+            ConfiguracaoPrimeiraFiada configuracao)
         {
             var resultado = new ResultadoDoLancamento();
             var tiposDeBloco = TiposDeBlocoDoProjeto(documento);
             var tiposAusentes = new HashSet<string>();
 
             foreach (var fiada in segundasFiadas)
-                resultado.BlocosNaSegundaFiada += LancarFiada(documento, fiada, AlturaDaFiadaCm, paredesProcessadas, catalogo, tiposDeBloco, tiposAusentes);
+                resultado.BlocosNaSegundaFiada += LancarFiada(documento, fiada, configuracao.AlturaDaFiadaCm, paredesProcessadas, configuracao.Catalogo, tiposDeBloco, tiposAusentes);
 
             foreach (var tipoAusente in tiposAusentes.OrderBy(nome => nome))
                 resultado.Avisos.Add($"Tipo de bloco \"{tipoAusente}\" não encontrado no projeto: essas peças não foram lançadas.");
@@ -133,11 +130,8 @@ namespace JFSForge.Revit.Services.PrimeiraFiada
                 .Cast<FamilySymbol>()
                 .ToList();
 
-            bool EhBloco(FamilySymbol tipo)
-                => tipo.get_Parameter(BuiltInParameter.ALL_MODEL_TYPE_COMMENTS)?.AsString() == ComentarioDeTipoDoBloco;
-
             var tiposPorNome = new Dictionary<string, FamilySymbol>();
-            foreach (var tipo in tiposDeModeloGenerico.OrderByDescending(EhBloco))
+            foreach (var tipo in tiposDeModeloGenerico.OrderByDescending(RevitElementoIdentificador.IsTipoDeBloco))
                 tiposPorNome.TryAdd(tipo.Name, tipo);
 
             return tiposPorNome;

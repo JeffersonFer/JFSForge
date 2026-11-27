@@ -173,52 +173,16 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
             LinhaDeModulacao linha, SegmentosDaFiada segmentos, IReadOnlyList<double> juntasDaPrimeira,
             ConfiguracaoPrimeiraFiada configuracao, CacheDeModulacao cache)
         {
-            var resultados = ModuladorDeLinha.Resultados(segmentos, configuracao, cache);
-            var escolha = resultados.Select(resultado => resultado.Melhores.Count > 0 ? 0 : -1).ToArray();
+            var fiadas = new[] { new FiadaEmEscolha(segmentos, ModuladorDeLinha.Resultados(segmentos, configuracao, cache)) };
 
-            (SegundaFiadaDaLinha segundaFiada, double custo) Montar()
+            // Só a 2ª varia; a 1ª é a que está no modelo (juntas fixas).
+            return EscolhaConjuntaDeCandidatos.Escolher(fiadas, montadas =>
             {
-                var escolhidos = resultados.Select((resultado, indice) => escolha[indice] >= 0 ? resultado.Melhores[escolha[indice]] : null).ToList();
-                var fiada = ModuladorDeLinha.Montar(segmentos, resultados, escolhidos);
-                var contexto = new ContextoDeAmarracao(segmentos.Blocos, juntasDaPrimeira, fiada.Juntas(), configuracao);
+                var segunda = montadas[0];
+                var contexto = new ContextoDeAmarracao(segmentos.Blocos, juntasDaPrimeira, segunda.Juntas(), configuracao);
                 var (custoDeAmarracao, motivos) = RegistroDeRegrasDeAmarracao.Avaliar(contexto);
-                return (new SegundaFiadaDaLinha(linha, fiada, juntasDaPrimeira, custoDeAmarracao, motivos), fiada.CustoTotal + custoDeAmarracao);
-            }
-
-            var melhor = Montar();
-
-            for (var passada = 0; passada < PassadasDaEscolha; passada++)
-            {
-                var melhorou = false;
-
-                for (var indiceDoSegmento = 0; indiceDoSegmento < resultados.Count; indiceDoSegmento++)
-                {
-                    var opcoes = resultados[indiceDoSegmento].Melhores.Count;
-                    var escolhaAtual = escolha[indiceDoSegmento];
-
-                    for (var opcao = 0; opcao < opcoes; opcao++)
-                    {
-                        if (opcao == escolhaAtual)
-                            continue;
-
-                        escolha[indiceDoSegmento] = opcao;
-                        var tentativa = Montar();
-                        if (tentativa.custo < melhor.custo - 1e-9)
-                        {
-                            melhor = tentativa;
-                            escolhaAtual = opcao;
-                            melhorou = true;
-                        }
-                    }
-
-                    escolha[indiceDoSegmento] = escolhaAtual;
-                }
-
-                if (!melhorou)
-                    break;
-            }
-
-            return melhor.segundaFiada;
+                return (new SegundaFiadaDaLinha(linha, segunda, juntasDaPrimeira, custoDeAmarracao, motivos), segunda.CustoTotal + custoDeAmarracao);
+            }, PassadasDaEscolha);
         }
     }
 }

@@ -51,6 +51,8 @@ Trecho que não fecha de jeito nenhum custa 1.000.000 (`ModuladorDeLinha.CustoDe
 | Mudar a amarração entre a 1ª e a 2ª fiada | `Linha14.cs` → PESOS |
 | Mudar o custo das juntas variáveis (fora do módulo) | `Linha14.cs` → PESOS (`PorCentimetroDeJuntaVariavel`, `JuntaForaDaFaixaIdeal`) |
 | Mudar a faixa ideal das juntas (0,5–2 cm) ou o comportamento fora do módulo | configuração `ForaDoModulo` (`ConfiguracaoPrimeiraFiada.cs`) |
+| Mudar a altura da fiada (20 cm: bloco + junta) | configuração `AlturaDaFiadaCm` (`ConfiguracaoPrimeiraFiada.cs`) — única fonte no plugin |
+| Mudar como as juntas das duas fiadas são escolhidas juntas | `Modulacao/EscolhaConjuntaDeCandidatos.cs` (usada pela previsão e pelo gerador da 2ª) |
 | Testar mais (ou menos) combinações | `Linha14.cs` → LIMITES (e PEÇAS → `MaximoPorTrecho`) |
 | Ligar/desligar uma regra | `Regras/RegistroDeRegras.cs` (uma linha por regra) |
 | Mudar quem passa no L (convenção) | `Regras/QuemPassa/DecisaoDeQuemPassa.cs` + configuração `RegrasDeQuemPassa` |

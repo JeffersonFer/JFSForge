@@ -37,106 +37,73 @@ namespace JFSForge.Revit.Commands
 
             // Etapa 6 trará a configuração gravada; por enquanto, valores de fábrica.
             var configuracao = ConfiguracaoPrimeiraFiada.Fabrica();
-            var avisosDaLeitura = new List<string>();
-
-            var processadas = paredesSelecionadas
-                .Select(parede => LeitorDeParedes.Ler(parede, avisosDaLeitura))
-                .OfType<ParedeLida>()
-                .ToList();
-
-            if (processadas.Count == 0)
-            {
-                TaskDialog.Show("1ª Fiada", "Nenhuma das paredes selecionadas pôde ser lida.\n\n" + string.Join("\n", avisosDaLeitura));
+            var paredes = ParedesDoComando.Ler(documento, paredesSelecionadas, configuracao, "1ª Fiada");
+            if (paredes == null)
                 return Result.Cancelled;
-            }
-
-            var vizinhas = LeitorDeParedes.BuscarVizinhas(documento, processadas, configuracao.Tolerancias)
-                .Select(parede => LeitorDeParedes.Ler(parede, avisosDaLeitura))
-                .OfType<ParedeLida>()
-                .ToList();
-
-            var eixosPorId = processadas.Concat(vizinhas).ToDictionary(parede => parede.Eixo.Id, parede => parede.Eixo);
 
             // Blocos da 1ª fiada já lançados, agrupados pela parede dona (geométrica, D6).
-            var blocosExistentes = LeitorDeBlocosExistentes.Ler(documento, processadas, configuracao.Tolerancias.MargemDeVizinhasCm);
-            var blocosPorParede = BlocoExistente.PorParede(blocosExistentes, eixosPorId, configuracao.Tolerancias);
+            var primeiraFiada = paredes.BlocosDaFiada(1);
 
             // D4: parede selecionada que já tem 1ª fiada — perguntar antes de qualquer cálculo. As puladas viram vizinhas
             // (os blocos delas passam a ser restrição, D5).
-            var paredesPuladas = PerguntaDeParedeComBlocos.Perguntar(documentoDaInterface, processadas, "1ª fiada",
-                blocosPorParede.ToDictionary(item => item.Key, item => item.Value.Count), out var cancelado);
+            var paredesPuladas = PerguntaDeParedeComBlocos.Perguntar(documentoDaInterface, paredes.Processadas, "1ª fiada",
+                primeiraFiada.PorParede.ToDictionary(item => item.Key, item => item.Value.Count), out var cancelado);
             if (cancelado)
                 return Result.Cancelled;
 
-            vizinhas = vizinhas.Concat(processadas.Where(parede => paredesPuladas.Contains(parede.Eixo.Id))).ToList();
-            processadas = processadas.Where(parede => !paredesPuladas.Contains(parede.Eixo.Id)).ToList();
-            if (processadas.Count == 0)
+            paredes.TornarVizinhas(paredesPuladas);
+            if (paredes.Processadas.Count == 0)
             {
                 TaskDialog.Show("1ª Fiada", "Todas as paredes selecionadas foram puladas. O comando não fez nada.");
                 return Result.Cancelled;
             }
 
-            var idsProcessados = new HashSet<string>(processadas.Select(parede => parede.Eixo.Id));
-            var paredesRefeitas = idsProcessados.Where(blocosPorParede.ContainsKey).ToList();
+            var idsProcessados = paredes.IdsProcessados;
+            var paredesRefeitas = idsProcessados.Where(primeiraFiada.PorParede.ContainsKey).ToList();
             if (paredesRefeitas.Count > 0)
-                avisosDaLeitura.Add($"Parede(s) refeita(s) — a 1ª fiada atual será apagada e lançada de novo: {string.Join(", ", paredesRefeitas)}.");
+                paredes.Avisos.Add($"Parede(s) refeita(s) — a 1ª fiada atual será apagada e lançada de novo: {string.Join(", ", paredesRefeitas)}.");
             if (paredesPuladas.Count > 0)
-                avisosDaLeitura.Add($"Parede(s) pulada(s) — mantêm os blocos e entram como vizinhas: {string.Join(", ", paredesPuladas)}.");
+                paredes.Avisos.Add($"Parede(s) pulada(s) — mantêm os blocos e entram como vizinhas: {string.Join(", ", paredesPuladas)}.");
 
             var encontrosDecididosPorBlocos = new HashSet<int>();
             IReadOnlySet<string>? DecisaoPelosBlocos(JFSForge.Core.PrimeiraFiada.Nos.No no)
             {
-                var quemPassa = DecisaoPorBlocosExistentes.QuemPassa(no, eixosPorId, blocosExistentes, idsProcessados, configuracao.Tolerancias);
+                var quemPassa = DecisaoPorBlocosExistentes.QuemPassa(no, paredes.EixosPorId, primeiraFiada.Todos, idsProcessados, configuracao.Tolerancias);
                 if (quemPassa != null)
                     encontrosDecididosPorBlocos.Add(no.Id);
                 return quemPassa;
             }
 
             var plano = PlanejadorComPrevisao.Planejar(
-                eixosPorId.Values,
+                paredes.EixosPorId.Values,
                 configuracao,
                 paredesProcessadas: idsProcessados,
                 decisoesFixas: DecisaoPelosBlocos);
 
-            var escolha = MostrarRelatorio(plano, processadas, vizinhas, avisosDaLeitura, encontrosDecididosPorBlocos);
+            var escolha = MostrarRelatorio(plano, paredes.Processadas, paredes.Vizinhas, paredes.Avisos, encontrosDecididosPorBlocos);
             if (escolha == EscolhaDoUsuario.SoRelatorio)
                 return Result.Succeeded;
 
             var incluirSegundaFiada = escolha == EscolhaDoUsuario.LancarPrimeiraESegunda;
             ResultadoDoLancamento lancamento;
-            var foraDoModulo = SoParedesProcessadas(plano.JuntasVariaveisPorParede(), processadas);
+            var foraDoModulo = SoParedesProcessadas(plano.JuntasVariaveisPorParede(), paredes.Processadas);
             bool vistaAceitouAMarca;
 
             // D4: ao refazer, apaga SOMENTE os blocos das paredes processadas — a 1ª fiada sempre; a 2ª (de conferência)
             // só quando ela também vai ser lançada, para não duplicar.
-            var blocosParaApagar = blocosPorParede
-                .Where(item => idsProcessados.Contains(item.Key))
-                .SelectMany(item => item.Value)
-                .ToList();
+            var blocosParaApagar = primeiraFiada.DasParedes(idsProcessados).ToList();
             if (incluirSegundaFiada)
-            {
-                var blocosDaSegunda = LeitorDeBlocosExistentes.Ler(documento, processadas, configuracao.Tolerancias.MargemDeVizinhasCm,
-                                                                   alturaAcimaDaBaseCm: LancadorDeBlocos.AlturaDaFiadaCm);
-                blocosParaApagar.AddRange(BlocoExistente.PorParede(blocosDaSegunda, eixosPorId, configuracao.Tolerancias)
-                    .Where(item => idsProcessados.Contains(item.Key))
-                    .SelectMany(item => item.Value));
-            }
+                blocosParaApagar.AddRange(paredes.BlocosDaFiada(2).DasParedes(idsProcessados));
 
             using (var transacao = new Transaction(documento, incluirSegundaFiada ? "Lançar 1ª e 2ª fiada (conferência)" : "Lançar 1ª fiada"))
             {
                 transacao.Start();
-                var idsParaApagar = blocosParaApagar.Select(bloco => new ElementId(long.Parse(bloco.Identificador))).ToList();
-                if (idsParaApagar.Count > 0)
-                    documento.Delete(idsParaApagar);
+                paredes.Apagar(blocosParaApagar);
 
-                lancamento = LancadorDeBlocos.Lancar(
-                    documento, plano,
-                    processadas.ToDictionary(parede => parede.Eixo.Id),
-                    configuracao.Catalogo,
-                    incluirSegundaFiada);
+                lancamento = LancadorDeBlocos.Lancar(documento, plano, paredes.ProcessadasPorId, configuracao, incluirSegundaFiada);
 
                 // Paredes fora do módulo (juntas variáveis): vermelho na vista ativa, por elemento.
-                vistaAceitouAMarca = MarcadorDeParedesForaDoModulo.Marcar(documento, documento.ActiveView, processadas, foraDoModulo);
+                vistaAceitouAMarca = MarcadorDeParedesForaDoModulo.Marcar(documento, documento.ActiveView, paredes.Processadas, foraDoModulo);
                 transacao.Commit();
             }
 

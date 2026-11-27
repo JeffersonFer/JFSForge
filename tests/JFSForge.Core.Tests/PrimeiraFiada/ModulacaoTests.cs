@@ -111,7 +111,7 @@ namespace JFSForge.Core.Tests.PrimeiraFiada
         public void Unico19PossivelNoTrecho_GeraAviso()
         {
             // Linha só com 39 e 19: 59 cm entre dois encontros só fecha com 39 + 19 — o 19 no trecho vira aviso.
-            var linha = new LinhaDeBlocos("teste", "Teste", 14, 40, 20, 1,
+            var linha = new LinhaDeBlocos("teste", "Teste", 14, 40, 1,
                 new[] { new PecaDaLinha(39, "A", PapelPeca.Inteiro), new PecaDaLinha(19, "B", PapelPeca.Meio) })
             {
                 CustoDasPecas = new TabelaDeCustoDasPecas(new Dictionary<int, CustoDaPeca>
@@ -381,7 +381,7 @@ namespace JFSForge.Core.Tests.PrimeiraFiada
         [Fact]
         public void Registro_LinhaPodeDesligarRegraGeral()
         {
-            var linhaDeTeste = new LinhaDeBlocos("T", "Teste", 14, 40, 20, 1,
+            var linhaDeTeste = new LinhaDeBlocos("T", "Teste", 14, 40, 1,
                 new[] { new PecaDaLinha(39, "X", PapelPeca.Inteiro) },
                 regrasProprias: Array.Empty<IRegraDeModulacao>(),
                 regrasGeraisDesligadas: new[] { "compensadores-separados" });

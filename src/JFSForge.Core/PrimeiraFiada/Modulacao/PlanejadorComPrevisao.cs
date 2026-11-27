@@ -368,68 +368,21 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
         private static LinhaPlanejada EscolherJuntas(SegmentosDaFiada segmentosDaPrimeira, SegmentosDaFiada segmentosDaSegunda,
                                                      ConfiguracaoPrimeiraFiada configuracao, CacheDeModulacao cache)
         {
-            var resultadosDaPrimeira = ModuladorDeLinha.Resultados(segmentosDaPrimeira, configuracao, cache);
-            var resultadosDaSegunda = ModuladorDeLinha.Resultados(segmentosDaSegunda, configuracao, cache);
-
-            var escolhaDaPrimeira = resultadosDaPrimeira.Select(resultado => resultado.Melhores.Count > 0 ? 0 : -1).ToArray();
-            var escolhaDaSegunda = resultadosDaSegunda.Select(resultado => resultado.Melhores.Count > 0 ? 0 : -1).ToArray();
-
-            (LinhaPlanejada linhaPlanejada, double custo) Montar()
+            var fiadas = new[]
             {
-                var primeira = ModuladorDeLinha.Montar(segmentosDaPrimeira, resultadosDaPrimeira, Escolhidos(resultadosDaPrimeira, escolhaDaPrimeira));
-                var segunda = ModuladorDeLinha.Montar(segmentosDaSegunda, resultadosDaSegunda, Escolhidos(resultadosDaSegunda, escolhaDaSegunda));
+                new FiadaEmEscolha(segmentosDaPrimeira, ModuladorDeLinha.Resultados(segmentosDaPrimeira, configuracao, cache)),
+                new FiadaEmEscolha(segmentosDaSegunda, ModuladorDeLinha.Resultados(segmentosDaSegunda, configuracao, cache)),
+            };
 
+            return EscolhaConjuntaDeCandidatos.Escolher(fiadas, montadas =>
+            {
+                var (primeira, segunda) = (montadas[0], montadas[1]);
                 var contexto = new ContextoDeAmarracao(segmentosDaPrimeira.Blocos, primeira.Juntas(), segunda.Juntas(), configuracao);
                 var (custoDeAmarracao, motivos) = RegistroDeRegrasDeAmarracao.Avaliar(contexto);
 
                 var linhaPlanejada = new LinhaPlanejada(segmentosDaPrimeira.Linha, primeira, segunda, custoDeAmarracao, motivos);
                 return (linhaPlanejada, linhaPlanejada.CustoTotal);
-            }
-
-            var melhor = Montar();
-
-            for (var passada = 0; passada < PassadasDaEscolhaConjunta; passada++)
-            {
-                var melhorou = false;
-
-                foreach (var (resultados, escolha) in new[] { (resultadosDaPrimeira, escolhaDaPrimeira), (resultadosDaSegunda, escolhaDaSegunda) })
-                {
-                    for (var indiceDoSegmento = 0; indiceDoSegmento < resultados.Count; indiceDoSegmento++)
-                    {
-                        var opcoes = resultados[indiceDoSegmento].Melhores.Count;
-                        if (opcoes <= 1)
-                            continue;
-
-                        var escolhaAtual = escolha[indiceDoSegmento];
-
-                        for (var opcao = 0; opcao < opcoes; opcao++)
-                        {
-                            if (opcao == escolhaAtual)
-                                continue;
-
-                            escolha[indiceDoSegmento] = opcao;
-                            var tentativa = Montar();
-
-                            if (tentativa.custo < melhor.custo - 1e-9)
-                            {
-                                melhor = tentativa;
-                                escolhaAtual = opcao;
-                                melhorou = true;
-                            }
-                        }
-
-                        escolha[indiceDoSegmento] = escolhaAtual;
-                    }
-                }
-
-                if (!melhorou)
-                    break;
-            }
-
-            return melhor.linhaPlanejada;
+            }, PassadasDaEscolhaConjunta);
         }
-
-        private static IReadOnlyList<CandidatoAvaliado?> Escolhidos(IReadOnlyList<ResultadoDaModulacao> resultados, int[] escolha)
-            => resultados.Select((resultado, indice) => escolha[indice] >= 0 ? resultado.Melhores[escolha[indice]] : null).ToList();
     }
 }

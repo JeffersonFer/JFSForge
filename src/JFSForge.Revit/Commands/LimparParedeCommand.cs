@@ -2,7 +2,6 @@ using Autodesk.Revit.Attributes;
 using Autodesk.Revit.DB;
 using Autodesk.Revit.UI;
 using JFSForge.Core.PrimeiraFiada.Configuracao;
-using JFSForge.Core.PrimeiraFiada.Existentes;
 using JFSForge.Revit.Application;
 using JFSForge.Revit.Services.PrimeiraFiada;
 
@@ -33,26 +32,13 @@ namespace JFSForge.Revit.Commands
             if (paredesSelecionadas == null)
                 return Result.Cancelled;
 
-            var configuracao = ConfiguracaoPrimeiraFiada.Fabrica();
-            var avisos = new List<string>();
-
-            var selecionadas = paredesSelecionadas.Select(parede => LeitorDeParedes.Ler(parede, avisos)).OfType<ParedeLida>().ToList();
-            if (selecionadas.Count == 0)
-            {
-                TaskDialog.Show(Titulo, "Nenhuma das paredes selecionadas pôde ser lida.\n\n" + string.Join("\n", avisos));
+            var paredes = ParedesDoComando.Ler(documento, paredesSelecionadas, ConfiguracaoPrimeiraFiada.Fabrica(), Titulo);
+            if (paredes == null)
                 return Result.Cancelled;
-            }
 
-            var vizinhas = LeitorDeParedes.BuscarVizinhas(documento, selecionadas, configuracao.Tolerancias)
-                .Select(parede => LeitorDeParedes.Ler(parede, avisos))
-                .OfType<ParedeLida>();
-            var eixosPorId = selecionadas.Concat(vizinhas).ToDictionary(parede => parede.Eixo.Id, parede => parede.Eixo);
-
-            var blocos = LeitorDeBlocosExistentes.LerTodasAsFiadas(documento, selecionadas, configuracao.Tolerancias.MargemDeVizinhasCm);
-            var blocosPorParede = BlocoExistente.PorParede(blocos, eixosPorId, configuracao.Tolerancias);
-
-            var idsSelecionados = selecionadas.Select(parede => parede.Eixo.Id).ToHashSet();
-            var blocosParaApagar = blocosPorParede.Where(item => idsSelecionados.Contains(item.Key)).ToList();
+            var blocos = paredes.BlocosDeTodasAsFiadas();
+            var idsSelecionados = paredes.IdsProcessados;
+            var blocosParaApagar = blocos.PorParede.Where(item => idsSelecionados.Contains(item.Key)).ToList();
             var quantidade = blocosParaApagar.Sum(item => item.Value.Count);
 
             if (quantidade == 0)
@@ -77,10 +63,8 @@ namespace JFSForge.Revit.Commands
             using (var transacao = new Transaction(documento, "Limpar parede"))
             {
                 transacao.Start();
-                documento.Delete(blocosParaApagar.SelectMany(item => item.Value)
-                                                 .Select(bloco => new ElementId(long.Parse(bloco.Identificador)))
-                                                 .ToList());
-                MarcadorDeParedesForaDoModulo.Desmarcar(documento.ActiveView, selecionadas);
+                paredes.Apagar(blocos.DasParedes(idsSelecionados));
+                MarcadorDeParedesForaDoModulo.Desmarcar(documento.ActiveView, paredes.Processadas);
                 transacao.Commit();
             }
 

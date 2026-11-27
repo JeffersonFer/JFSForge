@@ -435,6 +435,15 @@ Core/PrimeiraFiada/
 - A pergunta Processar/Pular e a seleção obrigatória viraram serviços comuns (`PerguntaDeParedeComBlocos`,
   `SelecaoDeParedesEstruturais`).
 
+### Arrumação do código (resultado idêntico, conferido nas 4 plantas — 1ª, 2ª prevista e gerador da 2ª)
+- **Altura da fiada** na configuração (`AlturaDaFiadaCm`, fábrica 20, faixa 10–40): única fonte; saiu da `LinhaDeBlocos`
+  e das constantes do lançador e do leitor de paredes.
+- **"Bloco"** (Comentário de tipo) só no `RevitElementoIdentificador` (`IsBloco`, `IsTipoDeBloco`).
+- **`ParedesDoComando`**: leitura comum aos três comandos (paredes, vizinhas, blocos da 1ª/2ª/todas as fiadas, tornar
+  vizinhas, apagar blocos). Mudar como as vizinhas são buscadas ou os blocos são lidos = um lugar só.
+- **`EscolhaConjuntaDeCandidatos`** (Core): a escolha das juntas que amarram melhor, antes escrita duas vezes (previsão
+  e gerador da 2ª).
+
 ### Etapa 5d — o que existe
 - Motivo: rodando parede por parede, cada rodada otimizava só a própria parede e as rodadas discordavam
   (teste no Revit: blocos sobrepostos num T; no Core, também um canto vazio num L).

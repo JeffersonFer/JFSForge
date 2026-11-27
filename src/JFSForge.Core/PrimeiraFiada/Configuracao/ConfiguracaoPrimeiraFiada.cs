@@ -17,6 +17,12 @@ namespace JFSForge.Core.PrimeiraFiada.Configuracao
 
         public int Versao { get; set; } = VersaoAtual;
 
+        public static readonly FaixaValida FaixaAlturaDaFiada =
+            new(10, 40, 20, "cm", "Altura de uma fiada (bloco + junta horizontal): a 2ª fiada fica esta altura acima da base da parede.");
+
+        /// <summary>Altura de uma fiada (bloco de 19 + junta de 1 = 20 cm). Única fonte desse valor no plugin.</summary>
+        public double AlturaDaFiadaCm { get; set; } = FaixaAlturaDaFiada.Fabrica;
+
         public RegrasDeQuemPassa QuemPassa { get; set; } = new();
 
         public OpcoesForaDoModulo ForaDoModulo { get; set; } = new();
@@ -50,6 +56,7 @@ namespace JFSForge.Core.PrimeiraFiada.Configuracao
             Catalogo.CompletarComFabrica();
             Regras ??= new();
 
+            AlturaDaFiadaCm = Ajustar(AlturaDaFiadaCm, FaixaAlturaDaFiada, "Altura da fiada", correcoes);
             ForaDoModulo.FolgaMaximaCm = Ajustar(ForaDoModulo.FolgaMaximaCm, OpcoesForaDoModulo.FaixaFolgaMaxima, "Folga máxima na ponta livre", correcoes);
             ForaDoModulo.JuntaMinimaIdealCm = Ajustar(ForaDoModulo.JuntaMinimaIdealCm, OpcoesForaDoModulo.FaixaJuntaMinimaIdeal, "Junta mínima ideal", correcoes);
             ForaDoModulo.JuntaMaximaIdealCm = Ajustar(ForaDoModulo.JuntaMaximaIdealCm, OpcoesForaDoModulo.FaixaJuntaMaximaIdeal, "Junta máxima ideal", correcoes);
