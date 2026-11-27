@@ -80,9 +80,27 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
     /// <summary>Modula todos os segmentos de uma fiada e junta as peças (preenchidas + fixas) na coordenada da linha.</summary>
     public static class ModuladorDeLinha
     {
-        public static FiadaModulada Modular(SegmentosDaFiada entrada, ConfiguracaoPrimeiraFiada configuracao)
+        /// <summary>Modula cada segmento e fica com o melhor candidato de cada um.</summary>
+        public static FiadaModulada Modular(SegmentosDaFiada entrada, ConfiguracaoPrimeiraFiada configuracao, CacheDeModulacao? cache = null)
         {
-            var resultados = new List<ResultadoDaModulacao>();
+            var resultados = Resultados(entrada, configuracao, cache);
+            return Montar(entrada, resultados, resultados.Select(resultado => resultado.Escolhido).ToList());
+        }
+
+        /// <summary>Resultado da modulação de cada segmento da fiada (na ordem dos segmentos).</summary>
+        public static IReadOnlyList<ResultadoDaModulacao> Resultados(SegmentosDaFiada entrada, ConfiguracaoPrimeiraFiada configuracao, CacheDeModulacao? cache = null)
+            => entrada.Segmentos
+                .Select(segmentoPosicionado => cache != null
+                    ? cache.Modular(segmentoPosicionado.Segmento)
+                    : AvaliadorDeModulacao.Modular(segmentoPosicionado.Segmento, configuracao))
+                .ToList();
+
+        /// <summary>
+        /// Junta as peças fixas e os candidatos escolhidos para cada segmento (um por segmento, na mesma ordem; null = segmento sem modulação).
+        /// Permite escolher outro candidato que não o melhor do segmento (escolha conjunta das duas fiadas, etapa 4).
+        /// </summary>
+        public static FiadaModulada Montar(SegmentosDaFiada entrada, IReadOnlyList<ResultadoDaModulacao> resultados, IReadOnlyList<CandidatoAvaliado?> escolhidos)
+        {
             var pecas = new List<PecaNaLinha>();
             var avisos = new List<string>(entrada.Avisos);
             var custoTotal = 0.0;
@@ -93,18 +111,18 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
                 pecas.Add(new PecaNaLinha(fixa.Peca, fixa.InicioNaLinhaCm, entrada.Linha.ParedeEm(centro), fixa: true));
             }
 
-            foreach (var segmentoPosicionado in entrada.Segmentos)
+            for (var indice = 0; indice < entrada.Segmentos.Count; indice++)
             {
-                var resultado = AvaliadorDeModulacao.Modular(segmentoPosicionado.Segmento, configuracao);
-                resultados.Add(resultado);
-                avisos.AddRange(resultado.Avisos);
+                var segmentoPosicionado = entrada.Segmentos[indice];
+                var escolhido = escolhidos[indice];
+                avisos.AddRange(resultados[indice].Avisos);
 
-                if (resultado.Escolhido == null)
+                if (escolhido == null)
                     continue;
 
-                custoTotal += resultado.Escolhido.CustoTotal;
+                custoTotal += escolhido.CustoTotal;
 
-                foreach (var pecaPosicionada in resultado.Escolhido.Candidato.Posicionadas())
+                foreach (var pecaPosicionada in escolhido.Candidato.Posicionadas())
                 {
                     var inicio = segmentoPosicionado.InicioNaLinhaCm + pecaPosicionada.InicioCm;
                     var centro = inicio + pecaPosicionada.Peca.ComprimentoCm / 2.0;

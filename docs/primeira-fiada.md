@@ -222,7 +222,7 @@ Core/PrimeiraFiada/
 | 2. Grafo de nós | ✅ concluída |
 | 3a. Gerador de candidatos e regras (segmento 1D) | ✅ concluída |
 | 3b. Segmentos a partir do grafo + decisão de quem passa (colineares, peça de T fixa) | ✅ concluída |
-| 4. Previsão da 2ª fiada e otimização | pendente |
+| 4. Previsão da 2ª fiada e otimização | ✅ concluída |
 | 5. Comando no Revit | pendente |
 | 6. Gravação das configurações e janela React | pendente |
 | 7. Conferência de donos | pendente |
@@ -295,9 +295,36 @@ Core/PrimeiraFiada/
 - Aceita uma decisão de quem passa personalizada (para blocos existentes e otimização, etapas 4–5).
 - 11 testes novos (81 no total).
 
+### Etapa 4 — o que existe
+- `Regras/Amarracao/`: `IRegraDeAmarracao` + `RegistroDeRegrasDeAmarracao`, mesmo esquema de liga/desliga e peso da configuração:
+
+| # | Id | Faixa (distância entre juntas da 1ª e da 2ª) | Peso de fábrica |
+|---|---|---|---|
+| 12 | junta-a-prumo | < 3 cm | 10 000 por junta |
+| 13a | amarracao-fraca | 3 a 15 cm | 50 por junta |
+| 13b | amarracao-menor-que-meio-bloco | 15 cm a meio módulo − 0,5 | 5 por junta |
+
+  Preferências, não restrições: quando não há como evitar, a solução fica, com aviso.
+- `Modulacao/InversaoDeQuemPassa`: 2ª fiada = quem passa invertido em cada nó.
+- `Modulacao/CacheDeModulacao`: segmento igual (linha, comprimento, pontas, descrição) não é recalculado.
+- `Modulacao/PlanejadorComPrevisao`:
+  - por linha, escolhe entre os 10 melhores candidatos de cada segmento, nas duas fiadas, a combinação de menor custo total
+    (1ª + 2ª + amarração), trocando um segmento de cada vez (2 passadas);
+  - encontros livres = sem decisão fixa (blocos existentes), com alguém passando pela regra e com parede processada;
+    testa as 2^k combinações (k ≤ 10; acima disso, uma inversão de cada vez, com aviso);
+  - modos SoRegra / Livre / ComLimiar (D15) e lista de desvios;
+  - resultado de cada linha guardado pela combinação de decisões dos nós dela (inverter um canto só recalcula as linhas daquele canto);
+  - aceita `paredesProcessadas` (só elas recebem blocos) e `decisoesFixas` (encontros decididos por blocos existentes).
+- Gerador: no máximo 4 peças especiais por segmento (`MaximoDePecasEspeciaisPorSegmento`).
+- **Desempenho medido** (planta de referência: perímetro 815 × 600 + duas paredes internas → cantos, T e cruz; 6 paredes, 9 encontros livres, 512 combinações):
+  15,7 s antes das otimizações → **0,65 s** depois. Suíte inteira: ~1 s.
+- 9 testes novos (90 no total).
+
 ## Em aberto (próximos pontos)
 
-- Desempenho: a suíte leva ~3 s; medir o tempo por parede antes da otimização (etapa 4), que multiplica as avaliações.
+- **Limiar de fábrica da otimização (10) está baixo**: na planta de referência, 7 dos 9 encontros livres desviaram da regra.
+  Calibrar com o usuário (ex.: limiar acima do custo de um compensador/meio-bloco, abaixo do de uma junta a prumo).
+- A janela de configurações (etapa 6) deve listar também as regras de amarração.
 - Calibrar os pesos de fábrica das regras e o limiar de fábrica da otimização (hoje 10 pontos, provisório).
 - Revisão das regras herdadas do LHAlvenaria (o usuário discorda de algumas).
 - Regra de T para a linha 19.

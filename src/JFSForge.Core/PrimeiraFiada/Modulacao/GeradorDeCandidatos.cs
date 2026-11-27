@@ -20,6 +20,12 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
         /// <summary>Tamanho máximo de grupo para variar a ordem; acima disso usa uma ordem padrão.</summary>
         private const int MaximoDePecasParaVariarAOrdem = 4;
 
+        /// <summary>
+        /// Total máximo de peças especiais (não inteiras) num segmento. Combinações com mais especiais nunca vencem
+        /// (custam mais peças e mais compensadores) e multiplicavam o número de candidatos.
+        /// </summary>
+        public const int MaximoDePecasEspeciaisPorSegmento = 4;
+
         public sealed class Resultado
         {
             public IReadOnlyList<Candidato> Candidatos { get; }
@@ -52,6 +58,9 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
 
             foreach (var quantidadePorPeca in TodasAsQuantidades(limitePorPeca))
             {
+                if (quantidadePorPeca.Sum() > MaximoDePecasEspeciaisPorSegmento)
+                    continue;
+
                 var especiaisUsadas = new List<PecaDaLinha>();
                 for (var indice = 0; indice < pecasEspeciais.Count; indice++)
                     especiaisUsadas.AddRange(Enumerable.Repeat(pecasEspeciais[indice], quantidadePorPeca[indice]));
