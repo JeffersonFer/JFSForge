@@ -21,7 +21,7 @@ namespace JFSForge.Core.PrimeiraFiada.Linhas
     /// Cada linha de blocos preenche uma dessas por peça, no arquivo da linha (ex.: <see cref="Linha14"/>).
     /// Valores que não dependem da peça (por peça usada, por cm de folga, amarração) ficam em <see cref="PesosDaLinha"/>.
     /// </remarks>
-    public sealed class CustoDaPeca
+    public sealed record CustoDaPeca
     {
         // ── Custo por lugar ─────────────────────────────────────────────────────────────
 
@@ -86,6 +86,10 @@ namespace JFSForge.Core.PrimeiraFiada.Linhas
         {
             this.custoPorComprimento = custoPorComprimento;
         }
+
+        /// <summary>Cópia da tabela (comprimento → custo), para a configuração editar sem mexer na de fábrica.</summary>
+        public Dictionary<int, CustoDaPeca> Copiar()
+            => custoPorComprimento.ToDictionary(item => item.Key, item => item.Value with { });
 
         /// <summary>Custo da peça; peça fora da tabela custa zero no trecho e na ponta livre e não pode ser quina.</summary>
         public CustoDaPeca Da(int comprimentoCm)

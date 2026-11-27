@@ -1,4 +1,5 @@
 using JFSForge.Core.PrimeiraFiada.Catalogo;
+using JFSForge.Core.PrimeiraFiada.Linhas;
 
 namespace JFSForge.Core.PrimeiraFiada.Configuracao
 {
@@ -34,6 +35,31 @@ namespace JFSForge.Core.PrimeiraFiada.Configuracao
         public CatalogoDeTipos Catalogo { get; set; } = CatalogoDeTipos.Fabrica();
 
         /// <summary>
+        /// Avançado: tabela de peças, pesos e limites de cada linha de blocos (Id da linha → ajustes).
+        /// Fábrica = arquivo de cada linha (Linhas/Linha14.cs etc.).
+        /// </summary>
+        public Dictionary<string, AjustesDaLinha> Linhas { get; set; } = AjustesDeFabrica();
+
+        private static Dictionary<string, AjustesDaLinha> AjustesDeFabrica()
+            => RegistroDeLinhas.Todas.ToDictionary(linha => linha.Id, AjustesDaLinha.DeFabrica);
+
+        /// <summary>
+        /// A linha de blocos para a espessura do núcleo, já com os ajustes desta configuração (tabela, pesos, limites).
+        /// Null se nenhuma linha serve para a espessura. É por aqui que os planejadores pegam a linha.
+        /// </summary>
+        public LinhaDeBlocos? LinhaPorEspessura(double espessuraCm)
+        {
+            var linhaDeFabrica = RegistroDeLinhas.PorEspessura(espessuraCm, Tolerancias.EspessuraDoNucleoCm);
+            if (linhaDeFabrica == null)
+                return null;
+
+            if (Linhas == null || !Linhas.TryGetValue(linhaDeFabrica.Id, out var ajustes))
+                return linhaDeFabrica;
+
+            return linhaDeFabrica.ComAjustes(new TabelaDeCustoDasPecas(ajustes.Pecas), ajustes.Pesos, ajustes.Limites);
+        }
+
+        /// <summary>
         /// Ajustes por regra de modulação (Id da regra → ligada/peso). Regras sem entrada usam o próprio padrão de fábrica.
         /// </summary>
         public Dictionary<string, AjusteDeRegra> Regras { get; set; } = new();
@@ -55,6 +81,14 @@ namespace JFSForge.Core.PrimeiraFiada.Configuracao
             Catalogo ??= CatalogoDeTipos.Fabrica();
             Catalogo.CompletarComFabrica();
             Regras ??= new();
+            Linhas ??= new();
+
+            foreach (var linhaDeFabrica in RegistroDeLinhas.Todas)
+            {
+                if (!Linhas.TryGetValue(linhaDeFabrica.Id, out var ajustes) || ajustes == null)
+                    Linhas[linhaDeFabrica.Id] = ajustes = AjustesDaLinha.DeFabrica(linhaDeFabrica);
+                ajustes.Validar(linhaDeFabrica, correcoes);
+            }
 
             AlturaDaFiadaCm = Ajustar(AlturaDaFiadaCm, FaixaAlturaDaFiada, "Altura da fiada", correcoes);
             ForaDoModulo.FolgaMaximaCm = Ajustar(ForaDoModulo.FolgaMaximaCm, OpcoesForaDoModulo.FaixaFolgaMaxima, "Folga máxima na ponta livre", correcoes);

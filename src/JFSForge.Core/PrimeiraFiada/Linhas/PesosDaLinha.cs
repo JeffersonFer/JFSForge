@@ -5,7 +5,7 @@ namespace JFSForge.Core.PrimeiraFiada.Linhas
     /// Cada linha de blocos tem os seus, no arquivo da linha, junto da tabela de peças: a escala de custos inteira fica
     /// num lugar só.
     /// </summary>
-    public sealed class PesosDaLinha
+    public sealed record PesosDaLinha
     {
         // ── Modulação de cada trecho ────────────────────────────────────────────────────
 
@@ -45,7 +45,7 @@ namespace JFSForge.Core.PrimeiraFiada.Linhas
     /// Limites do gerador de candidatos: controlam quantas combinações são testadas. Limite baixo demais pode deixar de fora
     /// a única solução de um trecho (já aconteceu: parede curta entre T e L sem 2ª fiada); alto demais deixa o cálculo lento.
     /// </summary>
-    public sealed class LimitesDoGerador
+    public sealed record LimitesDoGerador
     {
         /// <summary>Peças especiais (não inteiras) num trecho, sem contar as peças que fazem a quina.</summary>
         public int EspeciaisPorTrecho { get; init; } = 4;

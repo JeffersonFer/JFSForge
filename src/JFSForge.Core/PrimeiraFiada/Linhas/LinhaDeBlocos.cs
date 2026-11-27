@@ -89,6 +89,15 @@ namespace JFSForge.Core.PrimeiraFiada.Linhas
 
         public PecaDaLinha? PorComprimento(int comprimentoCm) => Pecas.FirstOrDefault(peca => peca.ComprimentoCm == comprimentoCm);
 
+        /// <summary>A mesma linha com a tabela de peças, os pesos e os limites trocados (ajustes da configuração).</summary>
+        public LinhaDeBlocos ComAjustes(TabelaDeCustoDasPecas custoDasPecas, PesosDaLinha pesos, LimitesDoGerador limites)
+            => new(Id, Nome, EspessuraCm, ModuloCm, JuntaCm, Pecas, RegrasProprias, RegrasGeraisDesligadas)
+            {
+                CustoDasPecas = custoDasPecas,
+                Pesos = pesos,
+                Limites = limites,
+            };
+
         public override string ToString() => $"Linha {Id} ({EspessuraCm} cm)";
     }
 }

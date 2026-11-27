@@ -211,7 +211,7 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
 
             foreach (var linha in linhas)
             {
-                var blocos = RegistroDeLinhas.PorEspessura(linha.EspessuraCm, tolerancias.EspessuraDoNucleoCm);
+                var blocos = configuracao.LinhaPorEspessura(linha.EspessuraCm);
                 var descricao = $"Linha {linha.Id} ({string.Join(", ", linha.Paredes)})";
 
                 if (blocos == null)

@@ -137,5 +137,48 @@ namespace JFSForge.Core.Tests.PrimeiraFiada
         {
             Assert.Equal(Tolerancias.FaixaParalelismo.Fabrica, Tolerancias.FaixaParalelismo.Ajustar(double.NaN));
         }
+
+        [Fact]
+        public void Avancado_TabelaDePecasVaiEVoltaNoJson()
+        {
+            var configuracao = ConfiguracaoPrimeiraFiada.Fabrica();
+            configuracao.Linhas["14"].Pecas[9] = configuracao.Linhas["14"].Pecas[9] with { NoTrecho = 99 };
+            configuracao.Linhas["14"].Pesos = configuracao.Linhas["14"].Pesos with { AmarracaoFraca = 77 };
+            configuracao.AlturaDaFiadaCm = 25;
+
+            var lida = ConfiguracaoSerializador.DeJson(ConfiguracaoSerializador.ParaJson(configuracao)).Configuracao;
+
+            Assert.Equal(99, lida.Linhas["14"].Pecas[9].NoTrecho);
+            Assert.Equal(77, lida.Linhas["14"].Pesos.AmarracaoFraca);
+            Assert.Equal(25, lida.AlturaDaFiadaCm);
+            Assert.Equal(99, lida.LinhaPorEspessura(14)!.CustoDasPecas.Da(9).NoTrecho);
+        }
+
+        [Fact]
+        public void Avancado_LerJsonNuncaAlteraATabelaDeFabrica()
+        {
+            // A tabela de fábrica (Linha14.CustoDasPecas) é compartilhada: a configuração precisa trabalhar numa cópia.
+            var configuracao = ConfiguracaoPrimeiraFiada.Fabrica();
+            configuracao.Linhas["14"].Pecas[4] = configuracao.Linhas["14"].Pecas[4] with { NoTrecho = 555 };
+            ConfiguracaoSerializador.DeJson(ConfiguracaoSerializador.ParaJson(configuracao));
+
+            Assert.Equal(10, Core.PrimeiraFiada.Linhas.Linha14.CustoDasPecas.Da(4).NoTrecho);
+            Assert.Equal(10, ConfiguracaoPrimeiraFiada.Fabrica().Linhas["14"].Pecas[4].NoTrecho);
+        }
+
+        [Fact]
+        public void Avancado_ValoresNegativosSaoCorrigidosEPecaAusenteVoltaDeFabrica()
+        {
+            var configuracao = ConfiguracaoPrimeiraFiada.Fabrica();
+            configuracao.Linhas["14"].Pecas[39] = configuracao.Linhas["14"].Pecas[39] with { NoTrecho = -5 };
+            configuracao.Linhas["14"].Pecas.Remove(34);
+
+            var correcoes = configuracao.Validar();
+
+            Assert.Equal(0, configuracao.Linhas["14"].Pecas[39].NoTrecho);
+            Assert.Equal(10, configuracao.Linhas["14"].Pecas[34].NoTrecho);
+            Assert.NotEmpty(correcoes);
+        }
+
     }
 }

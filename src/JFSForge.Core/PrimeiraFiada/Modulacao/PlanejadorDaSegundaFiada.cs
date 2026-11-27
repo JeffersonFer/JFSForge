@@ -121,7 +121,7 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
                     continue;
 
                 var descricao = $"Linha {linha.Id} ({string.Join(", ", linha.Paredes)})";
-                var blocos = RegistroDeLinhas.PorEspessura(linha.EspessuraCm, tolerancias.EspessuraDoNucleoCm);
+                var blocos = configuracao.LinhaPorEspessura(linha.EspessuraCm);
                 if (blocos == null)
                 {
                     avisos.Add($"{descricao}: espessura de {linha.EspessuraCm:0.#} cm sem linha de blocos; ignorada.");
