@@ -16,12 +16,39 @@ namespace JFSForge.Core.PrimeiraFiada.Existentes
         public double ComprimentoCm { get; }
         public double LarguraCm { get; }
 
-        public BlocoExistente(Vetor2 centro, Vetor2 direcao, double comprimentoCm, double larguraCm)
+        /// <summary>Identificador do elemento no modelo (no Revit, o ElementId); vazio nos testes.</summary>
+        public string Identificador { get; }
+
+        public BlocoExistente(Vetor2 centro, Vetor2 direcao, double comprimentoCm, double larguraCm, string identificador = "")
         {
             Centro = centro;
             Direcao = direcao.Unitario;
             ComprimentoCm = comprimentoCm;
             LarguraCm = larguraCm;
+            Identificador = identificador;
+        }
+
+        /// <summary>
+        /// Agrupa os blocos pela parede dona (geométrica, D6), entre todas as paredes conhecidas. Blocos que nenhuma
+        /// parede reconhece ficam de fora.
+        /// </summary>
+        public static Dictionary<string, List<BlocoExistente>> PorParede(
+            IEnumerable<BlocoExistente> blocos, IReadOnlyDictionary<string, EixoDeParede> paredes, Tolerancias tolerancias)
+        {
+            var porParede = new Dictionary<string, List<BlocoExistente>>();
+
+            foreach (var bloco in blocos)
+            {
+                var dono = DecisaoPorBlocosExistentes.Dono(bloco, paredes.Keys, paredes, tolerancias);
+                if (dono == null)
+                    continue;
+
+                if (!porParede.TryGetValue(dono, out var blocosDaParede))
+                    porParede[dono] = blocosDaParede = new List<BlocoExistente>();
+                blocosDaParede.Add(bloco);
+            }
+
+            return porParede;
         }
 
         /// <summary>Bloco a partir de uma peça planejada (usado nos testes e para simular rodadas seguidas).</summary>

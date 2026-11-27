@@ -105,6 +105,58 @@ namespace JFSForge.Core.Tests.PrimeiraFiada
                     $"Blocos sobrepostos: {blocos[primeiro]} e {blocos[segundo]}");
         }
 
+        [Theory]
+        [InlineData("1136436")]  // parede de cima: L, T e cruz
+        [InlineData("1136442")]  // parede que cruza
+        [InlineData("1136440")]  // parede curta entre T e L
+        public void RefazerUmaParede_ApagaSoOsBlocosDelaERefazIgual(string paredeRefeita)
+        {
+            // Fluxo do usuário: lança tudo parede por parede, depois roda de novo numa parede (5c, D4):
+            // os blocos dela saem, os das vizinhas ficam e mandam nos encontros.
+            var paredes = PlantaModularDoRevit();
+            var paredesPorId = paredes.ToDictionary(parede => parede.Id);
+            var configuracao = ConfiguracaoPrimeiraFiada.Fabrica();
+            var (blocos, _) = RodarParedePorParede(paredes, paredes.Select(parede => parede.Id));
+
+            var porParede = BlocoExistente.PorParede(blocos, paredesPorId, configuracao.Tolerancias);
+            var blocosAntesDaParede = porParede[paredeRefeita];
+            var blocosQueFicam = blocos.Except(blocosAntesDaParede).ToList();
+            var processadas = new HashSet<string> { paredeRefeita };
+
+            var plano = PlanejadorComPrevisao.Planejar(paredes, configuracao, processadas,
+                decisoesFixas: no => DecisaoPorBlocosExistentes.QuemPassa(no, paredesPorId, blocosQueFicam, processadas, configuracao.Tolerancias));
+
+            var blocosRefeitos = plano.Linhas
+                .SelectMany(linha => linha.PrimeiraFiada.Pecas.Where(peca => peca.ParedeId == paredeRefeita)
+                                                                .Select(peca => BlocoExistente.DaPeca(linha.PrimeiraFiada, peca)))
+                .ToList();
+
+            // Refeita igual: mesmas peças nos mesmos lugares.
+            string Assinatura(BlocoExistente bloco) => $"{bloco.ComprimentoCm}@{bloco.Centro.X:0.#},{bloco.Centro.Y:0.#}";
+            Assert.Equal(blocosAntesDaParede.Select(Assinatura).OrderBy(texto => texto), blocosRefeitos.Select(Assinatura).OrderBy(texto => texto));
+
+            // E nada sobrepõe os blocos que ficaram.
+            foreach (var refeito in blocosRefeitos)
+            foreach (var queFicou in blocosQueFicam)
+                Assert.True(AreaSobreposta(refeito, queFicou) < 1, $"Sobreposição: {refeito} e {queFicou}");
+        }
+
+        [Fact]
+        public void PorParede_AgrupaPeloDonoGeometrico()
+        {
+            var paredes = new[] { Parede("1", 0, 0, 300, 0), Parede("2", 0, 0, 0, 200) };
+            var paredesPorId = paredes.ToDictionary(parede => parede.Id);
+            var quinaDaHorizontal = new BlocoExistente(new Vetor2(10, 0), new Vetor2(1, 0), 34, 14, "a");
+            var primeiroDaVertical = new BlocoExistente(new Vetor2(0, 27.5), new Vetor2(0, 1), 39, 14, "b");
+            var longeDeTudo = new BlocoExistente(new Vetor2(500, 500), new Vetor2(1, 0), 39, 14, "c");
+
+            var porParede = BlocoExistente.PorParede(new[] { quinaDaHorizontal, primeiroDaVertical, longeDeTudo }, paredesPorId, new Tolerancias());
+
+            Assert.Equal(new[] { "a" }, porParede["1"].Select(bloco => bloco.Identificador));
+            Assert.Equal(new[] { "b" }, porParede["2"].Select(bloco => bloco.Identificador));
+            Assert.Equal(2, porParede.Count);
+        }
+
         [Fact]
         public void VizinhaQuePassaNoT_ParedeProcessadaSeAdapta()
         {

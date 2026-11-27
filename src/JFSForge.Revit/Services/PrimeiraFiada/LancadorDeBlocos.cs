@@ -21,7 +21,7 @@ namespace JFSForge.Revit.Services.PrimeiraFiada
     internal static class LancadorDeBlocos
     {
         /// <summary>Altura de uma fiada (bloco de 19 + junta de 1): a 2ª fiada fica 20 cm acima da 1ª.</summary>
-        private const double AlturaDaFiadaCm = 20;
+        public const double AlturaDaFiadaCm = 20;
 
         private const string ComentarioDeTipoDoBloco = "Bloco";
 

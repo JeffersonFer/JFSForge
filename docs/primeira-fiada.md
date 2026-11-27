@@ -274,7 +274,7 @@ Core/PrimeiraFiada/
 | 3a. Gerador de candidatos e regras (segmento 1D) | ✅ concluída |
 | 3b. Segmentos a partir do grafo + decisão de quem passa (colineares, peça de T fixa) | ✅ concluída |
 | 4. Previsão da 2ª fiada e otimização | ✅ concluída |
-| 5. Comando no Revit | em andamento: 5a ✅ · 5b criar blocos ✅ (sem a marca de dono, que foi para a 5c) · 5c parede com 1ª fiada (D4) · 5d vizinhas como restrição (D5) ✅ (sem o modo "ela e arredores") · 5e botão e relatório final |
+| 5. Comando no Revit | em andamento: 5a ✅ · 5b criar blocos ✅ · 5c parede com 1ª fiada (D4) ✅ (a marca de dono foi para a etapa 7) · 5d vizinhas como restrição (D5) ✅ (sem o modo "ela e arredores") · 5e botão e relatório final |
 | 6. Gravação das configurações e janela React | pendente |
 | 7. Conferência de donos | pendente |
 | 8. Versão sempre ligada | pendente |
@@ -403,6 +403,20 @@ Core/PrimeiraFiada/
 - Linhas que não fecham nem com juntas variáveis (caso extremo) são lançadas só nas partes que fecharam.
 - A marca de dono (Extensible Storage, D6) ficou para a 5c, onde passa a ser usada.
 
+### Etapa 5c — o que existe
+- Parede selecionada que já tem 1ª fiada (D4): antes de qualquer cálculo, centraliza a vista nela, destaca (seleção, nada
+  gravado no modelo) e pergunta **Processar / Pular / Processar esta e todas as restantes / Pular esta e todas as
+  restantes** (Cancelar encerra o comando). A seleção original volta no fim.
+- Pulada → entra como **vizinha**: mantém os blocos, que mandam nos encontros (D5).
+- Processada → na mesma transação do lançamento (um Ctrl+Z desfaz tudo): apaga **só** os blocos da 1ª fiada dela; os da
+  2ª fiada (conferência) só quando a 2ª também é lançada, para não duplicar. Dono = geométrico (`BlocoExistente.PorParede`,
+  mesma regra do D5: paralelo e com o eixo passando pelo centro).
+- O relatório lista as paredes refeitas e as puladas.
+- Teste `RefazerUmaParede_ApagaSoOsBlocosDelaERefazIgual`: planta modular lançada parede por parede, depois cada uma de
+  três paredes refeita — mesmas peças nos mesmos lugares, sem sobrepor as vizinhas.
+- A marca de dono (Extensible Storage, D6) ficou para a etapa 7 (conferência de donos), que é quem a usa. Pendência para
+  ela: o `VendorId` do .addin ("Jefferson Fernando Santana", com espaços) talvez não sirva para `AccessLevel.Vendor`.
+
 ### Etapa 5d — o que existe
 - Motivo: rodando parede por parede, cada rodada otimizava só a própria parede e as rodadas discordavam
   (teste no Revit: blocos sobrepostos num T; no Core, também um canto vazio num L).
@@ -424,6 +438,10 @@ Core/PrimeiraFiada/
 
 ## Em aberto (próximos pontos)
 
+- **Pedidos do usuário (registrados após o teste das juntas variáveis, aprovado no Revit):**
+  - Botão **Limpar parede**: apaga os blocos da parede selecionada, para corrigir o projeto e relançar mais rápido.
+  - Gerador com três opções: **fiada 1 + fiada 2**, **só fiada 1** e **só fiada 2** (a 2ª calculada pelos blocos da 1ª
+    existente — consolidação do D13).
 - A janela de configurações (etapa 6) deve listar também as regras de amarração.
 - Calibrar os pesos de fábrica das regras. O limiar 100 foi calibrado com as regras antigas: recalibrar quando a tabela
   de peças estabilizar.
