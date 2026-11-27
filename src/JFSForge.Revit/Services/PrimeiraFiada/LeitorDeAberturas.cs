@@ -55,12 +55,12 @@ namespace JFSForge.Revit.Services.PrimeiraFiada
                 ? (BuiltInParameter.DOOR_WIDTH, BuiltInParameter.DOOR_HEIGHT)
                 : (BuiltInParameter.WINDOW_WIDTH, BuiltInParameter.WINDOW_HEIGHT);
 
-            var larguraCm = ValorEmCentimetros(instancia, parametroDaLargura);
-            var alturaCm = ValorEmCentimetros(instancia, parametroDaAltura);
+            var larguraCm = PrimeiraMedida(instancia, parametroDaLargura, NomesDaLargura);
+            var alturaCm = PrimeiraMedida(instancia, parametroDaAltura, NomesDaAltura);
 
             if (larguraCm is not > 0 || alturaCm is not > 0)
             {
-                avisos.Add($"{nome}: sem largura ou altura no tipo; ignorada.");
+                avisos.Add($"{nome}: largura ou altura não encontrada; ignorada. Medidas da família: {MedidasDisponiveis(instancia)}.");
                 return null;
             }
 
@@ -84,11 +84,41 @@ namespace JFSForge.Revit.Services.PrimeiraFiada
             return new AberturaNaParede(instancia.Id.Value.ToString(), tipo, inicio, fim, baseCm, baseCm + alturaCm.Value);
         }
 
-        /// <summary>Valor do parâmetro na instância ou, se não houver, no tipo (em cm).</summary>
-        private static double? ValorEmCentimetros(FamilyInstance instancia, BuiltInParameter parametro)
+        /// <summary>
+        /// Nomes procurados, em ordem, quando a família não usa os parâmetros padrão de porta/janela. Família nova com outro
+        /// nome? Acrescente aqui.
+        /// </summary>
+        private static readonly string[] NomesDaLargura = { "Largura bruta", "Largura do vão", "Largura", "Rough Width", "Width" };
+        private static readonly string[] NomesDaAltura = { "Altura bruta", "Altura do vão", "Altura", "Rough Height", "Height" };
+
+        /// <summary>Primeira medida positiva: parâmetro padrão, depois os nomes, na instância e depois no tipo (em cm).</summary>
+        private static double? PrimeiraMedida(FamilyInstance instancia, BuiltInParameter parametroPadrao, IEnumerable<string> nomes)
         {
-            var valor = instancia.get_Parameter(parametro) ?? instancia.Symbol.get_Parameter(parametro);
-            return valor is { HasValue: true, StorageType: StorageType.Double } ? LeitorDeParedes.EmCentimetros(valor.AsDouble()) : null;
+            var candidatos = new List<Parameter?> { instancia.get_Parameter(parametroPadrao), instancia.Symbol.get_Parameter(parametroPadrao) };
+            foreach (var nomeDoParametro in nomes)
+            {
+                candidatos.Add(instancia.LookupParameter(nomeDoParametro));
+                candidatos.Add(instancia.Symbol.LookupParameter(nomeDoParametro));
+            }
+
+            return candidatos
+                .Where(parametro => parametro is { HasValue: true, StorageType: StorageType.Double })
+                .Select(parametro => LeitorDeParedes.EmCentimetros(parametro!.AsDouble()))
+                .Cast<double?>()
+                .FirstOrDefault(valor => valor > 0);
+        }
+
+        /// <summary>Parâmetros de comprimento da instância e do tipo, para o aviso (ex.: "Largura bruta = 90").</summary>
+        private static string MedidasDisponiveis(FamilyInstance instancia)
+        {
+            var medidas = instancia.Parameters.Cast<Parameter>().Concat(instancia.Symbol.Parameters.Cast<Parameter>())
+                .Where(parametro => parametro.HasValue && parametro.StorageType == StorageType.Double
+                                    && parametro.Definition.GetDataType() == SpecTypeId.Length)
+                .Select(parametro => $"{parametro.Definition.Name} = {LeitorDeParedes.EmCentimetros(parametro.AsDouble()):0.#}")
+                .Distinct()
+                .ToList();
+
+            return medidas.Count == 0 ? "nenhuma" : string.Join("; ", medidas);
         }
     }
 }
