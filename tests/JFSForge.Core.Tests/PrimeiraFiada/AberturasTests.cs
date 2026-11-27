@@ -1,0 +1,54 @@
+using JFSForge.Core.PrimeiraFiada.Aberturas;
+using JFSForge.Core.PrimeiraFiada.Geometria;
+using JFSForge.Core.PrimeiraFiada.Nos;
+using Xunit;
+
+namespace JFSForge.Core.Tests.PrimeiraFiada
+{
+    public class AberturasTests
+    {
+        private static readonly AberturaNaParede Porta = new("10", TipoDeAbertura.Porta, 82.3, 162.3, 0, 210);
+        private static readonly AberturaNaParede Janela = new("11", TipoDeAbertura.Janela, 200, 320, 100, 220);
+
+        [Fact]
+        public void Porta_CortaAsDuasPrimeirasFiadas_JanelaNenhuma()
+        {
+            Assert.True(Porta.CortaAFaixa(0, 20));
+            Assert.True(Porta.CortaAFaixa(20, 40));
+            Assert.False(Janela.CortaAFaixa(0, 20));
+            Assert.False(Janela.CortaAFaixa(20, 40));
+            Assert.True(Janela.CortaAFaixa(100, 120));
+            Assert.Equal(80, Porta.LarguraCm, 6);
+        }
+
+        [Fact]
+        public void Eixo_GuardaAsAberturasEmOrdem_SemMudarOResto()
+        {
+            var eixo = new EixoDeParede("1", new Vetor2(0, 0), new Vetor2(400, 0), 14, ordem: 7);
+
+            var comAberturas = eixo.ComAberturas(new[] { Janela, Porta });
+
+            Assert.Empty(eixo.Aberturas);
+            Assert.Equal(new[] { "10", "11" }, comAberturas.Aberturas.Select(abertura => abertura.Id));
+            Assert.Equal((eixo.Id, eixo.Inicio, eixo.Fim, eixo.EspessuraCm, eixo.Ordem),
+                         (comAberturas.Id, comAberturas.Inicio, comAberturas.Fim, comAberturas.EspessuraCm, comAberturas.Ordem));
+        }
+
+        [Fact]
+        public void Invertida_MedeDoOutroExtremo()
+        {
+            var invertida = Porta.Invertida(400);
+
+            Assert.Equal(237.7, invertida.InicioCm, 6);
+            Assert.Equal(317.7, invertida.FimCm, 6);
+            Assert.Equal(Porta.TopoCm, invertida.TopoCm);
+        }
+
+        [Fact]
+        public void AberturaSemLarguraOuAltura_NaoECriada()
+        {
+            Assert.Throws<ArgumentException>(() => new AberturaNaParede("x", TipoDeAbertura.Porta, 50, 50, 0, 210));
+            Assert.Throws<ArgumentException>(() => new AberturaNaParede("x", TipoDeAbertura.Janela, 50, 90, 100, 100));
+        }
+    }
+}

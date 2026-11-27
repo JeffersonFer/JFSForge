@@ -76,7 +76,10 @@ namespace JFSForge.Revit.Services.PrimeiraFiada
                 Math.Round(EmCentimetros(larguraDoNucleo), 2),
                 ordem: parede.Id.Value);
 
-            return new ParedeLida(parede, eixo, EmCentimetros(CotaDaBase(parede)));
+            var cotaDaBaseCm = EmCentimetros(CotaDaBase(parede));
+            eixo = eixo.ComAberturas(LeitorDeAberturas.Ler(parede, eixo, cotaDaBaseCm, avisos));
+
+            return new ParedeLida(parede, eixo, cotaDaBaseCm);
         }
 
         /// <summary>

@@ -1,3 +1,4 @@
+using JFSForge.Core.PrimeiraFiada.Aberturas;
 using JFSForge.Core.PrimeiraFiada.Geometria;
 
 namespace JFSForge.Core.PrimeiraFiada.Nos
@@ -36,6 +37,13 @@ namespace JFSForge.Core.PrimeiraFiada.Nos
             EspessuraCm = espessuraCm;
             Ordem = ordem;
         }
+
+        /// <summary>Portas e janelas da parede (D17), em ordem do início para o fim.</summary>
+        public IReadOnlyList<AberturaNaParede> Aberturas { get; private init; } = Array.Empty<AberturaNaParede>();
+
+        /// <summary>O mesmo eixo com estas aberturas (ordenadas pelo início).</summary>
+        public EixoDeParede ComAberturas(IEnumerable<AberturaNaParede> aberturas)
+            => new(Id, Inicio, Fim, EspessuraCm, Ordem) { Aberturas = aberturas.OrderBy(abertura => abertura.InicioCm).ToList() };
 
         public double ComprimentoCm => Inicio.DistanciaAte(Fim);
 

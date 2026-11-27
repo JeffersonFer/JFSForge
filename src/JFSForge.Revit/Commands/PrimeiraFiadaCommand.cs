@@ -82,7 +82,7 @@ namespace JFSForge.Revit.Commands
                 paredesProcessadas: idsProcessados,
                 decisoesFixas: DecisaoPelosBlocos);
 
-            var escolha = MostrarRelatorio(plano, paredes.Processadas, paredes.Vizinhas, paredes.Avisos, encontrosDecididosPorBlocos);
+            var escolha = MostrarRelatorio(plano, paredes.Processadas, paredes.Vizinhas, paredes.Avisos, encontrosDecididosPorBlocos, configuracao.AlturaDaFiadaCm);
             if (escolha == EscolhaDoUsuario.SoRelatorio)
                 return Result.Succeeded;
 
@@ -174,10 +174,10 @@ namespace JFSForge.Revit.Commands
             janela.Show();
         }
 
-        private static EscolhaDoUsuario MostrarRelatorio(PlanoDaPrimeiraFiada plano, List<ParedeLida> processadas, List<ParedeLida> vizinhas, List<string> avisosDaLeitura, IReadOnlySet<int> encontrosDecididosPorBlocos)
+        private static EscolhaDoUsuario MostrarRelatorio(PlanoDaPrimeiraFiada plano, List<ParedeLida> processadas, List<ParedeLida> vizinhas, List<string> avisosDaLeitura, IReadOnlySet<int> encontrosDecididosPorBlocos, double alturaDaFiadaCm)
         {
             var resumo = RelatorioDaPrimeiraFiada.Resumo(plano, processadas, vizinhas, avisosDaLeitura);
-            var detalhes = RelatorioDaPrimeiraFiada.Detalhes(plano, processadas, vizinhas, avisosDaLeitura, encontrosDecididosPorBlocos);
+            var detalhes = RelatorioDaPrimeiraFiada.Detalhes(plano, processadas, vizinhas, avisosDaLeitura, alturaDaFiadaCm, encontrosDecididosPorBlocos);
 
             while (true)
             {

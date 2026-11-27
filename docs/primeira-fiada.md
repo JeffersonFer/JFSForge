@@ -43,8 +43,8 @@ já pensada para a amarração das fiadas de cima.
 - Várias paredes selecionadas = **fila** de processamentos locais (cada um enxerga o resultado do anterior).
 - Voltar numa parede antiga, dois níveis:
   1. **Só ela** — refaz com todas as vizinhas fixas.
-  2. **Ela e arredores** — para inverter quem passa num encontro; refaz a parede e as vizinhas diretas,
-     com os outros encontros das vizinhas fixos. Nada além disso.
+  2. ~~**Ela e arredores**~~ — descartado (decisão do usuário): a parede editada já reconhece os arredores; para
+     inverter quem passa, limpar as duas paredes e rodar de novo. Edição fica para as futuras ferramentas de edição.
 - Conjunto considerado: paredes estruturais na mesma faixa de altura da 1ª fiada (descarta outros pavimentos)
   e próximas em planta (caixa + margem).
 
@@ -173,8 +173,9 @@ já pensada para a amarração das fiadas de cima.
 - Aberturas e obstáculos entram como **dados do trecho** (já existe `AberturaNoTrecho` em `TrechoDados`), disponíveis para as regras —
   permite criar regras específicas (ex.: junta alinhada ao batente, sem compensador junto ao batente).
 - O recorte dos blocos nas aberturas fica com o **CompatibilizadorBlocos** existente (a ser refinado depois), rodado em seguida.
-- **Pilares e vigas de concreto** são tratados da mesma forma: obstáculos com modulação contínua, disponíveis para as regras.
-  O CompatibilizadorBlocos será estendido para recortar também em pilares e vigas (hoje só trata portas e janelas) — tarefa posterior.
+- **Pilares e vigas de concreto**: fora da modulação por enquanto; o usuário vai pôr a lógica deles no
+  CompatibilizadorBlocos depois. (Quando entrarem: os blocos param na face do pilar.)
+- As regras das aberturas na modulação estão em **D17**.
 
 ### D12 — Famílias de bloco
 - Convenções já usadas no plugin: categoria Modelo genérico, Comentário de tipo "Bloco"; parâmetros de tipo `Largura` e
@@ -240,7 +241,7 @@ Core/PrimeiraFiada/
   da 2ª fiada já evita): os desvios servem para melhorar a amarração fraca.
 - Modos na janela de configurações: 1 só a regra · 2 otimização livre · 3 otimização com limiar (padrão); limiar configurável.
 - O relatório lista cada desvio da regra e o motivo (ex.: "canto A–C: regra 'A passa'; escolhido 'C passa' — evita meio-bloco em A").
-  O usuário pode impor a regra refazendo com "ela e arredores" (D5).
+  O usuário pode impor a regra limpando as paredes do encontro e rodando de novo (D5).
 - Observação: a escolha é gulosa (melhor para a parede atual); a ordem de processamento influencia o resultado — aceito por projeto.
 
 ### D16 — Paredes fora do módulo: juntas variáveis
@@ -255,6 +256,31 @@ Core/PrimeiraFiada/
 - No Revit, as paredes com juntas variáveis ficam **vermelhas na vista ativa** (Sobrepor gráficos › Por elemento) e o
   aviso final lista cada uma com a junta usada. Ao rodar de novo numa parede que passou a fechar, a marca vermelha
   (só a nossa) é retirada.
+
+### D17 — Aberturas (portas e janelas) na modulação das fiadas 1 e 2
+- A modulação continua **contínua** por cima do vão (D11) e o **CompatibilizadorBlocos recorta depois**; mas a modulação
+  já é escolhida pensando no recorte. Vale para **portas e janelas** (as fiadas ímpares repetem a 1ª e as pares a 2ª até
+  a altura da janela, então o batente da janela depende das fiadas 1 e 2).
+- **No batente, do lado de fora**, sobra sempre um bloco bom, de dois jeitos:
+  - junta exatamente no batente e um **39, 34 ou 19** inteiro faceando; ou
+  - um bloco atravessando o batente de modo que o recorte deixe **19, 34 ou 39** do lado de fora.
+  - **54 faceando**: muito raro, só sem alternativa. **4 e 9 nunca faceiam o batente.**
+- **Compensadores vão para dentro do vão**, onde somem no recorte — mas sempre com moderação, em qualquer lugar da
+  modulação. Janelas também puxam compensadores para baixo delas por padrão (configurável).
+- **Vão perto de um nó** (a distância entre o nó e o batente é menor que um 19 com a junta): ali valem compensadores e
+  combinações deles — portas a 5, 10 ou 15 cm do nó são comuns.
+- **Ajuste de juntas para acertar o batente**: só na junta ao lado da peça do batente; se passar de 2 cm, distribui
+  pelas juntas da zona de fora (como D16). Nos dois casos a parede é pintada (D16). A maioria dos vãos já fecha com a
+  modulação; os que não fecham se comportam bem com juntas variáveis.
+- Pilares e vigas: fora desta decisão (D11).
+- Futuro (pedido do usuário): comando que tira a pintura de aviso de juntas de todas as paredes.
+- Pintura: fica como está (decidida a cada lançamento pelo resultado da modulação). Marca gravada na parede foi
+  descartada: o usuário pode mexer nos blocos à mão e a marca ficaria errada.
+- Etapas: **A ✅ leitura** — `LeitorDeAberturas` (Revit) lê portas e janelas hospedadas como o CompatibilizadorBlocos
+  mede (centro no ponto de inserção, largura e altura do tipo) e entrega `AberturaNaParede` (Core) no
+  `EixoDeParede.Aberturas`; o relatório da 1ª fiada lista cada abertura e quais fiadas ela corta. Próximas: B posição em
+  relação ao vão (`PosicaoNoTrecho`) · C regras (colunas "Faceando o batente" e "No vão") · D gerador acerta o batente
+  (ajuste na junta da peça do batente; acima de 2 cm distribui) · E configurações · F testes com plantas do usuário.
 
 
 ## Convenções de código
@@ -274,7 +300,7 @@ Core/PrimeiraFiada/
 | 3a. Gerador de candidatos e regras (segmento 1D) | ✅ concluída |
 | 3b. Segmentos a partir do grafo + decisão de quem passa (colineares, peça de T fixa) | ✅ concluída |
 | 4. Previsão da 2ª fiada e otimização | ✅ concluída |
-| 5. Comando no Revit | em andamento: 5a ✅ · 5b criar blocos ✅ · 5c parede com 1ª fiada (D4) ✅ (a marca de dono foi para a etapa 7) · 5d vizinhas como restrição (D5) ✅ (sem o modo "ela e arredores") · 5e botão e relatório final |
+| 5. Comando no Revit | em andamento: 5a ✅ · 5b criar blocos ✅ · 5c parede com 1ª fiada (D4) ✅ (a marca de dono foi para a etapa 7) · 5d vizinhas como restrição (D5) ✅ · 5e botão e relatório final |
 | 6. Gravação das configurações e janela React | ✅ (teste no Revit pendente) |
 | 7. Conferência de donos | pendente |
 | 8. Versão sempre ligada | pendente |
@@ -488,11 +514,12 @@ Core/PrimeiraFiada/
 - Teste `ParedePorParede_TodasAsRodadasConcordamENaoHaSobreposicao`: planta modular do Revit, uma parede por rodada,
   nas duas ordens; todas as rodadas concordam em todos os encontros e nenhum bloco sobrepõe outro.
 - **Teste no Revit** (parede por parede, plantas aleatória e modular): nada sobreposto e todas as paredes preenchidas.
-- Falta: modo "ela e arredores" (refazer a parede e as vizinhas diretas para inverter quem passa).
+- Modo "ela e arredores" descartado: a edição do usuário (limpar e rodar de novo) basta; ferramentas de edição virão depois.
 
 ## Em aberto (próximos pontos)
 
-- Comando futuro (pedido do usuário): **completar as fiadas** de uma parede até o topo (usa o Limpar parede para recomeçar).
+- Comando futuro (pedido do usuário, fica para depois): **completar as fiadas** de uma parede até o topo.
+- Ferramentas de edição de blocos: tema futuro, em outra etapa.
 - A janela de configurações (etapa 6) deve listar também as regras de amarração.
 - Calibrar os pesos de fábrica das regras. O limiar 100 foi calibrado com as regras antigas: recalibrar quando a tabela
   de peças estabilizar.

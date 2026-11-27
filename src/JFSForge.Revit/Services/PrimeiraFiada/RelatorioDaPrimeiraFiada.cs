@@ -1,4 +1,5 @@
 using System.Text;
+using JFSForge.Core.PrimeiraFiada.Aberturas;
 using JFSForge.Core.PrimeiraFiada.Modulacao;
 
 namespace JFSForge.Revit.Services.PrimeiraFiada
@@ -15,7 +16,8 @@ namespace JFSForge.Revit.Services.PrimeiraFiada
             var idsProcessados = processadas.Select(parede => parede.Eixo.Id).ToHashSet();
             var paredesForaDoModulo = plano.JuntasVariaveisPorParede().Keys.Count(idsProcessados.Contains);
 
-            return $"Paredes processadas: {processadas.Count} | vizinhas consideradas: {vizinhas.Count}\n" +
+            return $"Paredes processadas: {processadas.Count} | vizinhas consideradas: {vizinhas.Count} | " +
+                   $"aberturas: {processadas.Sum(parede => parede.Eixo.Aberturas.Count)}\n" +
                    $"Linhas de modulação: {plano.Linhas.Count} | completas: 1ª fiada {completas}, 2ª prevista {segundasCompletas} | peças na 1ª fiada: {quantidadeDePecas}\n" +
                    $"Paredes fora do módulo (juntas variáveis, ficam vermelhas ao lançar): {paredesForaDoModulo}\n" +
                    $"Desvios da regra de quem passa: {plano.Desvios.Count} | avisos: {quantidadeDeAvisos}\n" +
@@ -23,13 +25,21 @@ namespace JFSForge.Revit.Services.PrimeiraFiada
         }
 
         public static string Detalhes(PlanoDaPrimeiraFiada plano, IReadOnlyList<ParedeLida> processadas, IReadOnlyList<ParedeLida> vizinhas, IReadOnlyList<string> avisosDaLeitura,
-                                      IReadOnlySet<int>? encontrosDecididosPorBlocos = null)
+                                      double alturaDaFiadaCm, IReadOnlySet<int>? encontrosDecididosPorBlocos = null)
         {
             var texto = new StringBuilder();
 
             texto.AppendLine("PAREDES PROCESSADAS (eixo do núcleo, cm)");
             foreach (var parede in processadas)
                 texto.AppendLine($"  {DescricaoDoEixo(parede)}");
+
+            texto.AppendLine();
+            texto.AppendLine("ABERTURAS (batentes medidos no eixo a partir do início da parede; alturas a partir da base da parede, cm)");
+            var aberturas = processadas.SelectMany(parede => parede.Eixo.Aberturas.Select(abertura => (parede, abertura))).ToList();
+            if (aberturas.Count == 0)
+                texto.AppendLine("  nenhuma");
+            foreach (var (parede, abertura) in aberturas)
+                texto.AppendLine($"  {DescricaoDaAbertura(parede, abertura, alturaDaFiadaCm)}");
 
             texto.AppendLine();
             texto.AppendLine("VIZINHAS (entram nos encontros, não recebem blocos)");
@@ -83,6 +93,18 @@ namespace JFSForge.Revit.Services.PrimeiraFiada
         private static string DescricaoDoEixo(ParedeLida parede)
             => $"{parede.Eixo.Id} ({parede.Parede.WallType.Name}): {parede.Eixo.Inicio} → {parede.Eixo.Fim} | " +
                $"comprimento {parede.Eixo.ComprimentoCm:0.#} | núcleo {parede.Eixo.EspessuraCm:0.#}";
+
+        /// <summary>"Parede 123: Porta 456 | batentes 82,3 → 162,3 (largura 80) | base 0 → topo 210 | corta: 1ª e 2ª fiadas".</summary>
+        private static string DescricaoDaAbertura(ParedeLida parede, AberturaNaParede abertura, double alturaDaFiadaCm)
+        {
+            var fiadasCortadas = new List<string>();
+            if (abertura.CortaAFaixa(0, alturaDaFiadaCm)) fiadasCortadas.Add("1ª");
+            if (abertura.CortaAFaixa(alturaDaFiadaCm, 2 * alturaDaFiadaCm)) fiadasCortadas.Add("2ª");
+            var corta = fiadasCortadas.Count == 0 ? "nenhuma das duas primeiras fiadas" : string.Join(" e ", fiadasCortadas) + " fiada(s)";
+
+            return $"Parede {parede.Eixo.Id}: {abertura.Tipo} {abertura.Id} | batentes {abertura.InicioCm:0.#} → {abertura.FimCm:0.#} " +
+                   $"(largura {abertura.LarguraCm:0.#}) | base {abertura.BaseCm:0.#} → topo {abertura.TopoCm:0.#} | corta: {corta}";
+        }
 
         /// <summary>Peças em ordem, agrupando repetições: "34 + 39×7 + 19".</summary>
         private static string SequenciaDePecas(FiadaModulada fiada)
