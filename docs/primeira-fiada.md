@@ -151,6 +151,8 @@ já pensada para a amarração das fiadas de cima.
   - Saíram (substituídas pela tabela): menos compensadores, miolo de inteiros, peça especial fora do lugar,
     compensador longe do canto; "canto na ponta que passa" virou "peça permitida na quina" (lê a tabela).
   - **Compensadores (4 e 9) nunca lado a lado**: virou restrição (`CompensadoresSeparados`).
+  - **Compensador ao lado do 54: evitar ao máximo** (`CompensadorAoLadoDoCinquentaEQuatro`, peso 200 — acima do 54 na
+    quina e do 9, abaixo do 19 no trecho). Vale para o 54 fixo do T/cruz e para um 54 dentro do trecho.
   - Ficaram para revisar depois: menos peças (1), compensador fora do miolo (20),
     folga mínima (4/cm). Linha 19: tabela provisória, ainda não revisada.
 

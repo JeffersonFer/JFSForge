@@ -11,7 +11,7 @@ A lógica de geometria (grafo, segmentos, gerador de candidatos) não tem prefer
 | Permitir ou proibir uma peça na quina do L | `Linhas/Linha14.cs` → coluna "na quina" (`null` = proibida) |
 | Avisar o usuário quando uma peça for usada fora da ponta livre | `Linhas/Linha14.cs` → `AvisarNoTrecho: true` |
 | Limitar quantas peças de um tipo cabem num trecho | `Linhas/Linha14.cs` → `MaximoPorTrecho` |
-| Mudar o peso de uma regra de posição (compensador no miolo…) | `Regras/Preferencias/PosicaoEFolga.cs` → `PesoDeFabrica` |
+| Mudar o peso de uma regra de posição (compensador no miolo, ao lado do 54…) | `Regras/Preferencias/PosicaoEFolga.cs` → `PesoDeFabrica` |
 | Ligar/desligar uma regra | `Regras/RegistroDeRegras.cs` (uma linha por regra) |
 | Mudar a amarração entre a 1ª e a 2ª fiada | `Regras/Amarracao/RegrasDeAmarracao.cs` |
 | Mudar quem passa no L (convenção) | `Regras/QuemPassa/DecisaoDeQuemPassa.cs` + configuração `RegrasDeQuemPassa` |

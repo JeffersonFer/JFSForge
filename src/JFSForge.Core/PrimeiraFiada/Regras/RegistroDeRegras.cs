@@ -38,6 +38,7 @@ namespace JFSForge.Core.PrimeiraFiada.Regras
             new CustoDasPecasNoTrecho(),   // tabela de custo das peças, no arquivo de cada linha
             new MenosPecas(),
             new CompensadorForaDoMiolo(),
+            new CompensadorAoLadoDoCinquentaEQuatro(),  // evitar ao máximo 4 ou 9 encostado no 54
             new FolgaMinima(),
         };
 

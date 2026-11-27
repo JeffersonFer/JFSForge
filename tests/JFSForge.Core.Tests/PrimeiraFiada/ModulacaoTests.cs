@@ -81,6 +81,20 @@ namespace JFSForge.Core.Tests.PrimeiraFiada
             }
         }
 
+        [Theory]
+        [InlineData(84)]   // 39 + 39 + 4
+        [InlineData(129)]  // 3 × 39 + 9 (ou equivalente)
+        [InlineData(164)]
+        public void CompensadorLongeDo54FixoDoTEDaCruz(double comprimento)
+        {
+            // Trecho entre um encontro e o 54 fixo de um T/cruz: o compensador vai para o lado do encontro.
+            var resultado = Modular(BlocosDe14, comprimento, TipoDePonta.Encontro, TipoDePonta.PecaFixa);
+            var pecas = resultado.Escolhido!.Candidato.Pecas;
+
+            Assert.False(pecas[^1].Cumpre(PapelPeca.Compensador), resultado.Escolhido.Candidato.Resumo());
+            Assert.DoesNotContain(resultado.Escolhido.Parcelas, parcela => parcela.RegraId == "compensador-ao-lado-do-54");
+        }
+
         [Fact]
         public void PontaLivre_19NaPontaSemCusto()
         {
