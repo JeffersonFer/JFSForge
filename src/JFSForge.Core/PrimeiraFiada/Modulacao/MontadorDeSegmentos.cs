@@ -134,7 +134,8 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
                 {
                     var pecaDeT = blocos.Principal(PapelPeca.T);
 
-                    if (no.Tipo == TipoDeNo.T && encontroReto && pecaDeT != null)
+                    // T e cruz: a parede que passa leva a peça de T (54) centrada no encontro.
+                    if ((no.Tipo is TipoDeNo.T or TipoDeNo.Cruz) && encontroReto && pecaDeT != null)
                     {
                         var metadeDaPeca = pecaDeT.ComprimentoCm / 2.0;
                         eventos.Add(new EventoNaLinha { Inicio = posicaoNaLinha - metadeDaPeca, Fim = posicaoNaLinha + metadeDaPeca, PecaFixa = pecaDeT, No = no });

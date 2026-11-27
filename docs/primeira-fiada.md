@@ -211,9 +211,10 @@ Core/PrimeiraFiada/
 ### D15 — Otimização local de quem passa (com limiar)
 - Escopo: só os **encontros livres da parede processada** (vizinha sem blocos). Até 2^k combinações (k normalmente ≤ 4 → ≤ 16).
   Sem busca global (diferente do LHAlvenaria, item 36).
-- **T pelo encaixe** (revisão com o usuário): no T não há convenção nem limiar. Testa a cabeça com o 54 ou o pé amarrado
+- **T e cruz pelo encaixe** (revisão com o usuário): no T e na cruz não há convenção nem limiar. A parede que passa leva
+  o 54 centrado; na cruz, a 2ª fiada inverte e o 54 aparece na outra direção. T: testa a cabeça com o 54 ou o pé amarrado
   (e as combinações quando há vários T) e fica o que fecha melhor; a 2ª fiada é sempre o inverso. A inversão do T não
-  aparece como desvio. O limiar abaixo vale só para L e cruz.
+  aparece como desvio. O limiar abaixo vale só para o L.
 - Modo padrão **3 — otimização com limiar**: segue a regra do D9 e só desvia se o ganho (custo das regras D10 + previsão D13)
   superar o limiar configurado.
 - O limiar vale **por encontro**: cada desvio precisa ter ganho marginal (custo sem ele − custo com ele) acima do limiar.
@@ -403,7 +404,7 @@ Core/PrimeiraFiada/
 - Calibrar os pesos de fábrica das regras. O limiar 100 foi calibrado com as regras antigas: recalibrar quando a tabela
   de peças estabilizar.
 - Revisão das regras: 1ª rodada feita (tabela de peças, quina, T pelo encaixe). Em aberto: onde ficam os 34/4
-  ("equilibrados"), regras de posição que ficaram, tabela da linha 19, cruzamentos.
+  ("equilibrados"), regras de posição que ficaram, tabela da linha 19.
 - Regra de T para a linha 19.
 - Confirmar nomes dos tipos da linha 19 no template.
 - Modulação de cada trecho (peças, compensadores, comprimento fora do módulo).

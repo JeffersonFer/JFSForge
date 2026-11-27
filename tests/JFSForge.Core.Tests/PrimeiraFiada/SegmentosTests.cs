@@ -116,7 +116,7 @@ namespace JFSForge.Core.Tests.PrimeiraFiada
         }
 
         [Fact]
-        public void Cruz_HorizontalPassaEVerticalECortada()
+        public void Cruz_HorizontalPassaComO54EVerticalECortada()
         {
             var plano = Planejar(
                 Parede("Oeste", 0, 0, 200, 0), Parede("Leste", 200, 0, 400, 0),
@@ -124,8 +124,12 @@ namespace JFSForge.Core.Tests.PrimeiraFiada
 
             Assert.Equal(2, plano.Linhas.Count);
 
+            // A parede que passa leva o 54 centrado no cruzamento (como no T): 200 ± 27, com junta de 1 de cada lado.
             var horizontal = FiadaDaParede(plano, "Oeste").Entrada;
-            ConferirSegmento(Assert.Single(horizontal.Segmentos), 0, 400, TipoDePonta.Livre, TipoDePonta.Livre);
+            Assert.Equal(2, horizontal.Segmentos.Count);
+            ConferirSegmento(horizontal.Segmentos[0], 0, 172, TipoDePonta.Livre, TipoDePonta.PecaFixa);
+            ConferirSegmento(horizontal.Segmentos[1], 228, 400, TipoDePonta.PecaFixa, TipoDePonta.Livre);
+            Assert.Equal(54, Assert.Single(horizontal.Fixas).Peca.ComprimentoCm);
 
             var vertical = FiadaDaParede(plano, "Norte").Entrada;
             Assert.Equal(2, vertical.Segmentos.Count);

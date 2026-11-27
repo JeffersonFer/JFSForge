@@ -14,8 +14,8 @@ A lógica de geometria (grafo, segmentos, gerador de candidatos) não tem prefer
 | Mudar o peso de uma regra de posição (compensador no miolo…) | `Regras/Preferencias/PosicaoEFolga.cs` → `PesoDeFabrica` |
 | Ligar/desligar uma regra | `Regras/RegistroDeRegras.cs` (uma linha por regra) |
 | Mudar a amarração entre a 1ª e a 2ª fiada | `Regras/Amarracao/RegrasDeAmarracao.cs` |
-| Mudar quem passa no L e na cruz (convenção) | `Regras/QuemPassa/DecisaoDeQuemPassa.cs` + configuração `RegrasDeQuemPassa` |
-| Mudar como o T é decidido | `Regras/QuemPassa/DecisaoDeQuemPassa.cs` → `DecidePeloEncaixe` |
+| Mudar quem passa no L (convenção) | `Regras/QuemPassa/DecisaoDeQuemPassa.cs` + configuração `RegrasDeQuemPassa` |
+| Mudar como o T e a cruz são decididos | `Regras/QuemPassa/DecisaoDeQuemPassa.cs` → `DecidePeloEncaixe` |
 
 ## Pastas
 
@@ -28,8 +28,8 @@ A lógica de geometria (grafo, segmentos, gerador de candidatos) não tem prefer
 
 1. Para cada trecho entre encontros, o gerador monta as formas de preencher; as restrições descartam as inválidas;
    as preferências somam custo (tabela das peças + posição + folga).
-2. Quem passa: T **pelo encaixe** (testa o 54 ou o pé amarrado, e as combinações quando há vários T);
-   L e cruz pela convenção, podendo desviar se o ganho passar do limiar (D15).
+2. Quem passa: T e cruz **pelo encaixe** (a parede que passa leva o 54; testa as combinações);
+   L pela convenção, podendo desviar se o ganho passar do limiar (D15).
 3. Blocos que já existem nas vizinhas mandam no encontro (D5) — nada aqui é recalculado nesses encontros.
 
 ## Regra para criar uma regra nova

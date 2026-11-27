@@ -11,11 +11,13 @@ namespace JFSForge.Core.PrimeiraFiada.Regras.QuemPassa
     {
         /// <summary>Ids das paredes que passam no nó (vazio para ponta livre, continuação e nó irregular).</summary>
         /// <summary>
-        /// No T, quem passa na 1ª fiada não é convenção: decide o encaixe (a cabeça com o 54, ou o pé amarrado — o que
-        /// fechar melhor a modulação dos trechos; com vários T, testa as combinações). A 2ª fiada é sempre o inverso.
-        /// <see cref="PorRegra"/> continua dando o ponto de partida (cabeça passa); o planejador testa a inversão.
+        /// No T e na cruz, quem passa na 1ª fiada não é convenção: decide o encaixe. A parede que passa leva o 54 centrado
+        /// (T: a cabeça com o 54, ou o pé amarrado; cruz: uma direção com o 54 e a outra amarrada) — fica o que fechar
+        /// melhor a modulação dos trechos; com vários desses encontros, testa as combinações. A 2ª fiada é sempre o inverso,
+        /// então na cruz o 54 aparece nas duas direções, uma em cada fiada.
+        /// <see cref="PorRegra"/> continua dando o ponto de partida; o planejador testa a inversão.
         /// </summary>
-        public static bool DecidePeloEncaixe(No no) => no.Tipo is TipoDeNo.T or TipoDeNo.TObliquo;
+        public static bool DecidePeloEncaixe(No no) => no.Tipo is TipoDeNo.T or TipoDeNo.TObliquo or TipoDeNo.Cruz or TipoDeNo.CruzObliqua;
 
         public static IReadOnlySet<string> PorRegra(No no, IReadOnlyDictionary<string, EixoDeParede> paredes, RegrasDeQuemPassa regras)
         {
