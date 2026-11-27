@@ -31,7 +31,7 @@ namespace JFSForge.Revit.Commands
             var documentoDaInterface = commandData.Application.ActiveUIDocument;
             var documento = documentoDaInterface.Document;
 
-            var paredesSelecionadas = ParedesSelecionadas(documentoDaInterface);
+            var paredesSelecionadas = SelecaoDeParedesEstruturais.Obter(documentoDaInterface, "1ª Fiada", "Selecione as paredes estruturais para a 1ª fiada");
             if (paredesSelecionadas == null)
                 return Result.Cancelled;
 
@@ -63,7 +63,8 @@ namespace JFSForge.Revit.Commands
 
             // D4: parede selecionada que já tem 1ª fiada — perguntar antes de qualquer cálculo. As puladas viram vizinhas
             // (os blocos delas passam a ser restrição, D5).
-            var paredesPuladas = PerguntarParedesQueJaTemBlocos(documentoDaInterface, processadas, blocosPorParede, out var cancelado);
+            var paredesPuladas = PerguntaDeParedeComBlocos.Perguntar(documentoDaInterface, processadas, "1ª fiada",
+                blocosPorParede.ToDictionary(item => item.Key, item => item.Value.Count), out var cancelado);
             if (cancelado)
                 return Result.Cancelled;
 
@@ -143,85 +144,6 @@ namespace JFSForge.Revit.Commands
             return Result.Succeeded;
         }
 
-        /// <summary>
-        /// D4: para cada parede selecionada que já tem 1ª fiada, centraliza a vista, destaca a parede (seleção — nada é
-        /// gravado no modelo) e pergunta: Processar / Pular / Processar todas as restantes / Pular todas as restantes.
-        /// Todas as perguntas acontecem antes do cálculo. Devolve os ids das paredes puladas.
-        /// </summary>
-        private static IReadOnlySet<string> PerguntarParedesQueJaTemBlocos(
-            UIDocument documentoDaInterface, List<ParedeLida> processadas,
-            IReadOnlyDictionary<string, List<BlocoExistente>> blocosPorParede, out bool cancelado)
-        {
-            cancelado = false;
-            var puladas = new HashSet<string>();
-            var comBlocos = processadas.Where(parede => blocosPorParede.ContainsKey(parede.Eixo.Id)).ToList();
-            if (comBlocos.Count == 0)
-                return puladas;
-
-            var selecaoOriginal = documentoDaInterface.Selection.GetElementIds();
-            bool? respostaParaAsRestantes = null; // true = processar todas; false = pular todas
-
-            try
-            {
-                for (var indice = 0; indice < comBlocos.Count; indice++)
-                {
-                    var parede = comBlocos[indice];
-
-                    if (respostaParaAsRestantes.HasValue)
-                    {
-                        if (!respostaParaAsRestantes.Value)
-                            puladas.Add(parede.Eixo.Id);
-                        continue;
-                    }
-
-                    documentoDaInterface.ShowElements(parede.Parede.Id);
-                    documentoDaInterface.Selection.SetElementIds(new List<ElementId> { parede.Parede.Id });
-                    documentoDaInterface.RefreshActiveView();
-
-                    var janela = new TaskDialog("1ª Fiada — parede com blocos")
-                    {
-                        MainInstruction = $"A parede {parede.Eixo.Id} (destacada) já tem 1ª fiada ({blocosPorParede[parede.Eixo.Id].Count} blocos).",
-                        MainContent = $"Parede {indice + 1} de {comBlocos.Count} com blocos.\n\n" +
-                                      "Processar: apaga a 1ª fiada dela e lança de novo.\n" +
-                                      "Pular: mantém os blocos; ela entra como vizinha (os blocos dela mandam nos encontros).",
-                        CommonButtons = TaskDialogCommonButtons.Cancel,
-                    };
-                    janela.AddCommandLink(TaskDialogCommandLinkId.CommandLink1, "Processar esta parede");
-                    janela.AddCommandLink(TaskDialogCommandLinkId.CommandLink2, "Pular esta parede");
-                    if (comBlocos.Count - indice > 1)
-                    {
-                        janela.AddCommandLink(TaskDialogCommandLinkId.CommandLink3, "Processar esta e todas as restantes");
-                        janela.AddCommandLink(TaskDialogCommandLinkId.CommandLink4, "Pular esta e todas as restantes");
-                    }
-
-                    switch (janela.Show())
-                    {
-                        case TaskDialogResult.CommandLink1:
-                            break;
-                        case TaskDialogResult.CommandLink2:
-                            puladas.Add(parede.Eixo.Id);
-                            break;
-                        case TaskDialogResult.CommandLink3:
-                            respostaParaAsRestantes = true;
-                            break;
-                        case TaskDialogResult.CommandLink4:
-                            respostaParaAsRestantes = false;
-                            puladas.Add(parede.Eixo.Id);
-                            break;
-                        default:
-                            cancelado = true;
-                            return puladas;
-                    }
-                }
-            }
-            finally
-            {
-                documentoDaInterface.Selection.SetElementIds(selecaoOriginal);
-            }
-
-            return puladas;
-        }
-
         private enum EscolhaDoUsuario
         {
             SoRelatorio,
@@ -281,43 +203,6 @@ namespace JFSForge.Revit.Commands
             }
 
             janela.Show();
-        }
-
-        /// <summary>
-        /// Seleção obrigatória (D1): usa as paredes estruturais já selecionadas ou pede para selecionar.
-        /// Nunca cai para "todas as paredes". Null = cancelado ou nada selecionado.
-        /// </summary>
-        private static List<Wall>? ParedesSelecionadas(UIDocument documentoDaInterface)
-        {
-            var documento = documentoDaInterface.Document;
-
-            var jaSelecionadas = documentoDaInterface.Selection.GetElementIds()
-                .Select(documento.GetElement)
-                .Where(elemento => elemento != null && RevitElementoIdentificador.IsParedeEstrutural(elemento))
-                .Cast<Wall>()
-                .ToList();
-
-            if (jaSelecionadas.Count > 0)
-                return jaSelecionadas;
-
-            try
-            {
-                var escolhidas = documentoDaInterface.Selection
-                    .PickObjects(ObjectType.Element, new ParedeEstruturalFilter(), "Selecione as paredes estruturais para a 1ª fiada")
-                    .Select(referencia => documento.GetElement(referencia))
-                    .OfType<Wall>()
-                    .ToList();
-
-                if (escolhidas.Count > 0)
-                    return escolhidas;
-            }
-            catch (Autodesk.Revit.Exceptions.OperationCanceledException)
-            {
-                // Seleção cancelada: cai no aviso abaixo.
-            }
-
-            TaskDialog.Show("1ª Fiada", "Nenhuma parede estrutural selecionada. O comando não fez nada.");
-            return null;
         }
 
         private static EscolhaDoUsuario MostrarRelatorio(PlanoDaPrimeiraFiada plano, List<ParedeLida> processadas, List<ParedeLida> vizinhas, List<string> avisosDaLeitura, IReadOnlySet<int> encontrosDecididosPorBlocos)

@@ -52,6 +52,26 @@ namespace JFSForge.Revit.Services.PrimeiraFiada
             return resultado;
         }
 
+        /// <summary>Lança só a 2ª fiada (gerada sobre a 1ª existente), 20 cm acima da base de cada parede.</summary>
+        public static ResultadoDoLancamento LancarSegundaFiada(
+            Document documento,
+            IEnumerable<FiadaModulada> segundasFiadas,
+            IReadOnlyDictionary<string, ParedeLida> paredesProcessadas,
+            CatalogoDeTipos catalogo)
+        {
+            var resultado = new ResultadoDoLancamento();
+            var tiposDeBloco = TiposDeBlocoDoProjeto(documento);
+            var tiposAusentes = new HashSet<string>();
+
+            foreach (var fiada in segundasFiadas)
+                resultado.BlocosNaSegundaFiada += LancarFiada(documento, fiada, AlturaDaFiadaCm, paredesProcessadas, catalogo, tiposDeBloco, tiposAusentes);
+
+            foreach (var tipoAusente in tiposAusentes.OrderBy(nome => nome))
+                resultado.Avisos.Add($"Tipo de bloco \"{tipoAusente}\" não encontrado no projeto: essas peças não foram lançadas.");
+
+            return resultado;
+        }
+
         private static int LancarFiada(
             Document documento,
             FiadaModulada fiada,

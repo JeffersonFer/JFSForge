@@ -419,6 +419,22 @@ Core/PrimeiraFiada/
   ela: o `VendorId` dos .addin passou a "Jefferson_Fernando_Santana" (sem espaços), para servir ao `AccessLevel.Vendor`;
   conferir com `SchemaBuilder.VendorIdIsValid` ao criar o esquema.
 
+### Comandos Limpar parede e 2ª Fiada — o que existe
+- Pedidos do usuário depois da 5c. O "só 1ª" e o "1ª + 2ª" já estavam no botão 1ª Fiada; faltavam:
+- **Limpar parede** (`LimparParedeCommand`): apaga **todos** os blocos das paredes selecionadas, de todas as fiadas (pensando
+  no comando futuro que completa as fiadas). Dono geométrico entre as selecionadas e as vizinhas: blocos das vizinhas
+  (inclusive as quinas que elas fazem) ficam; outros pavimentos ficam de fora pela altura da parede. Pede confirmação
+  com a contagem por parede; tira a marca vermelha (só a nossa). Um Ctrl+Z desfaz.
+- **2ª Fiada** (`SegundaFiadaCommand` + Core `PlanejadorDaSegundaFiada`): consolidação do D13 para paredes que já têm a
+  1ª. Quem passa na 1ª vem dos blocos existentes (de qualquer parede do nó; sem blocos no nó, a regra, com aviso); a 2ª é
+  o inverso; cada trecho escolhe, entre os melhores candidatos, a modulação que amarra melhor com as juntas reais da 1ª.
+  Parede sem 1ª é ignorada com aviso; parede que já tem 2ª → Processar/Pular (D4) e apaga só a 2ª dela. Juntas variáveis
+  marcam de vermelho (só acrescenta; não tira a marca da 1ª).
+- Testes: a 2ª gerada sobre a 1ª existente saiu **idêntica à 2ª prevista** nas 16 linhas das plantas modular e aleatória,
+  sem junta a prumo; gerar parede por parede dá o mesmo que todas juntas; a 2ª inverte quem passa da 1ª em todo encontro.
+- A pergunta Processar/Pular e a seleção obrigatória viraram serviços comuns (`PerguntaDeParedeComBlocos`,
+  `SelecaoDeParedesEstruturais`).
+
 ### Etapa 5d — o que existe
 - Motivo: rodando parede por parede, cada rodada otimizava só a própria parede e as rodadas discordavam
   (teste no Revit: blocos sobrepostos num T; no Core, também um canto vazio num L).
@@ -440,10 +456,7 @@ Core/PrimeiraFiada/
 
 ## Em aberto (próximos pontos)
 
-- **Pedidos do usuário (registrados após o teste das juntas variáveis, aprovado no Revit):**
-  - Botão **Limpar parede**: apaga os blocos da parede selecionada, para corrigir o projeto e relançar mais rápido.
-  - Gerador com três opções: **fiada 1 + fiada 2**, **só fiada 1** e **só fiada 2** (a 2ª calculada pelos blocos da 1ª
-    existente — consolidação do D13).
+- Comando futuro (pedido do usuário): **completar as fiadas** de uma parede até o topo (usa o Limpar parede para recomeçar).
 - A janela de configurações (etapa 6) deve listar também as regras de amarração.
 - Calibrar os pesos de fábrica das regras. O limiar 100 foi calibrado com as regras antigas: recalibrar quando a tabela
   de peças estabilizar.

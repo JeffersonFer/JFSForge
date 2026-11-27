@@ -17,7 +17,12 @@ namespace JFSForge.Revit.Services.PrimeiraFiada
         /// (só se a marca for a nossa — vermelho —, para não apagar sobreposições que o usuário fez).
         /// Devolve false se a vista não aceita sobreposição de gráficos.
         /// </summary>
-        public static bool Marcar(Document documento, View vista, IEnumerable<ParedeLida> processadas, IReadOnlyDictionary<string, List<TrechoComJuntaVariavel>> foraDoModulo)
+        /// <param name="desmarcarAsQueFecham">
+        /// true (1ª fiada) = tira a marca das processadas que agora fecham; false (2ª fiada) = só acrescenta marcas, porque a
+        /// parede pode estar vermelha por causa da 1ª.
+        /// </param>
+        public static bool Marcar(Document documento, View vista, IEnumerable<ParedeLida> processadas,
+                                  IReadOnlyDictionary<string, List<TrechoComJuntaVariavel>> foraDoModulo, bool desmarcarAsQueFecham = true)
         {
             if (!vista.AreGraphicsOverridesAllowed())
                 return false;
@@ -32,13 +37,24 @@ namespace JFSForge.Revit.Services.PrimeiraFiada
                 {
                     vista.SetElementOverrides(idDaParede, sobreposicaoVermelha);
                 }
-                else if (EhNossaMarca(vista.GetElementOverrides(idDaParede)))
+                else if (desmarcarAsQueFecham && EhNossaMarca(vista.GetElementOverrides(idDaParede)))
                 {
                     vista.SetElementOverrides(idDaParede, new OverrideGraphicSettings());
                 }
             }
 
             return true;
+        }
+
+        /// <summary>Tira a nossa marca vermelha das paredes (só se for a nossa). Usado pelo Limpar parede.</summary>
+        public static void Desmarcar(View vista, IEnumerable<ParedeLida> paredes)
+        {
+            if (!vista.AreGraphicsOverridesAllowed())
+                return;
+
+            foreach (var parede in paredes)
+                if (EhNossaMarca(vista.GetElementOverrides(parede.Parede.Id)))
+                    vista.SetElementOverrides(parede.Parede.Id, new OverrideGraphicSettings());
         }
 
         private static OverrideGraphicSettings SobreposicaoVermelha(Document documento)

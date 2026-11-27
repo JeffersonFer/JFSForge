@@ -40,6 +40,16 @@ public class App : IExternalApplication
                 "Calcula a 1ª fiada das paredes estruturais selecionadas, mostra o relatório e lança os blocos",
                 "CompatibilizarBlocos32.png", "CompatibilizarBlocos16.png");
 
+            CreateButton(application, "JFS-Alvenaria", "Blocos", "SegundaFiadaButton",
+                "2ª Fiada", "JFSForge.Revit.Commands.SegundaFiadaCommand",
+                "Gera a 2ª fiada das paredes selecionadas sobre a 1ª fiada que já está no modelo",
+                "CompatibilizarBlocos32.png", "CompatibilizarBlocos16.png");
+
+            CreateButton(application, "JFS-Alvenaria", "Blocos", "LimparParedeButton",
+                "Limpar\nParede", "JFSForge.Revit.Commands.LimparParedeCommand",
+                "Apaga todos os blocos (todas as fiadas) das paredes selecionadas; os blocos das vizinhas ficam",
+                "CompatibilizarBlocos32.png", "CompatibilizarBlocos16.png");
+
             CreateButton(application, "JFS-Alvenaria", "Blocos", "CompatibilizadorBlocosButton",
                 "Compatibilizar", "JFSForge.Revit.Commands.CompatibilizadorBlocos",
                 "Verifica aberturas nas paredes e compatibiliza os blocos que ficam parcialmente atravessados",
