@@ -34,6 +34,12 @@ public class App : IExternalApplication
                 "Agrupa elementos de alvenaria estrutural relacionados a uma parede",
                 "AgruparParedes32.png", "AgruparParedes16.png");
 
+            // Ícone provisório (o mesmo do Compatibilizar) até ter um próprio.
+            CreateButton(application, "JFS-Alvenaria", "Blocos", "PrimeiraFiadaButton",
+                "1ª Fiada", "JFSForge.Revit.Commands.PrimeiraFiadaCommand",
+                "Calcula a 1ª fiada das paredes estruturais selecionadas (nesta versão só mostra o relatório, sem criar blocos)",
+                "CompatibilizarBlocos32.png", "CompatibilizarBlocos16.png");
+
             CreateButton(application, "JFS-Alvenaria", "Blocos", "CompatibilizadorBlocosButton",
                 "Compatibilizar", "JFSForge.Revit.Commands.CompatibilizadorBlocos",
                 "Verifica aberturas nas paredes e compatibiliza os blocos que ficam parcialmente atravessados",

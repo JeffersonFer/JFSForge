@@ -229,7 +229,7 @@ Core/PrimeiraFiada/
 | 3a. Gerador de candidatos e regras (segmento 1D) | ✅ concluída |
 | 3b. Segmentos a partir do grafo + decisão de quem passa (colineares, peça de T fixa) | ✅ concluída |
 | 4. Previsão da 2ª fiada e otimização | ✅ concluída |
-| 5. Comando no Revit | pendente |
+| 5. Comando no Revit | em andamento: 5a ✅ · 5b criar blocos · 5c parede com 1ª fiada (D4) · 5d vizinhas como restrição (D5) · 5e botão e relatório final |
 | 6. Gravação das configurações e janela React | pendente |
 | 7. Conferência de donos | pendente |
 | 8. Versão sempre ligada | pendente |
@@ -325,6 +325,22 @@ Core/PrimeiraFiada/
 - **Desempenho medido** (planta de referência: perímetro 815 × 600 + duas paredes internas → cantos, T e cruz; 6 paredes, 9 encontros livres, 512 combinações):
   15,7 s antes das otimizações → **0,65 s** depois. Suíte inteira: ~1 s.
 - 9 testes novos (90 no total).
+
+### Etapa 5a — o que existe
+- `src/JFSForge.Revit/Commands/PrimeiraFiadaCommand.cs`: botão "1ª Fiada" no painel Blocos (ícone provisório do Compatibilizar).
+  Transação somente leitura: **não cria nada**, só calcula e mostra o relatório (com "Copiar relatório completo").
+  - Seleção obrigatória (D1): usa as paredes estruturais já selecionadas; se não houver, pede a seleção; cancelou → avisa e sai.
+  - Configuração de fábrica (a gravada vem na etapa 6). Blocos existentes ainda não são considerados (5c/5d).
+- `src/JFSForge.Revit/Services/PrimeiraFiada/LeitorDeParedes.cs` (D3):
+  - eixo do **núcleo** = linha de localização deslocada até o centro do núcleo, para qualquer linha de localização
+    (centro, centro do núcleo, faces de acabamento, faces do núcleo); o lado externo é o `Orientation` da parede;
+  - espessura = soma das camadas do núcleo (tipo sem núcleo → largura total, com aviso);
+  - ignora com aviso: paredes curvas, empilhadas e tipos sem camadas; Id e Ordem = `ElementId`;
+  - vizinhas (D2, D5): estruturais não selecionadas, na caixa das selecionadas + `MargemDeVizinhasCm`, que cruzam a faixa
+    de altura da 1ª fiada (base + 1 cm até base + 19 cm) de alguma selecionada.
+- `RelatorioDaPrimeiraFiada.cs`: resumo + detalhes (eixos lidos, vizinhas, encontros e quem passa, peças por linha
+  como "34 + 39×7 + 19", 2ª prevista, amarração, desvios e avisos).
+- Compila em R25, R26 e R27. **Teste no Revit pendente** (com o usuário).
 
 ## Em aberto (próximos pontos)
 
