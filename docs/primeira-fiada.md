@@ -377,6 +377,7 @@ Core/PrimeiraFiada/
   (ainda não são apagados — 5c — e lançar de novo duplica).
 - Teste `ParedePorParede_TodasAsRodadasConcordamENaoHaSobreposicao`: planta modular do Revit, uma parede por rodada,
   nas duas ordens; todas as rodadas concordam em todos os encontros e nenhum bloco sobrepõe outro.
+- **Teste no Revit** (parede por parede, plantas aleatória e modular): nada sobreposto e todas as paredes preenchidas.
 - Falta: modo "ela e arredores" (refazer a parede e as vizinhas diretas para inverter quem passa).
 
 ## Em aberto (próximos pontos)
