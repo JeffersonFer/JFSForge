@@ -1,4 +1,5 @@
 using JFSForge.Core.PrimeiraFiada.Linhas;
+using JFSForge.Core.PrimeiraFiada.Nos;
 
 namespace JFSForge.Core.PrimeiraFiada.Modulacao
 {
@@ -36,7 +37,14 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
         /// <summary>Texto para relatórios (ex.: "Parede 123, trecho 2, fiada 1").</summary>
         public string Descricao { get; }
 
-        public SegmentoDeModulacao(LinhaDeBlocos linha, double comprimentoCm, TipoDePonta pontaInicio, TipoDePonta pontaFim, string descricao = "")
+        /// <summary>Tipo do encontro na ponta do início (L, T, cruz…); null se desconhecido.</summary>
+        public TipoDeNo? NoDoInicio { get; }
+
+        /// <summary>Tipo do encontro na ponta do fim; null se desconhecido.</summary>
+        public TipoDeNo? NoDoFim { get; }
+
+        public SegmentoDeModulacao(LinhaDeBlocos linha, double comprimentoCm, TipoDePonta pontaInicio, TipoDePonta pontaFim, string descricao = "",
+                                   TipoDeNo? noDoInicio = null, TipoDeNo? noDoFim = null)
         {
             Linha = linha ?? throw new ArgumentNullException(nameof(linha));
 
@@ -47,9 +55,28 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
             PontaInicio = pontaInicio;
             PontaFim = pontaFim;
             Descricao = descricao;
+            NoDoInicio = noDoInicio;
+            NoDoFim = noDoFim;
         }
 
         public bool AlgumaPontaLivre => PontaInicio == TipoDePonta.Livre || PontaFim == TipoDePonta.Livre;
+
+        /// <summary>
+        /// A ponta para encostada, perpendicular, no 54 da outra parede: encontro num T (esta é o pé) ou numa cruz
+        /// (esta é a que para) — nesses encontros a parede que passa leva o 54 centrado.
+        /// </summary>
+        public bool PontaEncostaNo54(bool doInicio)
+        {
+            var (ponta, no) = doInicio ? (PontaInicio, NoDoInicio) : (PontaFim, NoDoFim);
+            return ponta == TipoDePonta.Encontro && (no is TipoDeNo.T or TipoDeNo.Cruz);
+        }
+
+        /// <summary>A ponta para na face da outra parede num L (amarração do L).</summary>
+        public bool PontaEhAmarracaoDeL(bool doInicio)
+        {
+            var (ponta, no) = doInicio ? (PontaInicio, NoDoInicio) : (PontaFim, NoDoFim);
+            return ponta == TipoDePonta.Encontro && no == TipoDeNo.L;
+        }
 
         public override string ToString() => $"{Descricao} {ComprimentoCm:0.##} cm {PontaInicio}→{PontaFim} ({Linha.Id})";
     }

@@ -8,10 +8,12 @@ A lógica de geometria (grafo, segmentos, gerador de candidatos) não tem prefer
 | Quero… | Onde |
 |---|---|
 | Mudar a preferência de uma peça (ex.: 9 mais caro que dois 4) | `Linhas/Linha14.cs` → `CustoDasPecas` (só números) |
-| Permitir ou proibir uma peça na quina do L | `Linhas/Linha14.cs` → coluna "na quina" (`null` = proibida) |
+| Permitir ou proibir uma peça na quina do L ou na ponta livre | `Linhas/Linha14.cs` → colunas "na quina" e "na ponta livre" (`null` = proibida) |
+| Proibir uma peça encostada (perpendicular) no 54 do T/cruz | `Linhas/Linha14.cs` → `PodeEncostarNo54: false` |
+| Deixar um compensador ficar na amarração do L | `Linhas/Linha14.cs` → `PodeFicarNaAmarracaoDoL: true` |
 | Avisar o usuário quando uma peça for usada fora da ponta livre | `Linhas/Linha14.cs` → `AvisarNoTrecho: true` |
 | Limitar quantas peças de um tipo cabem num trecho | `Linhas/Linha14.cs` → `MaximoPorTrecho` |
-| Mudar o peso de uma regra de posição (compensador no miolo, ao lado do 54…) | `Regras/Preferencias/PosicaoEFolga.cs` → `PesoDeFabrica` |
+| Mudar o peso de uma regra de posição (compensador no meio da parede, ao lado do 54…) | `Regras/Preferencias/PosicaoEFolga.cs` → `PesoDeFabrica` |
 | Ligar/desligar uma regra | `Regras/RegistroDeRegras.cs` (uma linha por regra) |
 | Mudar a amarração entre a 1ª e a 2ª fiada | `Regras/Amarracao/RegrasDeAmarracao.cs` |
 | Mudar quem passa no L (convenção) | `Regras/QuemPassa/DecisaoDeQuemPassa.cs` + configuração `RegrasDeQuemPassa` |
@@ -19,7 +21,7 @@ A lógica de geometria (grafo, segmentos, gerador de candidatos) não tem prefer
 
 ## Pastas
 
-- `Restricoes/` — eliminam o candidato (não fecha, peça proibida na quina, passou do comprimento, compensadores vizinhos).
+- `Restricoes/` — eliminam o candidato (peça proibida no lugar, 9 encostado no 54, passou do comprimento, compensadores vizinhos).
 - `Preferencias/` — somam custo; vence o menor. A principal é `CustoDasPecasNoTrecho`, que lê a tabela da linha.
 - `Amarracao/` — custo entre a 1ª fiada e a 2ª prevista (junta a prumo, amarração fraca).
 - `QuemPassa/` — quem passa em cada encontro na 1ª fiada; a 2ª é sempre o inverso.

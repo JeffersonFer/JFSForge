@@ -1,6 +1,7 @@
 using JFSForge.Core.PrimeiraFiada.Configuracao;
 using JFSForge.Core.PrimeiraFiada.Linhas;
 using JFSForge.Core.PrimeiraFiada.Modulacao;
+using JFSForge.Core.PrimeiraFiada.Nos;
 using JFSForge.Core.PrimeiraFiada.Regras;
 using JFSForge.Core.PrimeiraFiada.Regras.Preferencias;
 
@@ -127,15 +128,61 @@ namespace JFSForge.Core.Tests.PrimeiraFiada
         }
 
         [Fact]
-        public void CompensadorUnicoNaPonta()
+        public void CompensadorUnicoVaiParaOMeioDaParede()
         {
-            // 7 × 39 + 4 + 7 juntas = 284
+            // 7 × 39 + 4 + 7 juntas = 284. O 4 nunca na ponta livre e é empurrado para o meio do trecho.
             var resultado = Modular(BlocosDe14, 284, TipoDePonta.Livre, TipoDePonta.Encontro);
+            var candidato = resultado.Escolhido!.Candidato;
             var comprimentos = ComprimentosEscolhidos(resultado);
 
             Assert.Single(comprimentos, 4);
-            Assert.True(comprimentos[0] == 4 || comprimentos[^1] == 4);
-            Assert.Contains(resultado.Escolhido!.Parcelas, parcela => parcela.RegraId == "custo-das-pecas");
+            Assert.True(candidato.EstaNoMiolo(Array.IndexOf(comprimentos, 4)), candidato.Resumo());
+        }
+
+        [Fact]
+        public void CompensadorNuncaNaPontaLivre()
+        {
+            // Trecho curto entre ponta livre e encontro: mesmo sem miolo, o 4/9 não pode ficar na ponta livre.
+            foreach (var comprimento in new double[] { 44, 49, 84, 89 })
+            {
+                var resultado = Modular(BlocosDe14, comprimento, TipoDePonta.Encontro, TipoDePonta.Livre);
+                if (resultado.Escolhido == null)
+                    continue;
+
+                Assert.False(resultado.Escolhido.Candidato.Pecas[^1].Cumpre(PapelPeca.Compensador), $"{comprimento}: {resultado.Escolhido.Candidato.Resumo()}");
+            }
+        }
+
+        [Fact]
+        public void NoveNuncaEncostadoNo54DoTOuDaCruz()
+        {
+            // Pé do T / parede que para na cruz: a ponta encosta no 54. 89 = 39 + 39 + 9 (+2 juntas): o 9 não pode ficar ali.
+            var linha = Core.PrimeiraFiada.Linhas.RegistroDeLinhas.PorId("14")!;
+            foreach (var tipoDoNo in new[] { TipoDeNo.T, TipoDeNo.Cruz })
+            {
+                var segmento = new SegmentoDeModulacao(linha, 89, TipoDePonta.Encontro, TipoDePonta.Encontro, "teste",
+                                                       noDoInicio: tipoDoNo, noDoFim: tipoDoNo);
+                var resultado = AvaliadorDeModulacao.Modular(segmento, ConfiguracaoPrimeiraFiada.Fabrica());
+                if (resultado.Escolhido == null)
+                    continue;
+
+                var pecas = resultado.Escolhido.Candidato.Pecas;
+                Assert.NotEqual(9, pecas[0].ComprimentoCm);
+                Assert.NotEqual(9, pecas[^1].ComprimentoCm);
+            }
+        }
+
+        [Fact]
+        public void QuatroPodeFicarNaAmarracaoDoL()
+        {
+            // Ponta que para num L: o 4 encostado perpendicular ao bloco que entra no nó não é empurrado para o meio.
+            var linha = Core.PrimeiraFiada.Linhas.RegistroDeLinhas.PorId("14")!;
+            var segmento = new SegmentoDeModulacao(linha, 44, TipoDePonta.Encontro, TipoDePonta.Encontro, "teste",
+                                                   noDoInicio: TipoDeNo.L, noDoFim: TipoDeNo.L);
+            var resultado = AvaliadorDeModulacao.Modular(segmento, ConfiguracaoPrimeiraFiada.Fabrica());
+
+            Assert.Equal(new[] { 4, 39 }, resultado.Escolhido!.Candidato.Pecas.Select(peca => peca.ComprimentoCm).OrderBy(comprimento => comprimento));
+            Assert.DoesNotContain(resultado.Escolhido.Parcelas, parcela => parcela.RegraId == "compensador-no-meio-da-parede");
         }
 
         [Fact]
@@ -211,14 +258,14 @@ namespace JFSForge.Core.Tests.PrimeiraFiada
             var resultado = Modular(BlocosDe14, 19, TipoDePonta.Canto, TipoDePonta.Encontro);
 
             Assert.Null(resultado.Escolhido);
-            Assert.True(resultado.EliminacoesPorRegra.ContainsKey("peca-permitida-na-quina"));
+            Assert.True(resultado.EliminacoesPorRegra.ContainsKey("peca-permitida-no-lugar"));
         }
 
         [Fact]
         public void RegraDesligadaNaConfiguracaoNaoSeAplica()
         {
             var configuracao = ConfiguracaoPrimeiraFiada.Fabrica();
-            configuracao.Regras["peca-permitida-na-quina"] = new AjusteDeRegra { Ligada = false };
+            configuracao.Regras["peca-permitida-no-lugar"] = new AjusteDeRegra { Ligada = false };
 
             var resultado = Modular(BlocosDe14, 19, TipoDePonta.Canto, TipoDePonta.Encontro, configuracao);
 

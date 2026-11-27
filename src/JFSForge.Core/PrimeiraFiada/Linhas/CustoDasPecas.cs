@@ -15,19 +15,26 @@ namespace JFSForge.Core.PrimeiraFiada.Linhas
 
     /// <summary>
     /// Custo de uma peça conforme o lugar em que ela fica. Custo 0 = peça desejada ali; quanto maior, mais rara.
-    /// <see cref="NaQuina"/> = null quer dizer que a peça não pode ser a peça da quina.
+    /// null num lugar quer dizer que a peça é proibida ali.
     /// </summary>
     /// <param name="NoTrecho">Custo em posição comum do trecho.</param>
-    /// <param name="NaQuina">Custo como peça da quina do L (null = não pode).</param>
-    /// <param name="NaPontaLivre">Custo na ponta livre.</param>
+    /// <param name="NaQuina">Custo como peça da quina do L (null = proibida).</param>
+    /// <param name="NaPontaLivre">Custo na ponta livre, fim de parede (null = proibida).</param>
     /// <param name="AvisarNoTrecho">Avisar o usuário quando a peça for usada em posição comum do trecho.</param>
     /// <param name="MaximoPorTrecho">Quantas dessas peças o gerador pode usar num trecho (o inteiro não tem limite).</param>
+    /// <param name="PodeEncostarNo54">false = nunca na ponta que para encostada, perpendicular, no 54 de um T ou de uma cruz.</param>
+    /// <param name="PodeFicarNaAmarracaoDoL">
+    /// true = como compensador, pode ficar na ponta que para num L (perpendicular ao bloco que entra no nó) sem ser
+    /// empurrado para o meio da parede.
+    /// </param>
     public sealed record CustoDaPeca(
         double NoTrecho,
         double? NaQuina,
-        double NaPontaLivre,
+        double? NaPontaLivre,
         bool AvisarNoTrecho = false,
-        int MaximoPorTrecho = 2)
+        int MaximoPorTrecho = 2,
+        bool PodeEncostarNo54 = true,
+        bool PodeFicarNaAmarracaoDoL = false)
     {
         public double? No(LugarDaPeca lugar) => lugar switch
         {
@@ -55,5 +62,8 @@ namespace JFSForge.Core.PrimeiraFiada.Linhas
             => custoPorComprimento.TryGetValue(comprimentoCm, out var custo) ? custo : new CustoDaPeca(0, null, 0);
 
         public bool PodeSerQuina(PecaDaLinha peca) => Da(peca.ComprimentoCm).NaQuina != null;
+
+        /// <summary>A peça é permitida nesse lugar (custo não nulo).</summary>
+        public bool PermitidaNo(PecaDaLinha peca, LugarDaPeca lugar) => Da(peca.ComprimentoCm).No(lugar) != null;
     }
 }

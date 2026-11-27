@@ -160,8 +160,12 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
             }
         }
 
+        /// <summary>Até quantas peças especiais ficam no miolo do trecho (separadas por um inteiro entre elas).</summary>
+        private const int MaximoDePecasNoMiolo = 2;
+
         /// <summary>
-        /// Distribui as especiais entre início, fim e (no máximo uma) miolo; varia a ordem dentro dos grupos.
+        /// Distribui as especiais entre início, fim e miolo (até <see cref="MaximoDePecasNoMiolo"/>, centradas no trecho e
+        /// separadas por um inteiro); varia a ordem dentro dos grupos.
         /// </summary>
         private static IEnumerable<List<PecaDaLinha>> Arranjos(List<PecaDaLinha> especiais, PecaDaLinha blocoInteiro, int quantidadeDeInteiros)
         {
@@ -170,18 +174,13 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
                 .Select(grupo => (peca: grupo.First(), quantidade: grupo.Count()))
                 .ToList();
 
-            // Opções de miolo: nenhuma, ou uma peça de cada tipo (só faz sentido com inteiros dos dois lados).
-            var opcoesDePecaNoMiolo = new List<PecaDaLinha?> { null };
-            if (quantidadeDeInteiros >= 2)
-                opcoesDePecaNoMiolo.AddRange(especiaisPorTipo.Select(tipo => (PecaDaLinha?)tipo.peca));
-
-            foreach (var pecaNoMiolo in opcoesDePecaNoMiolo)
+            foreach (var pecasNoMiolo in OpcoesDeMiolo(especiaisPorTipo, quantidadeDeInteiros))
             {
                 var restantesPorTipo = new List<(PecaDaLinha peca, int quantidade)>();
                 foreach (var tipo in especiaisPorTipo)
                 {
-                    var tiraUmaParaOMiolo = pecaNoMiolo != null && pecaNoMiolo.ComprimentoCm == tipo.peca.ComprimentoCm;
-                    var quantidade = tipo.quantidade - (tiraUmaParaOMiolo ? 1 : 0);
+                    var usadasNoMiolo = pecasNoMiolo.Count(peca => peca.ComprimentoCm == tipo.peca.ComprimentoCm);
+                    var quantidade = tipo.quantidade - usadasNoMiolo;
                     if (quantidade > 0) restantesPorTipo.Add((tipo.peca, quantidade));
                 }
 
@@ -201,19 +200,59 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
                     foreach (var ordemDoFim in OrdensDoGrupo(grupoDoFim, grupoDoInicio: false))
                     {
                         var sequencia = new List<PecaDaLinha>(ordemDoInicio);
-                        var inteirosAntesDoMiolo = quantidadeDeInteiros / 2;
 
-                        sequencia.AddRange(Enumerable.Repeat(blocoInteiro, pecaNoMiolo == null ? quantidadeDeInteiros : inteirosAntesDoMiolo));
-                        if (pecaNoMiolo != null)
+                        if (pecasNoMiolo.Count == 0)
                         {
-                            sequencia.Add(pecaNoMiolo);
-                            sequencia.AddRange(Enumerable.Repeat(blocoInteiro, quantidadeDeInteiros - inteirosAntesDoMiolo));
+                            sequencia.AddRange(Enumerable.Repeat(blocoInteiro, quantidadeDeInteiros));
+                        }
+                        else
+                        {
+                            // Um inteiro entre cada peça do miolo; os demais divididos dos dois lados.
+                            var inteirosDosLados = quantidadeDeInteiros - (pecasNoMiolo.Count - 1);
+                            var inteirosAntesDoMiolo = inteirosDosLados / 2;
+
+                            sequencia.AddRange(Enumerable.Repeat(blocoInteiro, inteirosAntesDoMiolo));
+                            for (var indice = 0; indice < pecasNoMiolo.Count; indice++)
+                            {
+                                if (indice > 0)
+                                    sequencia.Add(blocoInteiro);
+                                sequencia.Add(pecasNoMiolo[indice]);
+                            }
+                            sequencia.AddRange(Enumerable.Repeat(blocoInteiro, inteirosDosLados - inteirosAntesDoMiolo));
                         }
 
                         sequencia.AddRange(ordemDoFim);
                         yield return sequencia;
                     }
                 }
+            }
+        }
+
+        /// <summary>
+        /// Opções de peças no miolo: nenhuma, uma de cada tipo, ou duas (em cada ordem). Precisa de pelo menos um inteiro de
+        /// cada lado e um entre elas.
+        /// </summary>
+        private static IEnumerable<List<PecaDaLinha>> OpcoesDeMiolo(List<(PecaDaLinha peca, int quantidade)> especiaisPorTipo, int quantidadeDeInteiros)
+        {
+            yield return new List<PecaDaLinha>();
+
+            if (quantidadeDeInteiros < 2)
+                yield break;
+
+            foreach (var tipo in especiaisPorTipo)
+                yield return new List<PecaDaLinha> { tipo.peca };
+
+            if (MaximoDePecasNoMiolo < 2 || quantidadeDeInteiros < 3)
+                yield break;
+
+            foreach (var primeiro in especiaisPorTipo)
+            foreach (var segundo in especiaisPorTipo)
+            {
+                var mesmoTipo = primeiro.peca.ComprimentoCm == segundo.peca.ComprimentoCm;
+                if (mesmoTipo && primeiro.quantidade < 2)
+                    continue;
+
+                yield return new List<PecaDaLinha> { primeiro.peca, segundo.peca };
             }
         }
 

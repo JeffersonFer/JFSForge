@@ -29,7 +29,8 @@ namespace JFSForge.Core.PrimeiraFiada.Regras
         public static IReadOnlyList<IRegraDeModulacao> Gerais { get; } = new IRegraDeModulacao[]
         {
             // Restrições (eliminam o candidato) — Regras/Restricoes
-            new PecaPermitidaNaQuina(),
+            new PecaPermitidaNoLugar(),    // quina e ponta livre, pela tabela da linha
+            new NuncaEncostadaNo54(),      // 9 nunca perpendicular ao 54
             new MedidasDentroDosLimites(),
             new NaoPassarDoComprimento(),
             new CompensadoresSeparados(),  // 4 e 9 nunca lado a lado
@@ -37,7 +38,7 @@ namespace JFSForge.Core.PrimeiraFiada.Regras
             // Preferências (somam custo) — Regras/Preferencias
             new CustoDasPecasNoTrecho(),   // tabela de custo das peças, no arquivo de cada linha
             new MenosPecas(),
-            new CompensadorForaDoMiolo(),
+            new CompensadorNoMeioDaParede(),           // 4 e 9 empurrados para o meio (o 4 pode ficar na amarração do L)
             new CompensadorAoLadoDoCinquentaEQuatro(),  // evitar ao máximo 4 ou 9 encostado no 54
             new FolgaMinima(),
         };

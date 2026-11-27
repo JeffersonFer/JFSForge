@@ -13,15 +13,16 @@ namespace JFSForge.Core.PrimeiraFiada.Linhas
         public const string Id = "19";
 
         /// <summary>
-        /// Preferência das peças da linha 19. Provisória: ainda não revisada com o usuário (a revisão começou pela linha 14).
+        /// Preferência das peças da linha 19. Provisória: ainda não revisada com o usuário (a revisão começou pela linha 14);
+        /// 4 e 9 seguem as mesmas regras de lugar da linha 14.
         /// </summary>
         public static TabelaDeCustoDasPecas CustoDasPecas { get; } = new(new Dictionary<int, CustoDaPeca>
         {
             //                 no trecho   na quina   na ponta livre
             [39] = new CustoDaPeca(0,       0,         0),
             [19] = new CustoDaPeca(5,       null,      0),
-            [9]  = new CustoDaPeca(30,      null,      30),
-            [4]  = new CustoDaPeca(10,      null,      10, MaximoPorTrecho: 4),
+            [9]  = new CustoDaPeca(30,      null,      null, PodeEncostarNo54: false),
+            [4]  = new CustoDaPeca(10,      null,      null, MaximoPorTrecho: 4, PodeFicarNaAmarracaoDoL: true),
         });
 
         public static LinhaDeBlocos Criar() => new LinhaDeBlocos(

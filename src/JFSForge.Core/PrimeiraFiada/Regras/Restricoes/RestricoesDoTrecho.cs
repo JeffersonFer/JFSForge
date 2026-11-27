@@ -4,14 +4,48 @@ using JFSForge.Core.PrimeiraFiada.Modulacao;
 namespace JFSForge.Core.PrimeiraFiada.Regras.Restricoes
 {
     /// <summary>
-    /// Na ponta em que a parede passa no canto, a peça da quina precisa ser uma que a tabela da linha aceita na quina
-    /// (linha 14: 34, 39 ou 54). Peças curtas não atravessam a outra parede.
+    /// A peça de cada ponta precisa ser permitida naquele lugar pela tabela da linha (custo null = proibida):
+    /// na quina do L (linha 14: 34, 39 ou 54) e na ponta livre (linha 14: 4 e 9 nunca).
     /// </summary>
-    public sealed class PecaPermitidaNaQuina : IRegraDeModulacao
+    public sealed class PecaPermitidaNoLugar : IRegraDeModulacao
     {
-        public string Id => "peca-permitida-na-quina";
-        public string Nome => "Peça permitida na quina";
-        public string Descricao => "Na ponta que passa no canto, a peça da quina deve ser uma das aceitas na quina pela tabela da linha.";
+        public string Id => "peca-permitida-no-lugar";
+        public string Nome => "Peça permitida no lugar";
+        public string Descricao => "A peça da quina e a da ponta livre devem ser permitidas nesses lugares pela tabela da linha.";
+        public TipoDeRegra Tipo => TipoDeRegra.Restricao;
+        public double PesoDeFabrica => 1;
+
+        public ResultadoDeRegra Avaliar(Candidato candidato, ContextoDeAvaliacao contexto)
+        {
+            var pecas = candidato.Pecas;
+            var segmento = candidato.Segmento;
+
+            if (segmento.PontaInicio == TipoDePonta.Canto && pecas.Count == 0)
+                return ResultadoDeRegra.Eliminar("o início passa no canto e não tem peça");
+            if (segmento.PontaFim == TipoDePonta.Canto && pecas.Count == 0)
+                return ResultadoDeRegra.Eliminar("o fim passa no canto e não tem peça");
+
+            var tabela = segmento.Linha.CustoDasPecas;
+            for (var indice = 0; indice < pecas.Count; indice++)
+            {
+                var lugar = Preferencias.CustoDasPecasNoTrecho.LugarNoTrecho(candidato, indice);
+                if (!tabela.PermitidaNo(pecas[indice], lugar))
+                    return ResultadoDeRegra.Eliminar($"peça de {pecas[indice].ComprimentoCm} proibida {(lugar == LugarDaPeca.NaQuina ? "na quina" : "na ponta livre")}");
+            }
+
+            return ResultadoDeRegra.Ok;
+        }
+    }
+
+    /// <summary>
+    /// Peça marcada na tabela com <see cref="CustoDaPeca.PodeEncostarNo54"/> = false (linha 14: o 9) nunca fica na ponta que
+    /// para encostada, perpendicular, no 54 de um T ou de uma cruz.
+    /// </summary>
+    public sealed class NuncaEncostadaNo54 : IRegraDeModulacao
+    {
+        public string Id => "nunca-encostada-no-54";
+        public string Nome => "Peça que nunca encosta no 54";
+        public string Descricao => "O 9 nunca fica perpendicular ao 54 (ponta que para no T ou na cruz).";
         public TipoDeRegra Tipo => TipoDeRegra.Restricao;
         public double PesoDeFabrica => 1;
 
@@ -21,11 +55,14 @@ namespace JFSForge.Core.PrimeiraFiada.Regras.Restricoes
             var segmento = candidato.Segmento;
             var tabela = segmento.Linha.CustoDasPecas;
 
-            if (segmento.PontaInicio == TipoDePonta.Canto && (pecas.Count == 0 || !tabela.PodeSerQuina(pecas[0])))
-                return ResultadoDeRegra.Eliminar("o início passa no canto e a primeira peça não pode ser quina");
+            if (pecas.Count == 0)
+                return ResultadoDeRegra.Ok;
 
-            if (segmento.PontaFim == TipoDePonta.Canto && (pecas.Count == 0 || !tabela.PodeSerQuina(pecas[^1])))
-                return ResultadoDeRegra.Eliminar("o fim passa no canto e a última peça não pode ser quina");
+            if (segmento.PontaEncostaNo54(doInicio: true) && !tabela.Da(pecas[0].ComprimentoCm).PodeEncostarNo54)
+                return ResultadoDeRegra.Eliminar($"peça de {pecas[0].ComprimentoCm} encostada no 54 (início)");
+
+            if (segmento.PontaEncostaNo54(doInicio: false) && !tabela.Da(pecas[^1].ComprimentoCm).PodeEncostarNo54)
+                return ResultadoDeRegra.Eliminar($"peça de {pecas[^1].ComprimentoCm} encostada no 54 (fim)");
 
             return ResultadoDeRegra.Ok;
         }

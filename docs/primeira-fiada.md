@@ -153,7 +153,13 @@ já pensada para a amarração das fiadas de cima.
   - **Compensadores (4 e 9) nunca lado a lado**: virou restrição (`CompensadoresSeparados`).
   - **Compensador ao lado do 54: evitar ao máximo** (`CompensadorAoLadoDoCinquentaEQuatro`, peso 200 — acima do 54 na
     quina e do 9, abaixo do 19 no trecho). Vale para o 54 fixo do T/cruz e para um 54 dentro do trecho.
-  - Ficaram para revisar depois: menos peças (1), compensador fora do miolo (20),
+  - **4 e 9**: nunca na ponta livre (tabela: `null` na ponta livre); **empurrados para o meio da parede**
+    (`CompensadorNoMeioDaParede`, peso 50, substitui "compensador fora do miolo", que fazia o contrário); o gerador aceita
+    até 2 especiais no miolo, separadas por um inteiro. Exceção: o **4 pode ficar na amarração do L** (ponta que para
+    num L, perpendicular ao bloco que entra no nó). O **9 nunca perpendicular ao 54** (`NuncaEncostadaNo54`: ponta que
+    para num T ou numa cruz). Os trechos guardam o tipo de nó de cada ponta (`NoDoInicio`, `NoDoFim`).
+    Limitação: o 54 usado como quina de L não é visto pela outra parede (ela não sabe qual peça fez a quina).
+  - Ficaram para revisar depois: menos peças (1),
     folga mínima (4/cm). Linha 19: tabela provisória, ainda não revisada.
 
 ### D11 — Aberturas e elementos estruturais

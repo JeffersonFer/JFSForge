@@ -155,9 +155,10 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
             var fixas = new List<PecaFixaPosicionada>();
             var inicioDoSegmentoAtual = posicaoDoInicio;
             var pontaDoSegmentoAtual = pontaDoInicio;
+            TipoDeNo? noDoSegmentoAtual = linha.NoInicial.Tipo;
             var numeroDaParte = 1;
 
-            void FecharSegmento(double fimDoSegmento, TipoDePonta pontaDoFimDoSegmento)
+            void FecharSegmento(double fimDoSegmento, TipoDePonta pontaDoFimDoSegmento, TipoDeNo? noDoFimDoSegmento)
             {
                 var comprimento = fimDoSegmento - inicioDoSegmentoAtual;
 
@@ -169,7 +170,8 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
 
                 if (comprimento > tolerancias.FechamentoCm)
                 {
-                    var segmento = new SegmentoDeModulacao(blocos, comprimento, pontaDoSegmentoAtual, pontaDoFimDoSegmento, $"{descricao}, parte {numeroDaParte}");
+                    var segmento = new SegmentoDeModulacao(blocos, comprimento, pontaDoSegmentoAtual, pontaDoFimDoSegmento, $"{descricao}, parte {numeroDaParte}",
+                                                           noDoSegmentoAtual, noDoFimDoSegmento);
                     segmentos.Add(new SegmentoPosicionado(segmento, inicioDoSegmentoAtual));
                     numeroDaParte++;
                 }
@@ -182,9 +184,10 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
 
                 if (evento.PecaFixa == null)
                 {
-                    FecharSegmento(evento.Inicio, TipoDePonta.Encontro);
+                    FecharSegmento(evento.Inicio, TipoDePonta.Encontro, evento.No?.Tipo);
                     inicioDoSegmentoAtual = evento.Fim;
                     pontaDoSegmentoAtual = TipoDePonta.Encontro;
+                    noDoSegmentoAtual = evento.No?.Tipo;
                     continue;
                 }
 
@@ -196,13 +199,14 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
                     continue;
                 }
 
-                FecharSegmento(evento.Inicio - junta, TipoDePonta.PecaFixa);
+                FecharSegmento(evento.Inicio - junta, TipoDePonta.PecaFixa, evento.No?.Tipo);
                 fixas.Add(new PecaFixaPosicionada(evento.PecaFixa, evento.Inicio, evento.No!));
                 inicioDoSegmentoAtual = evento.Fim + junta;
                 pontaDoSegmentoAtual = TipoDePonta.PecaFixa;
+                noDoSegmentoAtual = evento.No?.Tipo;
             }
 
-            FecharSegmento(posicaoDoFim, pontaDoFim);
+            FecharSegmento(posicaoDoFim, pontaDoFim, linha.NoFinal.Tipo);
 
             return new SegmentosDaFiada(linha, blocos, segmentos, fixas, avisos);
         }

@@ -16,23 +16,42 @@ namespace JFSForge.Core.PrimeiraFiada.Regras.Preferencias
             => ResultadoDeRegra.Custar(candidato.Quantidade);
     }
 
-    /// <summary>Compensador nas pontas do trecho, não entre blocos inteiros.</summary>
-    public sealed class CompensadorForaDoMiolo : IRegraDeModulacao
+    /// <summary>
+    /// Compensadores (4 e 9) empurrados para o meio da parede — combinado com o usuário (substitui a regra herdada
+    /// "compensador fora do miolo", que fazia o contrário). Compensador que não está no miolo (entre inteiros) custa pontos.
+    /// Exceção: peça marcada com <see cref="CustoDaPeca.PodeFicarNaAmarracaoDoL"/> (linha 14: o 4) na ponta que para num L,
+    /// perpendicular ao bloco que entra no nó.
+    /// </summary>
+    public sealed class CompensadorNoMeioDaParede : IRegraDeModulacao
     {
-        public string Id => "compensador-fora-do-miolo";
-        public string Nome => "Compensador fora do miolo";
-        public string Descricao => "Compensador entre blocos inteiros custa pontos.";
+        public string Id => "compensador-no-meio-da-parede";
+        public string Nome => "Compensador no meio da parede";
+        public string Descricao => "Compensador fora do miolo do trecho custa pontos (o 4 pode ficar na amarração do L).";
         public TipoDeRegra Tipo => TipoDeRegra.Preferencia;
-        public double PesoDeFabrica => 20;
+        public double PesoDeFabrica => 50;
 
         public ResultadoDeRegra Avaliar(Candidato candidato, ContextoDeAvaliacao contexto)
         {
+            var pecas = candidato.Pecas;
+            var segmento = candidato.Segmento;
+            var tabela = segmento.Linha.CustoDasPecas;
             var quantidade = 0;
-            for (var indice = 0; indice < candidato.Pecas.Count; indice++)
-                if (candidato.Pecas[indice].Cumpre(PapelPeca.Compensador) && candidato.EstaNoMiolo(indice))
-                    quantidade++;
 
-            return ResultadoDeRegra.Custar(quantidade, quantidade > 0 ? $"{quantidade} compensador(es) no miolo" : null);
+            for (var indice = 0; indice < pecas.Count; indice++)
+            {
+                var peca = pecas[indice];
+                if (!peca.Cumpre(PapelPeca.Compensador) || candidato.EstaNoMiolo(indice))
+                    continue;
+
+                var naAmarracaoDoL = (indice == 0 && segmento.PontaEhAmarracaoDeL(doInicio: true))
+                                  || (indice == pecas.Count - 1 && segmento.PontaEhAmarracaoDeL(doInicio: false));
+                if (naAmarracaoDoL && tabela.Da(peca.ComprimentoCm).PodeFicarNaAmarracaoDoL)
+                    continue;
+
+                quantidade++;
+            }
+
+            return ResultadoDeRegra.Custar(quantidade, quantidade > 0 ? $"{quantidade} compensador(es) fora do meio da parede" : null);
         }
     }
 
