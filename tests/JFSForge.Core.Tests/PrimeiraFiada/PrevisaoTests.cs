@@ -133,6 +133,53 @@ namespace JFSForge.Core.Tests.PrimeiraFiada
             Assert.Empty(planoComInterna.Desvios);
         }
 
+        /// <summary>Planta do primeiro teste no Revit (relativa ao canto de baixo à esquerda); a parede 7 cruza o topo.</summary>
+        private static EixoDeParede[] PlantaDoPrimeiroTesteNoRevit(double posicaoDaParedeQueCruza) => new[]
+        {
+            Parede("1", 0, 240, 440, 240, ordem: 1), Parede("2", 440, 240, 440, 0, ordem: 2),
+            Parede("3", 440, 0, 0, 0, ordem: 3), Parede("4", 0, 0, 0, 240, ordem: 4),
+            Parede("5", 220, 240, 220, 150, ordem: 5), Parede("6", 220, 150, 440, 150, ordem: 6),
+            Parede("7", posicaoDaParedeQueCruza, 0, posicaoDaParedeQueCruza, 340, ordem: 7),
+            Parede("8", posicaoDaParedeQueCruza, 340, posicaoDaParedeQueCruza + 170, 340, ordem: 8),
+        };
+
+        [Fact]
+        public void PlantaDoRevit_ParedesNoModuloFechamAsDuasFiadas()
+        {
+            // Inclui a parede 5 (90 cm entre um T e um L): na 2ª fiada precisa de 34 + 19 + 9 + 4 + 34,
+            // que o limite de peças especiais por segmento bloqueava.
+            var plano = PlanejadorComPrevisao.Planejar(PlantaDoPrimeiroTesteNoRevit(115), ConfiguracaoPrimeiraFiada.Fabrica());
+
+            Assert.All(plano.Linhas, linha =>
+            {
+                Assert.True(linha.PrimeiraFiada.Completa, $"1ª fiada incompleta: {string.Join(", ", linha.Linha.Paredes)}");
+                Assert.True(linha.SegundaFiadaPrevista.Completa, $"2ª fiada incompleta: {string.Join(", ", linha.Linha.Paredes)}");
+            });
+        }
+
+        [Fact]
+        public void PlantaDoRevit_ParedeForaDoModuloDeixaALinhaDoTIncompletaComAviso()
+        {
+            // A 113 cm do eixo do canto a peça de T (54 centrada) fica 2 cm fora da grade de 5 cm.
+            var plano = PlanejadorComPrevisao.Planejar(PlantaDoPrimeiroTesteNoRevit(113), ConfiguracaoPrimeiraFiada.Fabrica());
+
+            var linhaDeBaixo = plano.LinhaDaParede("3");
+            Assert.False(linhaDeBaixo.PrimeiraFiada.Completa);
+            Assert.Contains(linhaDeBaixo.PrimeiraFiada.Avisos, aviso => aviso.Contains("sem modulação"));
+        }
+
+        [Fact]
+        public void ModoComLimiar_NuncaFicaPiorQueARegra()
+        {
+            foreach (var paredes in new[] { SalaComParedeInterna(), PlantaDoPrimeiroTesteNoRevit(115) })
+            {
+                var plano = PlanejadorComPrevisao.Planejar(paredes, ConfiguracaoPrimeiraFiada.Fabrica());
+                Assert.True(plano.CustoTotal <= plano.CustoPelaRegra + 1e-9);
+                if (plano.Desvios.Count > 0)
+                    Assert.True(plano.CustoPelaRegra - plano.CustoTotal > OpcoesDeOtimizacao.FaixaLimiar.Fabrica);
+            }
+        }
+
         [Fact]
         public void DecisaoFixaPorBlocoExistenteNaoEhOtimizada()
         {

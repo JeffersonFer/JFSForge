@@ -9,11 +9,12 @@ namespace JFSForge.Revit.Services.PrimeiraFiada
         public static string Resumo(PlanoDaPrimeiraFiada plano, IReadOnlyList<ParedeLida> processadas, IReadOnlyList<ParedeLida> vizinhas, IReadOnlyList<string> avisosDaLeitura)
         {
             var completas = plano.Linhas.Count(linha => linha.PrimeiraFiada.Completa);
+            var segundasCompletas = plano.Linhas.Count(linha => linha.SegundaFiadaPrevista.Completa);
             var quantidadeDePecas = plano.Linhas.Sum(linha => linha.PrimeiraFiada.Pecas.Count);
-            var quantidadeDeAvisos = avisosDaLeitura.Count + plano.Avisos.Count + plano.Linhas.Sum(linha => linha.PrimeiraFiada.Avisos.Count);
+            var quantidadeDeAvisos = avisosDaLeitura.Count + plano.Avisos.Count + plano.Linhas.Sum(linha => linha.SegundaFiadaPrevista.Avisos.Count);
 
             return $"Paredes processadas: {processadas.Count} | vizinhas consideradas: {vizinhas.Count}\n" +
-                   $"Linhas de modulação: {plano.Linhas.Count} ({completas} completas) | peças na 1ª fiada: {quantidadeDePecas}\n" +
+                   $"Linhas de modulação: {plano.Linhas.Count} | completas: 1ª fiada {completas}, 2ª prevista {segundasCompletas} | peças na 1ª fiada: {quantidadeDePecas}\n" +
                    $"Desvios da regra de quem passa: {plano.Desvios.Count} | avisos: {quantidadeDeAvisos}\n" +
                    $"Tempo de cálculo: {plano.Tempo.TotalMilliseconds:0} ms";
         }
@@ -47,10 +48,10 @@ namespace JFSForge.Revit.Services.PrimeiraFiada
             {
                 texto.AppendLine($"  Linha {linha.Linha.Id} — paredes {string.Join(", ", linha.Linha.Paredes)}");
                 texto.AppendLine($"    1ª fiada: {SequenciaDePecas(linha.PrimeiraFiada)}{(linha.PrimeiraFiada.Completa ? "" : "  (INCOMPLETA)")}");
-                texto.AppendLine($"    2ª prevista: {SequenciaDePecas(linha.SegundaFiadaPrevista)}");
+                texto.AppendLine($"    2ª prevista: {SequenciaDePecas(linha.SegundaFiadaPrevista)}{(linha.SegundaFiadaPrevista.Completa ? "" : "  (INCOMPLETA)")}");
                 if (linha.MotivosDeAmarracao.Count > 0)
                     texto.AppendLine($"    amarração: {string.Join("; ", linha.MotivosDeAmarracao)}");
-                foreach (var aviso in linha.PrimeiraFiada.Avisos)
+                foreach (var aviso in linha.PrimeiraFiada.Avisos.Concat(linha.SegundaFiadaPrevista.Avisos))
                     texto.AppendLine($"    aviso: {aviso}");
             }
 

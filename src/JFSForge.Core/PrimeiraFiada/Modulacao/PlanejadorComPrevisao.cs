@@ -223,9 +223,13 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
             var melhorCombinacao = combinacoes[0];
             var melhorAvaliacao = avaliacaoPelaRegra;
 
+            static string ChaveDaCombinacao(IEnumerable<int> encontrosInvertidos) => string.Join(",", encontrosInvertidos.OrderBy(noId => noId));
+            var custoPorCombinacao = new Dictionary<string, double> { [ChaveDaCombinacao(combinacoes[0])] = avaliacaoPelaRegra.custo };
+
             foreach (var combinacao in combinacoes.Skip(1))
             {
                 var avaliacao = Avaliar(combinacao);
+                custoPorCombinacao[ChaveDaCombinacao(combinacao)] = avaliacao.custo;
                 if (avaliacao.custo < melhorAvaliacao.custo - 1e-9)
                 {
                     melhorAvaliacao = avaliacao;
@@ -241,12 +245,39 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
                 return Avaliar(semEsteDesvio).custo - custoDaCombinacao;
             }
 
-            // Modo com limiar: o limiar vale por encontro. Desfaz, um a um, os desvios que sozinhos ganham menos que o limiar,
-            // até não sobrar nenhum abaixo dele (D15).
-            if (modo == ModoDeOtimizacao.ComLimiar)
-            {
-                var limiar = configuracao.Otimizacao.Limiar;
+            // Modo com limiar (D15). Uma combinação de desvios só vale se:
+            //   - ganha da regra por mais que o limiar, e
+            //   - cada desvio dela, sozinho, ganha mais que o limiar (voltar só ele para a regra encarece mais que o limiar).
+            // Entre as que valem, fica a de menor custo; se nenhuma vale, segue a regra.
+            var limiar = configuracao.Otimizacao.Limiar;
+            var todasAsCombinacoesTestadas = encontrosLivres.Count <= MaximoDeEncontrosLivresParaTestarTodasAsCombinacoes;
 
+            if (modo == ModoDeOtimizacao.ComLimiar && todasAsCombinacoesTestadas)
+            {
+                melhorCombinacao = combinacoes[0];
+                var menorCusto = avaliacaoPelaRegra.custo;
+
+                foreach (var combinacao in combinacoes.Skip(1))
+                {
+                    var custo = custoPorCombinacao[ChaveDaCombinacao(combinacao)];
+                    if (custo >= menorCusto - 1e-9 || avaliacaoPelaRegra.custo - custo <= limiar)
+                        continue;
+
+                    var cadaDesvioCompensa = combinacao.All(noId =>
+                        custoPorCombinacao[ChaveDaCombinacao(combinacao.Where(outroNoId => outroNoId != noId))] - custo > limiar);
+
+                    if (cadaDesvioCompensa)
+                    {
+                        melhorCombinacao = combinacao;
+                        menorCusto = custo;
+                    }
+                }
+
+                melhorAvaliacao = Avaliar(melhorCombinacao);
+            }
+            else if (modo == ModoDeOtimizacao.ComLimiar)
+            {
+                // Muitos encontros (só inversões isoladas foram testadas): desfaz os desvios mais fracos um a um.
                 while (melhorCombinacao.Count > 0)
                 {
                     var combinacaoAtual = new HashSet<int>(melhorCombinacao);
@@ -263,6 +294,14 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
                     combinacaoAtual.Remove(desvioMaisFraco.noId);
                     melhorCombinacao = combinacaoAtual;
                     melhorAvaliacao = Avaliar(combinacaoAtual);
+                }
+
+                // Cada desvio passou no limiar, mas o conjunto também precisa ganhar da regra pelo limiar:
+                // dois desvios que só se ajudam entre si podem, juntos, ficar piores que a regra.
+                if (melhorCombinacao.Count > 0 && avaliacaoPelaRegra.custo - melhorAvaliacao.custo <= limiar)
+                {
+                    melhorCombinacao = combinacoes[0];
+                    melhorAvaliacao = avaliacaoPelaRegra;
                 }
             }
 

@@ -202,7 +202,9 @@ Core/PrimeiraFiada/
 - Modo padrão **3 — otimização com limiar**: segue a regra do D9 e só desvia se o ganho (custo das regras D10 + previsão D13)
   superar o limiar configurado.
 - O limiar vale **por encontro**: cada desvio precisa ter ganho marginal (custo sem ele − custo com ele) acima do limiar.
-  Remove-se o desvio mais fraco até todos passarem. Assim um desvio forte não "carrega" outros fracos junto.
+  Entre todas as combinações testadas fica a de menor custo em que o conjunto ganha da regra por mais que o limiar
+  e cada desvio, sozinho, também (garante que nunca fica pior que a regra). Com mais de 10 encontros livres, desfaz
+  os desvios mais fracos um a um.
 - **Limiar de fábrica 100** (calibrado em 4 plantas de referência). Ganhos observados: 30–88 em encontros que tiram
   menos de duas juntas fracas, 160–448 nos que tiram de 3 a 9. Com 50 ou 100 o resultado é o mesmo; 100 fica no meio do vão
   e aguenta melhor a recalibração dos pesos. Em nenhuma planta houve junta a prumo nem seguindo só a regra (a inversão
@@ -321,7 +323,8 @@ Core/PrimeiraFiada/
   - modos SoRegra / Livre / ComLimiar (D15) e lista de desvios;
   - resultado de cada linha guardado pela combinação de decisões dos nós dela (inverter um canto só recalcula as linhas daquele canto);
   - aceita `paredesProcessadas` (só elas recebem blocos) e `decisoesFixas` (encontros decididos por blocos existentes).
-- Gerador: no máximo 4 peças especiais por segmento (`MaximoDePecasEspeciaisPorSegmento`).
+- Gerador: no máximo 4 peças especiais por segmento (`MaximoDePecasEspeciaisPorSegmento`), sem contar as peças de canto
+  que ocupam pontas de canto (uma parede curta com canto nas duas pontas pode precisar de 34 + 19 + 9 + 4 + 34).
 - **Desempenho medido** (planta de referência: perímetro 815 × 600 + duas paredes internas → cantos, T e cruz; 6 paredes, 9 encontros livres, 512 combinações):
   15,7 s antes das otimizações → **0,65 s** depois. Suíte inteira: ~1 s.
 - 9 testes novos (90 no total).
@@ -340,7 +343,10 @@ Core/PrimeiraFiada/
     de altura da 1ª fiada (base + 1 cm até base + 19 cm) de alguma selecionada.
 - `RelatorioDaPrimeiraFiada.cs`: resumo + detalhes (eixos lidos, vizinhas, encontros e quem passa, peças por linha
   como "34 + 39×7 + 19", 2ª prevista, amarração, desvios e avisos).
-- Compila em R25, R26 e R27. **Teste no Revit pendente** (com o usuário).
+- Compila em R25, R26 e R27. **Primeiro teste no Revit** (8 paredes, sala 440×240 com internas): eixos, núcleo e encontros
+  corretos. Mostrou: (1) parede interna 2 cm fora do módulo (113 cm do eixo do canto) → linha do T sem modulação;
+  (2) limite de especiais bloqueava parede curta; (3) modo com limiar podia ficar pior que a regra; (4) o relatório
+  não mostrava a 2ª fiada incompleta. (2), (3) e (4) corrigidos; (1) em aberto.
 
 ## Em aberto (próximos pontos)
 

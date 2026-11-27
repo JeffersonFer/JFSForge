@@ -21,8 +21,10 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
         private const int MaximoDePecasParaVariarAOrdem = 4;
 
         /// <summary>
-        /// Total máximo de peças especiais (não inteiras) num segmento. Combinações com mais especiais nunca vencem
-        /// (custam mais peças e mais compensadores) e multiplicavam o número de candidatos.
+        /// Total máximo de peças especiais (não inteiras) num segmento, <b>sem contar as peças de canto que ocupam
+        /// pontas de canto</b> do segmento. Mais especiais que isso não vencem e multiplicavam os candidatos.
+        /// Esses cantos ficam de fora porque uma parede curta com canto nas duas pontas pode precisar de
+        /// 34 + 19 + 9 + 4 + 34 (teste no Revit: parede de 90 cm entre um T e um L).
         /// </summary>
         public const int MaximoDePecasEspeciaisPorSegmento = 4;
 
@@ -56,9 +58,15 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
             var candidatos = new List<Candidato>();
             var sequenciasJaGeradas = new HashSet<string>();
 
+            var ehPecaDeCanto = pecasEspeciais.Select(peca => peca.Cumpre(PapelPeca.Canto)).ToArray();
+            var pontasDeCanto = (segmento.PontaInicio == TipoDePonta.Canto ? 1 : 0) + (segmento.PontaFim == TipoDePonta.Canto ? 1 : 0);
+
             foreach (var quantidadePorPeca in TodasAsQuantidades(limitePorPeca))
             {
-                if (quantidadePorPeca.Sum() > MaximoDePecasEspeciaisPorSegmento)
+                // Peças de canto que ocupam uma ponta de canto não entram na conta; as demais (canto usado como enchimento) entram.
+                var pecasDeCanto = quantidadePorPeca.Where((_, indice) => ehPecaDeCanto[indice]).Sum();
+                var especiaisQueContam = quantidadePorPeca.Sum() - Math.Min(pecasDeCanto, pontasDeCanto);
+                if (especiaisQueContam > MaximoDePecasEspeciaisPorSegmento)
                     continue;
 
                 var especiaisUsadas = new List<PecaDaLinha>();
