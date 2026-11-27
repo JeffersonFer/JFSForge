@@ -231,7 +231,7 @@ Core/PrimeiraFiada/
 | 3a. Gerador de candidatos e regras (segmento 1D) | ✅ concluída |
 | 3b. Segmentos a partir do grafo + decisão de quem passa (colineares, peça de T fixa) | ✅ concluída |
 | 4. Previsão da 2ª fiada e otimização | ✅ concluída |
-| 5. Comando no Revit | em andamento: 5a ✅ · 5b criar blocos · 5c parede com 1ª fiada (D4) · 5d vizinhas como restrição (D5) · 5e botão e relatório final |
+| 5. Comando no Revit | em andamento: 5a ✅ · 5b criar blocos ✅ (sem a marca de dono, que foi para a 5c) · 5c parede com 1ª fiada (D4) · 5d vizinhas como restrição (D5) · 5e botão e relatório final |
 | 6. Gravação das configurações e janela React | pendente |
 | 7. Conferência de donos | pendente |
 | 8. Versão sempre ligada | pendente |
@@ -331,7 +331,7 @@ Core/PrimeiraFiada/
 
 ### Etapa 5a — o que existe
 - `src/JFSForge.Revit/Commands/PrimeiraFiadaCommand.cs`: botão "1ª Fiada" no painel Blocos (ícone provisório do Compatibilizar).
-  Transação somente leitura: **não cria nada**, só calcula e mostra o relatório (com "Copiar relatório completo").
+  Na 5a era só leitura; desde a 5b o relatório oferece lançar (ver abaixo).
   - Seleção obrigatória (D1): usa as paredes estruturais já selecionadas; se não houver, pede a seleção; cancelou → avisa e sai.
   - Configuração de fábrica (a gravada vem na etapa 6). Blocos existentes ainda não são considerados (5c/5d).
 - `src/JFSForge.Revit/Services/PrimeiraFiada/LeitorDeParedes.cs` (D3):
@@ -348,8 +348,23 @@ Core/PrimeiraFiada/
   (2) limite de especiais bloqueava parede curta; (3) modo com limiar podia ficar pior que a regra; (4) o relatório
   não mostrava a 2ª fiada incompleta. (2), (3) e (4) corrigidos; (1) em aberto.
 
+### Etapa 5b — o que existe
+- `Services/PrimeiraFiada/LancadorDeBlocos.cs`: cria as peças planejadas, uma transação só (um Ctrl+Z desfaz).
+  - Tipo pelo catálogo (linha + comprimento → nome); prefere tipos de Modelo genérico com Comentário de tipo "Bloco".
+    Tipo ausente → aviso e a peça não é lançada.
+  - Inserção como no CompatibilizadorBlocos: `NewFamilyInstance(ponto, tipo, NonStructural)` no centro da peça em planta,
+    na cota da base da parede dona (origem na base da junta), girada em torno de Z pelo ângulo da linha.
+  - Peças de vizinhas que caem na mesma linha não são lançadas (D2).
+- Relatório com três opções: **Lançar a 1ª fiada** · **Lançar a 1ª e a 2ª prevista** (só para conferência visual da
+  amarração, 20 cm acima) · Copiar o relatório (volta para a janela).
+- Provisório para os testes: linhas que não fecham são lançadas só nas partes que fecharam (inclusive peças de T).
+  A decisão definitiva sobre paredes fora do módulo está em aberto.
+- A marca de dono (Extensible Storage, D6) ficou para a 5c, onde passa a ser usada.
+
 ## Em aberto (próximos pontos)
 
+- **Paredes fora do módulo**: avisar e sugerir medidas (linha sem blocos) ou deslocar a peça de T? A decidir com o
+  usuário depois de ver os blocos lançados.
 - A janela de configurações (etapa 6) deve listar também as regras de amarração.
 - Calibrar os pesos de fábrica das regras. Se o peso da amarração fraca (50) mudar, recalibrar o limiar (hoje 100).
 - Revisão das regras herdadas do LHAlvenaria (o usuário discorda de algumas).

@@ -37,7 +37,7 @@ public class App : IExternalApplication
             // Ícone provisório (o mesmo do Compatibilizar) até ter um próprio.
             CreateButton(application, "JFS-Alvenaria", "Blocos", "PrimeiraFiadaButton",
                 "1ª Fiada", "JFSForge.Revit.Commands.PrimeiraFiadaCommand",
-                "Calcula a 1ª fiada das paredes estruturais selecionadas (nesta versão só mostra o relatório, sem criar blocos)",
+                "Calcula a 1ª fiada das paredes estruturais selecionadas, mostra o relatório e lança os blocos",
                 "CompatibilizarBlocos32.png", "CompatibilizarBlocos16.png");
 
             CreateButton(application, "JFS-Alvenaria", "Blocos", "CompatibilizadorBlocosButton",
