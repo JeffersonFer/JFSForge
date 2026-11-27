@@ -59,6 +59,8 @@ namespace JFSForge.Core.PrimeiraFiada.Configuracao
             ["NoTrecho"] = DescricaoDeCampo.De(AjustesDaLinha.FaixaCusto),
             ["NaQuina"] = DescricaoDeCampo.De(AjustesDaLinha.FaixaCusto),
             ["NaPontaLivre"] = DescricaoDeCampo.De(AjustesDaLinha.FaixaCusto),
+            ["NoBatente"] = DescricaoDeCampo.De(AjustesDaLinha.FaixaCusto),
+            ["NoVao"] = DescricaoDeCampo.De(AjustesDaLinha.FaixaCusto),
             ["ForaDoMeioDaParede"] = DescricaoDeCampo.De(AjustesDaLinha.FaixaCusto),
             ["AoLadoDo54"] = DescricaoDeCampo.De(AjustesDaLinha.FaixaCusto),
             ["EncostadaNaQuina"] = DescricaoDeCampo.De(AjustesDaLinha.FaixaCusto),
@@ -69,6 +71,7 @@ namespace JFSForge.Core.PrimeiraFiada.Configuracao
         {
             ["PorPecaUsada"] = DescricaoDeCampo.De(AjustesDaLinha.FaixaCusto),
             ["PorCentimetroDeFolga"] = DescricaoDeCampo.De(AjustesDaLinha.FaixaCusto),
+            ["PecaRuimNoBatente"] = DescricaoDeCampo.De(AjustesDaLinha.FaixaCusto),
             ["PorCentimetroDeJuntaVariavel"] = DescricaoDeCampo.De(AjustesDaLinha.FaixaCusto),
             ["JuntaForaDaFaixaIdeal"] = DescricaoDeCampo.De(AjustesDaLinha.FaixaCusto),
             ["JuntaAPrumo"] = DescricaoDeCampo.De(AjustesDaLinha.FaixaCusto),

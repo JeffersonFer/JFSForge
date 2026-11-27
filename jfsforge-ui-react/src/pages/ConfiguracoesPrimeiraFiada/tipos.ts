@@ -10,6 +10,8 @@ export type CustoDaPeca = {
   NoTrecho: number;
   NaQuina: number | null;
   NaPontaLivre: number | null;
+  NoBatente: number | null;
+  NoVao: number;
   ForaDoMeioDaParede: number;
   AoLadoDo54: number;
   EncostadaNaQuina: number;
@@ -22,6 +24,7 @@ export type CustoDaPeca = {
 export type PesosDaLinha = {
   PorPecaUsada: number;
   PorCentimetroDeFolga: number;
+  PecaRuimNoBatente: number;
   PorCentimetroDeJuntaVariavel: number;
   JuntaForaDaFaixaIdeal: number;
   JuntaAPrumo: number;
@@ -57,6 +60,7 @@ export type Configuracao = {
     JuntaMaximaAceitaCm: number;
   };
   Otimizacao: { Modo: ModoDeOtimizacao; Limiar: number };
+  Aberturas: { CompensadoresSobJanelas: boolean };
   Tolerancias: {
     ParalelismoGraus: number;
     FechamentoCm: number;

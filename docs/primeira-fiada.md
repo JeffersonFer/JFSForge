@@ -282,7 +282,12 @@ Core/PrimeiraFiada/
   (`Vaos`, `NumeroDaFiada`; entram na chave do cache); `PosicaoNoTrecho.Batentes` mede cada batente pelo lado de fora
   (faceando, atravessando com a sobra, vão perto do nó quando a zona de fora é menor que meio bloco + junta) e
   `VaoQueContem` acha a peça inteira dentro do vão. Uma peça só "passa" do batente quando avança mais que uma junta.
-  Próximas: C regras (colunas "Faceando o batente" e "No vão") · D gerador acerta o batente
+  **C ✅ regras** — lugares novos da peça `NoBatente` e `NoVao` (colunas na tabela, lidas por
+  `CustoDasPecasNoTrecho`); regra `PecaNoBatente` (sobra do recorte vira 19/34/39 se a diferença couber na junta
+  ideal; senão `PecaRuimNoBatente` = 500 com aviso, sem eliminar); dentro de vão que corta a fiada e no espaço de vão
+  colado no nó não valem "fora do meio", "ao lado do 54", "compensadores vizinhos" e "encostada na quina"; juntas
+  dentro de vão que corta a fiada não contam na amarração; opção `Aberturas.CompensadoresSobJanelas` (padrão ligada);
+  formato da configuração 2 (gravações antigas recebem as colunas novas de fábrica). Próximas: D gerador acerta o batente
   (ajuste na junta da peça do batente; acima de 2 cm distribui) · E configurações · F testes com plantas do usuário.
 
 

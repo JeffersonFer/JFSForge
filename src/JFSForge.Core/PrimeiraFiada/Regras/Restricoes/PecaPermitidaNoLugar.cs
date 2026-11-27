@@ -25,7 +25,11 @@ namespace JFSForge.Core.PrimeiraFiada.Regras.Restricoes
 
             for (var indice = 0; indice < pecas.Count; indice++)
             {
+                // Só quina e ponta livre eliminam; batente fora da regra é custo (PecaNoBatente), para nunca deixar trecho vazio.
                 var lugar = PosicaoNoTrecho.Lugar(candidato, indice);
+                if (lugar is not (LugarDaPeca.NaQuina or LugarDaPeca.NaPontaLivre))
+                    continue;
+
                 if (!segmento.Linha.CustoDasPecas.PermitidaNo(pecas[indice], lugar))
                     return ResultadoDeRegra.Eliminar($"peça de {pecas[indice].ComprimentoCm} proibida {(lugar == LugarDaPeca.NaQuina ? "na quina" : "na ponta livre")}");
             }

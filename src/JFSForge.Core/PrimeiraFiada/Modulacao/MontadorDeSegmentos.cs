@@ -94,10 +94,13 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
             LinhaDeBlocos blocos,
             IReadOnlyDictionary<string, EixoDeParede> paredes,
             Func<No, IReadOnlySet<string>> quemPassa,
-            Tolerancias tolerancias,
+            ConfiguracaoPrimeiraFiada configuracao,
             string descricao,
             int numeroDaFiada = 1)
         {
+            var tolerancias = configuracao.Tolerancias;
+            var baseDaFiada = (numeroDaFiada - 1) * configuracao.AlturaDaFiadaCm;
+            var topoDaFiada = baseDaFiada + configuracao.AlturaDaFiadaCm;
             var avisos = new List<string>();
             var aberturasDaLinha = AberturasDaLinha.Posicionar(linha, paredes);
             var junta = blocos.JuntaCm;
@@ -173,7 +176,8 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
 
                 if (comprimento > tolerancias.FechamentoCm)
                 {
-                    var vaos = AberturasDaLinha.NoSegmento(aberturasDaLinha, inicioDoSegmentoAtual, fimDoSegmento);
+                    var vaos = AberturasDaLinha.NoSegmento(aberturasDaLinha, inicioDoSegmentoAtual, fimDoSegmento,
+                                                            baseDaFiada, topoDaFiada, configuracao.Aberturas.CompensadoresSobJanelas);
                     var segmento = new SegmentoDeModulacao(blocos, comprimento, pontaDoSegmentoAtual, pontaDoFimDoSegmento, $"{descricao}, parte {numeroDaParte}",
                                                            noDoSegmentoAtual, noDoFimDoSegmento, vaos, numeroDaFiada);
                     segmentos.Add(new SegmentoPosicionado(segmento, inicioDoSegmentoAtual));

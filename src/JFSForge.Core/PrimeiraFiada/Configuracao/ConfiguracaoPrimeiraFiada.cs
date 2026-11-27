@@ -14,7 +14,8 @@ namespace JFSForge.Core.PrimeiraFiada.Configuracao
     public sealed class ConfiguracaoPrimeiraFiada
     {
         /// <summary>Versão do formato gravado.</summary>
-        public const int VersaoAtual = 1;
+        /// <remarks>2: colunas do batente e do vão na tabela de peças (D17); gravações do formato 1 recebem as de fábrica.</remarks>
+        public const int VersaoAtual = 2;
 
         public int Versao { get; set; } = VersaoAtual;
 
@@ -29,6 +30,8 @@ namespace JFSForge.Core.PrimeiraFiada.Configuracao
         public OpcoesForaDoModulo ForaDoModulo { get; set; } = new();
 
         public OpcoesDeOtimizacao Otimizacao { get; set; } = new();
+
+        public OpcoesDeAberturas Aberturas { get; set; } = new();
 
         public Tolerancias Tolerancias { get; set; } = new();
 
@@ -77,6 +80,7 @@ namespace JFSForge.Core.PrimeiraFiada.Configuracao
             QuemPassa ??= new RegrasDeQuemPassa();
             ForaDoModulo ??= new OpcoesForaDoModulo();
             Otimizacao ??= new OpcoesDeOtimizacao();
+            Aberturas ??= new OpcoesDeAberturas();
             Tolerancias ??= new Tolerancias();
             Catalogo ??= CatalogoDeTipos.Fabrica();
             Catalogo.CompletarComFabrica();
@@ -87,8 +91,14 @@ namespace JFSForge.Core.PrimeiraFiada.Configuracao
             {
                 if (!Linhas.TryGetValue(linhaDeFabrica.Id, out var ajustes) || ajustes == null)
                     Linhas[linhaDeFabrica.Id] = ajustes = AjustesDaLinha.DeFabrica(linhaDeFabrica);
+                else if (Versao < 2)
+                    ajustes.CompletarColunasDasAberturas(linhaDeFabrica);
                 ajustes.Validar(linhaDeFabrica, correcoes);
             }
+
+            // Já migrada: daqui em diante é do formato atual (senão a migração apagaria ajustes feitos depois na janela).
+            if (Versao < VersaoAtual)
+                Versao = VersaoAtual;
 
             AlturaDaFiadaCm = Ajustar(AlturaDaFiadaCm, FaixaAlturaDaFiada, "Altura da fiada", correcoes);
             ForaDoModulo.FolgaMaximaCm = Ajustar(ForaDoModulo.FolgaMaximaCm, OpcoesForaDoModulo.FaixaFolgaMaxima, "Folga máxima na ponta livre", correcoes);
@@ -190,6 +200,16 @@ namespace JFSForge.Core.PrimeiraFiada.Configuracao
         public ModoDeOtimizacao Modo { get; set; } = ModoDeOtimizacao.ComLimiar;
 
         public double Limiar { get; set; } = FaixaLimiar.Fabrica;
+    }
+
+    /// <summary>Portas e janelas na modulação das fiadas 1 e 2 (D17).</summary>
+    public sealed class OpcoesDeAberturas
+    {
+        /// <summary>
+        /// Puxar compensadores também para baixo das janelas (não só para dentro das portas): as fiadas ímpares repetem a 1ª
+        /// até a altura da janela, onde o recorte os faz sumir. Embaixo da janela eles continuam visíveis.
+        /// </summary>
+        public bool CompensadoresSobJanelas { get; set; } = true;
     }
 
     /// <summary>Ajuste de uma regra de modulação pelo usuário (D10).</summary>

@@ -11,6 +11,12 @@ namespace JFSForge.Core.PrimeiraFiada.Linhas
 
         /// <summary>Primeira ou última peça numa ponta livre (fim de parede sem encontro).</summary>
         NaPontaLivre,
+
+        /// <summary>Inteira dentro de um vão que puxa compensadores (D17): some no recorte (porta) ou fica sob a janela.</summary>
+        NoVao,
+
+        /// <summary>Encostada no batente de um vão, pelo lado de fora, com a junta no batente (D17).</summary>
+        NoBatente,
     }
 
     /// <summary>
@@ -35,6 +41,20 @@ namespace JFSForge.Core.PrimeiraFiada.Linhas
         /// <summary>Custo na ponta livre (fim de parede). null = proibida na ponta livre.</summary>
         [Newtonsoft.Json.JsonProperty(NullValueHandling = Newtonsoft.Json.NullValueHandling.Include)] // null = proibida: precisa ir para o JSON
         public double? NaPontaLivre { get; init; }
+
+        /// <summary>
+        /// Custo faceando o batente de uma porta ou janela, pelo lado de fora (D17): a peça inteira com a junta no batente, ou
+        /// a sobra de uma peça que atravessa o batente (o recorte deixa esta peça ali). null = proibida no batente (não
+        /// elimina: paga <see cref="PesosDaLinha.PecaRuimNoBatente"/>, com aviso).
+        /// </summary>
+        [Newtonsoft.Json.JsonProperty(NullValueHandling = Newtonsoft.Json.NullValueHandling.Include)] // null = proibida: precisa ir para o JSON
+        public double? NoBatente { get; init; }
+
+        /// <summary>
+        /// Custo inteira dentro de um vão que puxa compensadores (D17), no lugar do custo no trecho. Menor que no trecho para
+        /// levar os compensadores para dentro do vão (somem no recorte), mas nunca zero: compensador sempre com moderação.
+        /// </summary>
+        public double NoVao { get; init; }
 
         // ── Custos extras por vizinhança ────────────────────────────────────────────────
 
@@ -70,6 +90,8 @@ namespace JFSForge.Core.PrimeiraFiada.Linhas
         {
             LugarDaPeca.NaQuina => NaQuina,
             LugarDaPeca.NaPontaLivre => NaPontaLivre,
+            LugarDaPeca.NoVao => NoVao,
+            LugarDaPeca.NoBatente => NoBatente,
             _ => NoTrecho,
         };
     }
@@ -80,7 +102,7 @@ namespace JFSForge.Core.PrimeiraFiada.Linhas
     /// </summary>
     public sealed class TabelaDeCustoDasPecas
     {
-        private static readonly CustoDaPeca PecaForaDaTabela = new() { NoTrecho = 0, NaQuina = null, NaPontaLivre = 0 };
+        private static readonly CustoDaPeca PecaForaDaTabela = new() { NoTrecho = 0, NaQuina = null, NaPontaLivre = 0, NoBatente = 0, NoVao = 0 };
 
         private readonly IReadOnlyDictionary<int, CustoDaPeca> custoPorComprimento;
 

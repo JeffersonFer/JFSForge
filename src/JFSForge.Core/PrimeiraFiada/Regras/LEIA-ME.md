@@ -20,6 +20,8 @@ Três seções, nesta ordem:
    | `NoTrecho` | custo em posição comum |
    | `NaQuina` | custo como peça da quina do L (`null` = proibida) |
    | `NaPontaLivre` | custo na ponta livre/fim de parede (`null` = proibida) |
+   | `NoBatente` | custo faceando o batente de porta/janela, por fora — inteira ou a sobra do recorte (`null` = proibida: paga `PecaRuimNoBatente`, com aviso; não elimina) |
+   | `NoVao` | custo inteira dentro de um vão que puxa compensadores (no lugar de `NoTrecho`; menor, nunca zero) |
    | `ForaDoMeioDaParede` | custo extra fora do meio do trecho (empurra para o meio) |
    | `AoLadoDo54` | custo extra por 54 encostado em linha |
    | `EncostadaNaQuina` | custo extra encostada numa quina de L |
@@ -28,7 +30,7 @@ Três seções, nesta ordem:
    | `AvisarNoTrecho` | avisa o usuário quando usada fora da ponta livre |
    | `MaximoPorTrecho` | quantas o gerador pode usar num trecho |
 
-2. **PESOS** — `Pesos`: `PorPecaUsada`, `PorCentimetroDeFolga`, `JuntaAPrumo` (+ `JuntaAPrumoAteCm`),
+2. **PESOS** — `Pesos`: `PorPecaUsada`, `PorCentimetroDeFolga`, `PecaRuimNoBatente`, `JuntaAPrumo` (+ `JuntaAPrumoAteCm`),
    `AmarracaoFraca` (+ `AmarracaoFracaAteCm`), `AmarracaoMenorQueMeioBloco`.
 
 3. **LIMITES** — `Limites`: `EspeciaisPorTrecho` (sem contar as peças da quina) e `EspeciaisNoMeio`.
@@ -58,6 +60,9 @@ Trecho que não fecha de jeito nenhum custa 1.000.000 (`ModuladorDeLinha.CustoDe
 | Mudar quem passa no L (convenção) | `Regras/QuemPassa/DecisaoDeQuemPassa.cs` + configuração `RegrasDeQuemPassa` |
 | Mudar como T e cruz são decididos | `Regras/QuemPassa/DecisaoDeQuemPassa.cs` → `DecidePeloEncaixe` |
 | Mudar o que é "quina", "meio", "ao lado do 54" | `Regras/PosicaoNoTrecho.cs` (vale para todas as regras) |
+| Mudar o que pode ficar no batente de porta/janela | `Linha14.cs` → PEÇAS → `NoBatente` (e PESOS → `PecaRuimNoBatente`) |
+| Puxar mais (ou menos) compensadores para dentro dos vãos | `Linha14.cs` → PEÇAS → `NoVao`; janelas: configuração `Aberturas.CompensadoresSobJanelas` |
+| Mudar o que é "faceando", "atravessando", "perto do nó" num batente | `Regras/PosicaoNoTrecho.cs` → `Batentes` |
 
 ## Pastas e arquivos
 
@@ -75,6 +80,7 @@ Regras/
     PecaForaDoMeioDaParede.cs     empurra 4 e 9 para o meio
     PecaAoLadoDo54.cs             evita 4 e 9 encostados no 54
     PecaEncostadaNaQuina.cs       9 na quina do L: raríssimo
+    PecaNoBatente.cs              batente de porta/janela: por fora 39, 34 ou 19 (sobra do recorte também) — D17
     MenosPecasEFolga.cs           por peça usada; folga na ponta livre; juntas variáveis (fora do módulo)
   Amarracao/                entre a 1ª fiada e a 2ª prevista
     RegrasDeJuntas.cs             junta a prumo, amarração fraca, menor que meio bloco

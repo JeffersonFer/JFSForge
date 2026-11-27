@@ -20,8 +20,20 @@ namespace JFSForge.Core.PrimeiraFiada.Aberturas
         public double BaseCm { get; }
         public double TopoCm { get; }
 
-        public VaoNoSegmento(string aberturaId, TipoDeAbertura tipo, double inicioCm, double fimCm, double baseCm, double topoCm)
+        /// <summary>O vão atravessa a altura desta fiada: as peças inteiras dentro dele somem no recorte.</summary>
+        public bool CortaAFiada { get; }
+
+        /// <summary>
+        /// Compensadores devem ir para dentro deste vão (D17): quando ele corta a fiada, ou numa janela com a opção
+        /// "compensadores sob janelas" ligada.
+        /// </summary>
+        public bool PuxaCompensadores { get; }
+
+        public VaoNoSegmento(string aberturaId, TipoDeAbertura tipo, double inicioCm, double fimCm, double baseCm, double topoCm,
+                             bool cortaAFiada = false, bool puxaCompensadores = false)
         {
+            CortaAFiada = cortaAFiada;
+            PuxaCompensadores = puxaCompensadores || cortaAFiada;
             AberturaId = aberturaId;
             Tipo = tipo;
             InicioCm = inicioCm;
@@ -36,7 +48,7 @@ namespace JFSForge.Core.PrimeiraFiada.Aberturas
         public bool CortaAFaixa(double deCm, double ateCm) => BaseCm < ateCm && TopoCm > deCm;
 
         /// <summary>Chave curta para o cache da modulação.</summary>
-        public string Chave => $"{Tipo}:{InicioCm:F2}-{FimCm:F2}/{BaseCm:F1}-{TopoCm:F1}";
+        public string Chave => $"{Tipo}:{InicioCm:F2}-{FimCm:F2}/{BaseCm:F1}-{TopoCm:F1}/{CortaAFiada}{PuxaCompensadores}";
 
         public override string ToString() => $"{Tipo} {AberturaId} [{InicioCm:0.#}–{FimCm:0.#}]";
     }
@@ -79,13 +91,19 @@ namespace JFSForge.Core.PrimeiraFiada.Aberturas
             return resultado.OrderBy(abertura => abertura.InicioNaLinhaCm).ToList();
         }
 
-        /// <summary>Vãos que tocam o segmento [inicioNaLinha, fimNaLinha], medidos a partir do início dele.</summary>
-        public static IReadOnlyList<VaoNoSegmento> NoSegmento(IReadOnlyList<AberturaNaLinha> aberturas, double inicioNaLinhaCm, double fimNaLinhaCm)
+        /// <summary>
+        /// Vãos que tocam o segmento [inicioNaLinha, fimNaLinha], medidos a partir do início dele. A faixa da fiada (altura a
+        /// partir da base da parede) decide se o vão corta esta fiada.
+        /// </summary>
+        public static IReadOnlyList<VaoNoSegmento> NoSegmento(IReadOnlyList<AberturaNaLinha> aberturas, double inicioNaLinhaCm, double fimNaLinhaCm,
+                                                             double baseDaFiadaCm, double topoDaFiadaCm, bool compensadoresSobJanelas)
             => aberturas
                 .Where(abertura => abertura.FimNaLinhaCm > inicioNaLinhaCm && abertura.InicioNaLinhaCm < fimNaLinhaCm)
                 .Select(abertura => new VaoNoSegmento(abertura.Abertura.Id, abertura.Abertura.Tipo,
                                                       abertura.InicioNaLinhaCm - inicioNaLinhaCm, abertura.FimNaLinhaCm - inicioNaLinhaCm,
-                                                      abertura.Abertura.BaseCm, abertura.Abertura.TopoCm))
+                                                      abertura.Abertura.BaseCm, abertura.Abertura.TopoCm,
+                                                      cortaAFiada: abertura.Abertura.CortaAFaixa(baseDaFiadaCm, topoDaFiadaCm),
+                                                      puxaCompensadores: compensadoresSobJanelas && abertura.Abertura.Tipo == TipoDeAbertura.Janela))
                 .ToList();
     }
 }

@@ -84,8 +84,22 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
                     juntas.Add((pecaAtual.InicioNaLinhaCm + pecaAnterior.FimNaLinhaCm) / 2.0);
             }
 
-            return juntas;
+            // Aberturas (D17): junta dentro de um vão que corta a fiada (ou no próprio batente) some no recorte.
+            var vaosQueCortam = VaosQueCortamAFiadaNaLinha();
+            if (vaosQueCortam.Count == 0)
+                return juntas;
+
+            var junta = Entrada.Blocos.JuntaCm;
+            return juntas.Where(posicao => !vaosQueCortam.Any(vao => posicao >= vao.inicio - junta && posicao <= vao.fim + junta)).ToList();
         }
+
+        /// <summary>Vãos que cortam esta fiada, na coordenada da linha.</summary>
+        private List<(double inicio, double fim)> VaosQueCortamAFiadaNaLinha()
+            => Entrada.Segmentos
+                .SelectMany(posicionado => posicionado.Segmento.Vaos
+                    .Where(vao => vao.CortaAFiada)
+                    .Select(vao => (inicio: posicionado.InicioNaLinhaCm + vao.InicioCm, fim: posicionado.InicioNaLinhaCm + vao.FimCm)))
+                .ToList();
     }
 
     /// <summary>Modula todos os segmentos de uma fiada e junta as peças (preenchidas + fixas) na coordenada da linha.</summary>
@@ -144,6 +158,9 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
 
                 custoTotal += escolhido.CustoTotal;
                 avisos.AddRange(CustoDasPecasNoTrecho.Avisos(escolhido.Candidato).Select(aviso => $"{segmentoPosicionado.Segmento.Descricao}: {aviso}."));
+                avisos.AddRange(escolhido.Parcelas
+                    .Where(parcela => parcela.RegraId == PecaNoBatente.IdDaRegra && parcela.Motivo != null)
+                    .Select(parcela => $"{segmentoPosicionado.Segmento.Descricao}: batente fora da regra — {parcela.Motivo}."));
 
                 var paredesDoTrecho = new HashSet<string>();
                 foreach (var pecaPosicionada in escolhido.Candidato.Posicionadas())
@@ -220,7 +237,7 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
                     continue;
                 }
 
-                var segmentos = MontadorDeSegmentos.Montar(linha, blocos, paredes, decisaoDeQuemPassa, tolerancias, descricao);
+                var segmentos = MontadorDeSegmentos.Montar(linha, blocos, paredes, decisaoDeQuemPassa, configuracao, descricao);
                 var fiada = ModuladorDeLinha.Modular(segmentos, configuracao);
 
                 fiadas.Add(fiada);

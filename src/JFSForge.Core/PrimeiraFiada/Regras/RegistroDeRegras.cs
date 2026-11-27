@@ -41,6 +41,7 @@ namespace JFSForge.Core.PrimeiraFiada.Regras
 
             // ── Preferências: somam custo, vence o menor (Regras/Preferencias) ──
             new CustoDasPecasNoTrecho(),        // tabela: custo de cada peça no trecho, na quina, na ponta livre
+            new PecaNoBatente(),                // tabela: NoBatente (por fora do batente: 39, 34 ou 19; 4 e 9 nunca) — D17
             new PecaForaDoMeioDaParede(),       // tabela: ForaDoMeioDaParede (4 e 9 empurrados para o meio)
             new PecaAoLadoDo54(),               // tabela: AoLadoDo54 (evitar 4 e 9 encostados no 54)
             new PecaEncostadaNaQuina(),         // tabela: EncostadaNaQuina (9 na quina do L: raríssimo)

@@ -21,7 +21,7 @@ namespace JFSForge.Core.Tests.PrimeiraFiada
             return new Candidato(segmento, Enumerable.Repeat(inteiro, quantidade).ToList());
         }
 
-        private static VaoNoSegmento Porta(double inicio, double fim) => new("p", TipoDeAbertura.Porta, inicio, fim, 0, 210);
+        private static VaoNoSegmento Porta(double inicio, double fim) => new("p", TipoDeAbertura.Porta, inicio, fim, 0, 210, cortaAFiada: true);
 
         [Fact]
         public void BlocosAtravessandoOsDoisBatentes_SobraMedidaPeloLadoDeFora()
@@ -84,7 +84,7 @@ namespace JFSForge.Core.Tests.PrimeiraFiada
             var segmentos = linhas
                 .SelectMany(linha => MontadorDeSegmentos.Montar(linha, BlocosDe14, paredes,
                                                                 no => DecisaoDeQuemPassaPorRegra(no, paredes, configuracao),
-                                                                configuracao.Tolerancias, $"Linha {linha.Id}").Segmentos)
+                                                                configuracao, $"Linha {linha.Id}").Segmentos)
                 .Select(posicionado => posicionado.Segmento)
                 .ToList();
 
@@ -98,6 +98,68 @@ namespace JFSForge.Core.Tests.PrimeiraFiada
 
             // Todas as 7 aberturas chegam a algum segmento.
             Assert.Equal(7, segmentos.SelectMany(seg => seg.Vaos).Select(vaoDoSegmento => vaoDoSegmento.AberturaId).Distinct().Count());
+        }
+
+        // ─── Etapa C: regras ──────────────────────────────────────────────────────────────────────────────────────
+
+        private static double CustoDaRegraDoBatente(Candidato candidato)
+            => new Core.PrimeiraFiada.Regras.Preferencias.PecaNoBatente()
+                .Avaliar(candidato, new ContextoDeAvaliacao(candidato.Segmento, ConfiguracaoPrimeiraFiada.Fabrica())).Custo;
+
+        [Fact]
+        public void SobraDe20ViraUm19_SobraDe9ForaDaRegra()
+        {
+            // Batente 100: o 39 de 80–119 deixa 20 por fora → 19 com a junta de 2 (faixa ideal). Batente 190: sobra 9 → ruim.
+            Assert.Equal(BlocosDe14.Pesos.PecaRuimNoBatente, CustoDaRegraDoBatente(SoInteiros(279, Porta(100, 190))), 6);
+            Assert.Equal(19, Core.PrimeiraFiada.Regras.Preferencias.PecaNoBatente
+                .PecaParaASobra(20, BlocosDe14, ConfiguracaoPrimeiraFiada.Fabrica())!.ComprimentoCm);
+        }
+
+        [Fact]
+        public void Inteiros_FaceandoOsDoisBatentes_SemCusto()
+        {
+            // Juntas em 80 e 160: um 39 faceando cada batente.
+            var candidato = SoInteiros(279, Porta(80, 160));
+
+            Assert.Equal(0, CustoDaRegraDoBatente(candidato), 6);
+            Assert.Equal(LugarDaPeca.NoBatente, PosicaoNoTrecho.Lugar(candidato, 1));
+            Assert.Equal(LugarDaPeca.NoVao, PosicaoNoTrecho.Lugar(candidato, 2));
+        }
+
+        [Fact]
+        public void CompensadorFaceandoOBatente_PagaOPesoEDentroDoVaoNaoPagaForaDoMeio()
+        {
+            // 39 + 4 + 39 + ...: o 4 em 40–44 faceia o batente em 45 (junta 44–45).
+            var segmento = new SegmentoDeModulacao(BlocosDe14, 4 * 40 + 5 - 1, TipoDePonta.Encontro, TipoDePonta.Encontro, "teste",
+                                                   vaos: new[] { Porta(45, 125) });
+            var inteiro = BlocosDe14.Principal(PapelPeca.Inteiro)!;
+            var quatro = BlocosDe14.Pecas.Single(peca => peca.ComprimentoCm == 4);
+            var candidato = new Candidato(segmento, new[] { inteiro, quatro, inteiro, inteiro, inteiro });
+
+            Assert.Equal(BlocosDe14.Pesos.PecaRuimNoBatente, CustoDaRegraDoBatente(candidato), 6);
+
+            // O mesmo 4 dentro do vão: lugar "no vão", sem "fora do meio".
+            var dentro = new Candidato(segmento, new[] { inteiro, inteiro, quatro, inteiro, inteiro });
+            Assert.Equal(LugarDaPeca.NoVao, PosicaoNoTrecho.Lugar(dentro, 2));
+            var foraDoMeio = new Core.PrimeiraFiada.Regras.Preferencias.PecaForaDoMeioDaParede()
+                .Avaliar(dentro, new ContextoDeAvaliacao(segmento, ConfiguracaoPrimeiraFiada.Fabrica()));
+            Assert.Equal(0, foraDoMeio.Custo, 6);
+        }
+
+        [Fact]
+        public void ConfiguracaoDoFormato1_RecebeAsColunasDasAberturasDaFabrica()
+        {
+            // Gravação antiga: tabela sem NoBatente/NoVao e o 39 com custo no trecho alterado pelo usuário.
+            const string json = """{ "Versao": 1, "Linhas": { "14": { "Pecas": { "39": { "NoTrecho": 3, "NaQuina": 0, "NaPontaLivre": 0 } } } } }""";
+
+            var leitura = ConfiguracaoSerializador.DeJson(json);
+            var pecas = leitura.Configuracao.Linhas["14"].Pecas;
+
+            Assert.Equal(ConfiguracaoPrimeiraFiada.VersaoAtual, leitura.Configuracao.Versao);
+            Assert.Equal(3, pecas[39].NoTrecho);         // ajuste do usuário mantido
+            Assert.Equal(0, pecas[39].NoBatente);         // coluna nova da fábrica
+            Assert.Null(pecas[4].NoBatente);              // 4 nunca no batente
+            Assert.Equal(5, pecas[4].NoVao);
         }
 
         private static IReadOnlySet<string> DecisaoDeQuemPassaPorRegra(No no, IReadOnlyDictionary<string, EixoDeParede> paredes, ConfiguracaoPrimeiraFiada configuracao)

@@ -1,3 +1,4 @@
+using JFSForge.Core.PrimeiraFiada.Linhas;
 using JFSForge.Core.PrimeiraFiada.Modulacao;
 
 namespace JFSForge.Core.PrimeiraFiada.Regras.Preferencias
@@ -6,6 +7,7 @@ namespace JFSForge.Core.PrimeiraFiada.Regras.Preferencias
     /// Empurra peças para o meio da parede: peça fora do meio do trecho (entre inteiros) paga
     /// <see cref="Linhas.CustoDaPeca.ForaDoMeioDaParede"/> da tabela (linha 14: 4 e 9 = 50).
     /// Exceção: peça com <see cref="Linhas.CustoDaPeca.PodeFicarNaAmarracaoDoL"/> (linha 14: o 4) na amarração do L.
+    /// Aberturas (D17): também não paga dentro de um vão que puxa compensadores nem no espaço de um vão colado no nó.
     /// </summary>
     public sealed class PecaForaDoMeioDaParede : IRegraDeModulacao
     {
@@ -27,6 +29,10 @@ namespace JFSForge.Core.PrimeiraFiada.Regras.Preferencias
                     continue;
 
                 if (custoDaPeca.PodeFicarNaAmarracaoDoL && PosicaoNoTrecho.NaAmarracaoDoL(candidato, indice))
+                    continue;
+
+                // Aberturas (D17): dentro do vão é para onde os compensadores devem ir; perto do nó valem compensadores.
+                if (PosicaoNoTrecho.Lugar(candidato, indice) == LugarDaPeca.NoVao || PosicaoNoTrecho.NaZonaPertoDoNo(candidato, indice))
                     continue;
 
                 custo += custoDaPeca.ForaDoMeioDaParede;

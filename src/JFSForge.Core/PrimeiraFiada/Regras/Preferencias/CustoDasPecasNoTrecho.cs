@@ -12,7 +12,7 @@ namespace JFSForge.Core.PrimeiraFiada.Regras.Preferencias
     {
         public string Id => "custo-das-pecas";
         public string Nome => "Custo das peças";
-        public string Descricao => "Cada peça custa o valor da tabela da linha conforme o lugar: no trecho, na quina do L ou na ponta livre.";
+        public string Descricao => "Cada peça custa o valor da tabela da linha conforme o lugar: no trecho, na quina do L, na ponta livre, no batente ou dentro do vão.";
         public TipoDeRegra Tipo => TipoDeRegra.Preferencia;
         public double PesoDeFabrica => 1;
 
@@ -53,6 +53,8 @@ namespace JFSForge.Core.PrimeiraFiada.Regras.Preferencias
         {
             LugarDaPeca.NaQuina => "na quina",
             LugarDaPeca.NaPontaLivre => "na ponta livre",
+            LugarDaPeca.NoVao => "dentro do vão",
+            LugarDaPeca.NoBatente => "no batente",
             _ => "no trecho",
         };
     }

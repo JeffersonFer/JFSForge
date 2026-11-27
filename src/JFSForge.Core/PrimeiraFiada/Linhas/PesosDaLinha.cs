@@ -15,6 +15,13 @@ namespace JFSForge.Core.PrimeiraFiada.Linhas
         /// <summary>Custo de cada centímetro de folga na ponta livre (só na opção "folga na ponta livre").</summary>
         public double PorCentimetroDeFolga { get; init; } = 4;
 
+        /// <summary>
+        /// Custo de cada batente de porta ou janela fora da regra (D17): peça proibida faceando o batente (4, 9) ou sobra
+        /// do recorte que não vira 19, 34 ou 39. Não elimina (o trecho nunca fica sem bloco), mas fica bem acima das outras
+        /// preferências e gera aviso.
+        /// </summary>
+        public double PecaRuimNoBatente { get; init; } = 500;
+
         // ── Juntas variáveis (trecho fora do módulo) ────────────────────────────────────
 
         /// <summary>Custo de cada centímetro somado ou tirado das juntas para fechar um trecho fora do módulo.</summary>

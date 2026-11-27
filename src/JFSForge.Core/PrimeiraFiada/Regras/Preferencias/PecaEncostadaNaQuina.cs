@@ -21,7 +21,7 @@ namespace JFSForge.Core.PrimeiraFiada.Regras.Preferencias
             var custo = 0.0;
 
             for (var indice = 0; indice < candidato.Pecas.Count; indice++)
-                if (PosicaoNoTrecho.EncostadaNaQuina(candidato, indice))
+                if (PosicaoNoTrecho.EncostadaNaQuina(candidato, indice) && !PosicaoNoTrecho.NaZonaPertoDoNo(candidato, indice))
                     custo += tabela.Da(candidato.Pecas[indice]).EncostadaNaQuina;
 
             return ResultadoDeRegra.Custar(custo, custo > 0 ? "peça encostada na quina" : null);

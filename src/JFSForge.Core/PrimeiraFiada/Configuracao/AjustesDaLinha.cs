@@ -33,6 +33,20 @@ namespace JFSForge.Core.PrimeiraFiada.Configuracao
         };
 
         /// <summary>Traz os valores para faixas que fazem sentido e completa peças ausentes com a fábrica.</summary>
+        /// <summary>
+        /// Configuração gravada antes das aberturas (formato 1) não tem as colunas do batente e do vão: elas vêm da fábrica,
+        /// sem mexer no resto da tabela do usuário.
+        /// </summary>
+        public void CompletarColunasDasAberturas(LinhaDeBlocos linhaDeFabrica)
+        {
+            if (Pecas == null)
+                return;
+
+            foreach (var (comprimento, custoDeFabrica) in linhaDeFabrica.CustoDasPecas.Copiar())
+                if (Pecas.TryGetValue(comprimento, out var custo) && custo != null)
+                    Pecas[comprimento] = custo with { NoBatente = custoDeFabrica.NoBatente, NoVao = custoDeFabrica.NoVao };
+        }
+
         public void Validar(LinhaDeBlocos linhaDeFabrica, List<string> correcoes)
         {
             Pecas ??= new();
@@ -52,6 +66,8 @@ namespace JFSForge.Core.PrimeiraFiada.Configuracao
                     NoTrecho = FaixaCusto.Ajustar(custo.NoTrecho),
                     NaQuina = custo.NaQuina is { } naQuina ? FaixaCusto.Ajustar(naQuina) : null,
                     NaPontaLivre = custo.NaPontaLivre is { } naPontaLivre ? FaixaCusto.Ajustar(naPontaLivre) : null,
+                    NoBatente = custo.NoBatente is { } noBatente ? FaixaCusto.Ajustar(noBatente) : null,
+                    NoVao = FaixaCusto.Ajustar(custo.NoVao),
                     ForaDoMeioDaParede = FaixaCusto.Ajustar(custo.ForaDoMeioDaParede),
                     AoLadoDo54 = FaixaCusto.Ajustar(custo.AoLadoDo54),
                     EncostadaNaQuina = FaixaCusto.Ajustar(custo.EncostadaNaQuina),
@@ -76,6 +92,7 @@ namespace JFSForge.Core.PrimeiraFiada.Configuracao
                 AmarracaoFraca = FaixaCusto.Ajustar(Pesos.AmarracaoFraca),
                 AmarracaoFracaAteCm = FaixaDistanciaEntreJuntas.Ajustar(Pesos.AmarracaoFracaAteCm),
                 AmarracaoMenorQueMeioBloco = FaixaCusto.Ajustar(Pesos.AmarracaoMenorQueMeioBloco),
+                PecaRuimNoBatente = FaixaCusto.Ajustar(Pesos.PecaRuimNoBatente),
             };
             if (pesosCorrigidos != Pesos)
             {

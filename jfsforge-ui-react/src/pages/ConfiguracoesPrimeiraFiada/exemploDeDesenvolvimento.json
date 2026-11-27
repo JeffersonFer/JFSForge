@@ -1,7 +1,7 @@
 {
   "tipo": "carregar",
   "configuracao": {
-    "Versao": 1,
+    "Versao": 2,
     "AlturaDaFiadaCm": 20.0,
     "QuemPassa": {
       "CantoL": "Horizontal",
@@ -21,6 +21,9 @@
     "Otimizacao": {
       "Modo": "ComLimiar",
       "Limiar": 100.0
+    },
+    "Aberturas": {
+      "CompensadoresSobJanelas": true
     },
     "Tolerancias": {
       "ParalelismoGraus": 0.5,
@@ -55,6 +58,8 @@
             "NoTrecho": 0.0,
             "NaQuina": 0.0,
             "NaPontaLivre": 0.0,
+            "NoBatente": 0.0,
+            "NoVao": 0.0,
             "ForaDoMeioDaParede": 0.0,
             "AoLadoDo54": 0.0,
             "EncostadaNaQuina": 0.0,
@@ -67,6 +72,8 @@
             "NoTrecho": 10.0,
             "NaQuina": 0.0,
             "NaPontaLivre": 10.0,
+            "NoBatente": 0.0,
+            "NoVao": 5.0,
             "ForaDoMeioDaParede": 0.0,
             "AoLadoDo54": 0.0,
             "EncostadaNaQuina": 0.0,
@@ -79,6 +86,8 @@
             "NoTrecho": 10.0,
             "NaQuina": null,
             "NaPontaLivre": null,
+            "NoBatente": null,
+            "NoVao": 5.0,
             "ForaDoMeioDaParede": 50.0,
             "AoLadoDo54": 200.0,
             "EncostadaNaQuina": 0.0,
@@ -91,6 +100,8 @@
             "NoTrecho": 30.0,
             "NaQuina": null,
             "NaPontaLivre": null,
+            "NoBatente": null,
+            "NoVao": 10.0,
             "ForaDoMeioDaParede": 50.0,
             "AoLadoDo54": 200.0,
             "EncostadaNaQuina": 250.0,
@@ -103,6 +114,8 @@
             "NoTrecho": 100.0,
             "NaQuina": 100.0,
             "NaPontaLivre": 100.0,
+            "NoBatente": 200.0,
+            "NoVao": 20.0,
             "ForaDoMeioDaParede": 0.0,
             "AoLadoDo54": 0.0,
             "EncostadaNaQuina": 0.0,
@@ -115,6 +128,8 @@
             "NoTrecho": 300.0,
             "NaQuina": null,
             "NaPontaLivre": 0.0,
+            "NoBatente": 0.0,
+            "NoVao": 10.0,
             "ForaDoMeioDaParede": 0.0,
             "AoLadoDo54": 0.0,
             "EncostadaNaQuina": 0.0,
@@ -127,6 +142,7 @@
         "Pesos": {
           "PorPecaUsada": 1.0,
           "PorCentimetroDeFolga": 4.0,
+          "PecaRuimNoBatente": 500.0,
           "PorCentimetroDeJuntaVariavel": 10.0,
           "JuntaForaDaFaixaIdeal": 300.0,
           "JuntaAPrumo": 10000.0,
@@ -146,6 +162,8 @@
             "NoTrecho": 0.0,
             "NaQuina": 0.0,
             "NaPontaLivre": 0.0,
+            "NoBatente": 0.0,
+            "NoVao": 0.0,
             "ForaDoMeioDaParede": 0.0,
             "AoLadoDo54": 0.0,
             "EncostadaNaQuina": 0.0,
@@ -158,6 +176,8 @@
             "NoTrecho": 5.0,
             "NaQuina": null,
             "NaPontaLivre": 0.0,
+            "NoBatente": 0.0,
+            "NoVao": 5.0,
             "ForaDoMeioDaParede": 0.0,
             "AoLadoDo54": 0.0,
             "EncostadaNaQuina": 0.0,
@@ -170,6 +190,8 @@
             "NoTrecho": 30.0,
             "NaQuina": null,
             "NaPontaLivre": null,
+            "NoBatente": null,
+            "NoVao": 10.0,
             "ForaDoMeioDaParede": 50.0,
             "AoLadoDo54": 200.0,
             "EncostadaNaQuina": 250.0,
@@ -182,6 +204,8 @@
             "NoTrecho": 10.0,
             "NaQuina": null,
             "NaPontaLivre": null,
+            "NoBatente": null,
+            "NoVao": 5.0,
             "ForaDoMeioDaParede": 50.0,
             "AoLadoDo54": 200.0,
             "EncostadaNaQuina": 0.0,
@@ -194,6 +218,7 @@
         "Pesos": {
           "PorPecaUsada": 1.0,
           "PorCentimetroDeFolga": 4.0,
+          "PecaRuimNoBatente": 500.0,
           "PorCentimetroDeJuntaVariavel": 10.0,
           "JuntaForaDaFaixaIdeal": 300.0,
           "JuntaAPrumo": 10000.0,
@@ -211,7 +236,7 @@
     "Regras": {}
   },
   "fabrica": {
-    "Versao": 1,
+    "Versao": 2,
     "AlturaDaFiadaCm": 20.0,
     "QuemPassa": {
       "CantoL": "Horizontal",
@@ -231,6 +256,9 @@
     "Otimizacao": {
       "Modo": "ComLimiar",
       "Limiar": 100.0
+    },
+    "Aberturas": {
+      "CompensadoresSobJanelas": true
     },
     "Tolerancias": {
       "ParalelismoGraus": 0.5,
@@ -265,6 +293,8 @@
             "NoTrecho": 0.0,
             "NaQuina": 0.0,
             "NaPontaLivre": 0.0,
+            "NoBatente": 0.0,
+            "NoVao": 0.0,
             "ForaDoMeioDaParede": 0.0,
             "AoLadoDo54": 0.0,
             "EncostadaNaQuina": 0.0,
@@ -277,6 +307,8 @@
             "NoTrecho": 10.0,
             "NaQuina": 0.0,
             "NaPontaLivre": 10.0,
+            "NoBatente": 0.0,
+            "NoVao": 5.0,
             "ForaDoMeioDaParede": 0.0,
             "AoLadoDo54": 0.0,
             "EncostadaNaQuina": 0.0,
@@ -289,6 +321,8 @@
             "NoTrecho": 10.0,
             "NaQuina": null,
             "NaPontaLivre": null,
+            "NoBatente": null,
+            "NoVao": 5.0,
             "ForaDoMeioDaParede": 50.0,
             "AoLadoDo54": 200.0,
             "EncostadaNaQuina": 0.0,
@@ -301,6 +335,8 @@
             "NoTrecho": 30.0,
             "NaQuina": null,
             "NaPontaLivre": null,
+            "NoBatente": null,
+            "NoVao": 10.0,
             "ForaDoMeioDaParede": 50.0,
             "AoLadoDo54": 200.0,
             "EncostadaNaQuina": 250.0,
@@ -313,6 +349,8 @@
             "NoTrecho": 100.0,
             "NaQuina": 100.0,
             "NaPontaLivre": 100.0,
+            "NoBatente": 200.0,
+            "NoVao": 20.0,
             "ForaDoMeioDaParede": 0.0,
             "AoLadoDo54": 0.0,
             "EncostadaNaQuina": 0.0,
@@ -325,6 +363,8 @@
             "NoTrecho": 300.0,
             "NaQuina": null,
             "NaPontaLivre": 0.0,
+            "NoBatente": 0.0,
+            "NoVao": 10.0,
             "ForaDoMeioDaParede": 0.0,
             "AoLadoDo54": 0.0,
             "EncostadaNaQuina": 0.0,
@@ -337,6 +377,7 @@
         "Pesos": {
           "PorPecaUsada": 1.0,
           "PorCentimetroDeFolga": 4.0,
+          "PecaRuimNoBatente": 500.0,
           "PorCentimetroDeJuntaVariavel": 10.0,
           "JuntaForaDaFaixaIdeal": 300.0,
           "JuntaAPrumo": 10000.0,
@@ -356,6 +397,8 @@
             "NoTrecho": 0.0,
             "NaQuina": 0.0,
             "NaPontaLivre": 0.0,
+            "NoBatente": 0.0,
+            "NoVao": 0.0,
             "ForaDoMeioDaParede": 0.0,
             "AoLadoDo54": 0.0,
             "EncostadaNaQuina": 0.0,
@@ -368,6 +411,8 @@
             "NoTrecho": 5.0,
             "NaQuina": null,
             "NaPontaLivre": 0.0,
+            "NoBatente": 0.0,
+            "NoVao": 5.0,
             "ForaDoMeioDaParede": 0.0,
             "AoLadoDo54": 0.0,
             "EncostadaNaQuina": 0.0,
@@ -380,6 +425,8 @@
             "NoTrecho": 30.0,
             "NaQuina": null,
             "NaPontaLivre": null,
+            "NoBatente": null,
+            "NoVao": 10.0,
             "ForaDoMeioDaParede": 50.0,
             "AoLadoDo54": 200.0,
             "EncostadaNaQuina": 250.0,
@@ -392,6 +439,8 @@
             "NoTrecho": 10.0,
             "NaQuina": null,
             "NaPontaLivre": null,
+            "NoBatente": null,
+            "NoVao": 5.0,
             "ForaDoMeioDaParede": 50.0,
             "AoLadoDo54": 200.0,
             "EncostadaNaQuina": 0.0,
@@ -404,6 +453,7 @@
         "Pesos": {
           "PorPecaUsada": 1.0,
           "PorCentimetroDeFolga": 4.0,
+          "PecaRuimNoBatente": 500.0,
           "PorCentimetroDeJuntaVariavel": 10.0,
           "JuntaForaDaFaixaIdeal": 300.0,
           "JuntaAPrumo": 10000.0,
@@ -556,6 +606,22 @@
         "Descricao": "Custo (0 = desejado).",
         "Inteiro": false
       },
+      "NoBatente": {
+        "Minimo": 0.0,
+        "Maximo": 1000000.0,
+        "Fabrica": 0.0,
+        "Unidade": "pts",
+        "Descricao": "Custo (0 = desejado).",
+        "Inteiro": false
+      },
+      "NoVao": {
+        "Minimo": 0.0,
+        "Maximo": 1000000.0,
+        "Fabrica": 0.0,
+        "Unidade": "pts",
+        "Descricao": "Custo (0 = desejado).",
+        "Inteiro": false
+      },
       "ForaDoMeioDaParede": {
         "Minimo": 0.0,
         "Maximo": 1000000.0,
@@ -599,6 +665,14 @@
         "Inteiro": false
       },
       "PorCentimetroDeFolga": {
+        "Minimo": 0.0,
+        "Maximo": 1000000.0,
+        "Fabrica": 0.0,
+        "Unidade": "pts",
+        "Descricao": "Custo (0 = desejado).",
+        "Inteiro": false
+      },
+      "PecaRuimNoBatente": {
         "Minimo": 0.0,
         "Maximo": 1000000.0,
         "Fabrica": 0.0,
@@ -715,7 +789,13 @@
       {
         "Id": "custo-das-pecas",
         "Nome": "Custo das peças",
-        "Descricao": "Cada peça custa o valor da tabela da linha conforme o lugar: no trecho, na quina do L ou na ponta livre.",
+        "Descricao": "Cada peça custa o valor da tabela da linha conforme o lugar: no trecho, na quina do L, na ponta livre, no batente ou dentro do vão.",
+        "Tipo": "Preferencia"
+      },
+      {
+        "Id": "peca-no-batente",
+        "Nome": "Peça no batente",
+        "Descricao": "No batente de porta ou janela, por fora, sobra sempre 39, 34 ou 19 (54 muito raro, 4 e 9 nunca), inteira ou depois do recorte.",
         "Tipo": "Preferencia"
       },
       {

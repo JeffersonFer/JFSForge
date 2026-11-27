@@ -27,6 +27,15 @@ namespace JFSForge.Core.PrimeiraFiada.Regras
                 || (EhUltima(candidato, indice) && segmento.PontaFim == TipoDePonta.Livre))
                 return LugarDaPeca.NaPontaLivre;
 
+            if (!segmento.TemVaos)
+                return LugarDaPeca.NoTrecho;
+
+            if (VaoQueContem(candidato, indice) is { PuxaCompensadores: true })
+                return LugarDaPeca.NoVao;
+
+            if (Batentes(candidato).Any(batente => batente.Encontro == EncontroComOBatente.Faceando && batente.IndiceDaPeca == indice))
+                return LugarDaPeca.NoBatente;
+
             return LugarDaPeca.NoTrecho;
         }
 
@@ -86,6 +95,29 @@ namespace JFSForge.Core.PrimeiraFiada.Regras
         /// e quanto sobra depois do recorte. Batentes fora do segmento (vão passando da ponta) não entram.
         /// </summary>
         public static IReadOnlyList<BatenteNoTrecho> Batentes(Candidato candidato)
+            => candidato.BatentesMedidos ??= MedirBatentes(candidato);
+
+        /// <summary>A peça some no recorte: está inteira dentro de um vão que corta esta fiada (as regras de vizinhança não valem).</summary>
+        public static bool SomeNoRecorte(Candidato candidato, int indice)
+            => candidato.Segmento.TemVaos && VaoQueContem(candidato, indice) is { CortaAFiada: true };
+
+        /// <summary>
+        /// A peça está no espaço entre a ponta do trecho e um batente colado no nó (menor que meio bloco + junta): ali valem
+        /// compensadores e combinações deles (portas a 5, 10 ou 15 cm do nó são comuns).
+        /// </summary>
+        public static bool NaZonaPertoDoNo(Candidato candidato, int indice)
+        {
+            if (!candidato.Segmento.TemVaos)
+                return false;
+
+            var peca = candidato.Posicionadas()[indice];
+            var junta = candidato.Segmento.Linha.JuntaCm;
+
+            return Batentes(candidato).Any(batente => batente.Encontro == EncontroComOBatente.VaoPertoDoNo
+                && (batente.LadoDoInicioDoVao ? peca.FimCm <= batente.PosicaoCm + junta : peca.InicioCm >= batente.PosicaoCm - junta));
+        }
+
+        private static IReadOnlyList<BatenteNoTrecho> MedirBatentes(Candidato candidato)
         {
             var segmento = candidato.Segmento;
             if (!segmento.TemVaos)

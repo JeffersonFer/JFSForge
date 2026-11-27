@@ -199,8 +199,8 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
 
                     if (!linhasJaPlanejadas.TryGetValue(chaveDaLinha, out var linhaPlanejada))
                     {
-                        var segmentosDaPrimeira = MontadorDeSegmentos.Montar(linha, blocos, paredes, decisaoNaPrimeira, tolerancias, $"{descricao}, fiada 1");
-                        var segmentosDaSegunda = MontadorDeSegmentos.Montar(linha, blocos, paredes, DecisaoNaSegunda, tolerancias, $"{descricao}, fiada 2", numeroDaFiada: 2);
+                        var segmentosDaPrimeira = MontadorDeSegmentos.Montar(linha, blocos, paredes, decisaoNaPrimeira, configuracao, $"{descricao}, fiada 1");
+                        var segmentosDaSegunda = MontadorDeSegmentos.Montar(linha, blocos, paredes, DecisaoNaSegunda, configuracao, $"{descricao}, fiada 2", numeroDaFiada: 2);
 
                         linhaPlanejada = EscolherJuntas(segmentosDaPrimeira, segmentosDaSegunda, configuracao, cache);
                         linhasJaPlanejadas[chaveDaLinha] = linhaPlanejada;

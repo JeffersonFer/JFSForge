@@ -13,6 +13,8 @@ const COLUNAS_DE_CUSTO: (Coluna & { podeProibir?: boolean })[] = [
   { chave: "NoTrecho", titulo: "No trecho", ajuda: "Custo em posição comum do trecho. 0 = peça desejada." },
   { chave: "NaQuina", titulo: "Na quina", ajuda: "Custo como peça da quina do L (a que atravessa a outra parede).", podeProibir: true },
   { chave: "NaPontaLivre", titulo: "Ponta livre", ajuda: "Custo no fim de parede sem encontro.", podeProibir: true },
+  { chave: "NoBatente", titulo: "No batente", ajuda: "Custo faceando o batente de porta ou janela, por fora: a peça inteira ou a sobra do recorte. Proibida = paga o peso “batente fora da regra”, com aviso.", podeProibir: true },
+  { chave: "NoVao", titulo: "No vão", ajuda: "Custo inteira dentro do vão (some no recorte), no lugar do custo no trecho. Menor, para puxar compensadores para lá, mas nunca zero." },
   { chave: "ForaDoMeioDaParede", titulo: "Fora do meio", ajuda: "Custo extra fora do meio do trecho (empurra para o meio)." },
   { chave: "AoLadoDo54", titulo: "Ao lado do 54", ajuda: "Custo extra por 54 encostado em linha." },
   { chave: "EncostadaNaQuina", titulo: "Na quina do L", ajuda: "Custo extra encostada numa quina de L." },

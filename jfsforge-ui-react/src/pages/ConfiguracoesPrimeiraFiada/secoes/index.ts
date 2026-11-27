@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import type { Caminho } from "../caminhos";
 import type { Configuracao } from "../tipos";
+import { SecaoAberturas } from "./Aberturas";
 import { SecaoCatalogo } from "./Catalogo";
 import { SecaoEncontros } from "./Encontros";
 import { SecaoFiada } from "./Fiada";
@@ -15,7 +16,7 @@ import { SecaoTabelaDePecas } from "./TabelaDePecas";
 import { SecaoTolerancias } from "./Tolerancias";
 
 export type IdDaSecao =
-  | "encontros" | "foraDoModulo" | "otimizacao" | "fiada"
+  | "encontros" | "foraDoModulo" | "aberturas" | "otimizacao" | "fiada"
   | "catalogo"
   | "regras" | "pecas" | "pesos" | "limites" | "tolerancias";
 
@@ -37,6 +38,7 @@ export const GRUPOS_DE_SECOES: { titulo: string; avancado?: boolean; secoes: Def
     secoes: [
       { id: "encontros", titulo: "Encontros", caminhos: fixo(["QuemPassa"]), componente: SecaoEncontros },
       { id: "foraDoModulo", titulo: "Fora do módulo", caminhos: fixo(["ForaDoModulo"]), componente: SecaoForaDoModulo },
+      { id: "aberturas", titulo: "Portas e janelas", caminhos: fixo(["Aberturas"]), componente: SecaoAberturas },
       { id: "otimizacao", titulo: "Otimização do L", caminhos: fixo(["Otimizacao"]), componente: SecaoOtimizacao },
       { id: "fiada", titulo: "Fiada", caminhos: fixo(["AlturaDaFiadaCm"]), componente: SecaoFiada },
     ],

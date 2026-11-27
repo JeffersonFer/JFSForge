@@ -82,6 +82,9 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
 
         private IReadOnlyList<PecaPosicionada>? posicionadasCalculadas;
 
+        /// <summary>Batentes já medidos por <see cref="Regras.PosicaoNoTrecho.Batentes"/> (medidos uma vez por candidato).</summary>
+        internal IReadOnlyList<Aberturas.BatenteNoTrecho>? BatentesMedidos { get; set; }
+
         /// <summary>Peças com as posições calculadas (junta nominal + acréscimo). Calculadas uma vez só.</summary>
         public IReadOnlyList<PecaPosicionada> Posicionadas() => posicionadasCalculadas ??= CalcularPosicoes();
 
