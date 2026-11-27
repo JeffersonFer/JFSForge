@@ -38,7 +38,7 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
         public IReadOnlySet<string> PelaRegra { get; }
         public IReadOnlySet<string> Escolhido { get; }
 
-        /// <summary>Quanto o custo total caiu por causa dos desvios da combinação escolhida.</summary>
+        /// <summary>Ganho marginal: quanto o custo total subiria se só este encontro voltasse para a regra.</summary>
         public double Ganho { get; }
 
         public DesvioDaRegra(No no, IReadOnlySet<string> pelaRegra, IReadOnlySet<string> escolhido, double ganho)
@@ -233,22 +233,46 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
                 }
             }
 
-            var ganho = avaliacaoPelaRegra.custo - melhorAvaliacao.custo;
-            var aceitaODesvio = modo == ModoDeOtimizacao.Livre
-                             || (modo == ModoDeOtimizacao.ComLimiar && ganho > configuracao.Otimizacao.Limiar);
-
-            if (!aceitaODesvio)
+            // Ganho marginal de um desvio: quanto o custo sobe se só aquele encontro voltar para a regra.
+            double GanhoMarginal(HashSet<int> combinacao, double custoDaCombinacao, int noId)
             {
-                melhorCombinacao = combinacoes[0];
-                melhorAvaliacao = avaliacaoPelaRegra;
-                ganho = 0;
+                var semEsteDesvio = new HashSet<int>(combinacao);
+                semEsteDesvio.Remove(noId);
+                return Avaliar(semEsteDesvio).custo - custoDaCombinacao;
             }
 
-            var decisaoFinal = DecisaoDaCombinacao(melhorCombinacao);
+            // Modo com limiar: o limiar vale por encontro. Desfaz, um a um, os desvios que sozinhos ganham menos que o limiar,
+            // até não sobrar nenhum abaixo dele (D15).
+            if (modo == ModoDeOtimizacao.ComLimiar)
+            {
+                var limiar = configuracao.Otimizacao.Limiar;
+
+                while (melhorCombinacao.Count > 0)
+                {
+                    var combinacaoAtual = new HashSet<int>(melhorCombinacao);
+                    var custoAtual = melhorAvaliacao.custo;
+
+                    var desvioMaisFraco = combinacaoAtual
+                        .Select(noId => (noId, ganho: GanhoMarginal(combinacaoAtual, custoAtual, noId)))
+                        .OrderBy(item => item.ganho)
+                        .First();
+
+                    if (desvioMaisFraco.ganho > limiar)
+                        break;
+
+                    combinacaoAtual.Remove(desvioMaisFraco.noId);
+                    melhorCombinacao = combinacaoAtual;
+                    melhorAvaliacao = Avaliar(combinacaoAtual);
+                }
+            }
+
+            var combinacaoFinal = new HashSet<int>(melhorCombinacao);
+            var decisaoFinal = DecisaoDaCombinacao(combinacaoFinal);
             var quemPassa = grafo.Nos.ToDictionary(no => no.Id, no => decisaoFinal(no));
             var desvios = encontrosLivres
-                .Where(no => melhorCombinacao.Contains(no.Id))
-                .Select(no => new DesvioDaRegra(no, pelaRegra[no.Id], quemPassa[no.Id], ganho))
+                .Where(no => combinacaoFinal.Contains(no.Id))
+                .Select(no => new DesvioDaRegra(no, pelaRegra[no.Id], quemPassa[no.Id],
+                                                GanhoMarginal(combinacaoFinal, melhorAvaliacao.custo, no.Id)))
                 .ToList();
 
             avisos.AddRange(melhorAvaliacao.avisosDaCombinacao);

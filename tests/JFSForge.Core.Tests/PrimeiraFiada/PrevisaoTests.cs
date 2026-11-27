@@ -116,6 +116,24 @@ namespace JFSForge.Core.Tests.PrimeiraFiada
         }
 
         [Fact]
+        public void LimiarDeFabrica_DesviaSoQuandoOGanhoDeCadaEncontroCompensa()
+        {
+            // Calibração: na sala simples cada canto desviado ganha ~174 pontos (vale); com a parede interna os três
+            // desvios juntos ganham só ~18 pontos, e cada um isolado fica abaixo de 100 (não vale).
+            var salaSimples = new[]
+            {
+                Parede("Sul", 0, 0, 515, 0, ordem: 1), Parede("Leste", 515, 0, 515, 400, ordem: 2),
+                Parede("Norte", 515, 400, 0, 400, ordem: 3), Parede("Oeste", 0, 400, 0, 0, ordem: 4),
+            };
+            var planoSimples = PlanejadorComPrevisao.Planejar(salaSimples, ConfiguracaoPrimeiraFiada.Fabrica());
+            Assert.Equal(2, planoSimples.Desvios.Count);
+            Assert.All(planoSimples.Desvios, desvio => Assert.True(desvio.Ganho > OpcoesDeOtimizacao.FaixaLimiar.Fabrica));
+
+            var planoComInterna = PlanejadorComPrevisao.Planejar(SalaComParedeInterna(), ConfiguracaoPrimeiraFiada.Fabrica());
+            Assert.Empty(planoComInterna.Desvios);
+        }
+
+        [Fact]
         public void DecisaoFixaPorBlocoExistenteNaoEhOtimizada()
         {
             // O canto de baixo à esquerda já tem blocos em que a vertical (Oeste) passa.

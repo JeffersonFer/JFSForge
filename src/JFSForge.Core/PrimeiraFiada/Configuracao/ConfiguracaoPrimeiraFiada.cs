@@ -108,11 +108,13 @@ namespace JFSForge.Core.PrimeiraFiada.Configuracao
     public sealed class OpcoesDeOtimizacao
     {
         /// <summary>
-        /// Ganho mínimo (em pontos de custo das regras) para desviar da regra de quem passa.
-        /// Valor de fábrica provisório: calibrar quando as regras de modulação estiverem prontas.
+        /// Ganho mínimo (em pontos de custo das regras) para desviar da regra de quem passa, avaliado por encontro
+        /// (ganho marginal de cada desvio). Fábrica 100, calibrado em plantas de referência: os ganhos observados formam
+        /// dois grupos, 30–88 (menos de duas juntas fracas, não vale desviar) e 160–448 (vale); 100 fica no vão entre eles.
+        /// Depende dos pesos das regras: se o peso da amarração fraca (50) mudar, recalibrar.
         /// </summary>
         public static readonly FaixaValida FaixaLimiar =
-            new(0, 100000, 10, "pontos", "Ganho mínimo para desviar da regra de quem passa.");
+            new(0, 100000, 100, "pontos", "Ganho mínimo para desviar da regra de quem passa.");
 
         public ModoDeOtimizacao Modo { get; set; } = ModoDeOtimizacao.ComLimiar;
 

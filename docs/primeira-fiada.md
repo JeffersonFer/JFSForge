@@ -201,6 +201,12 @@ Core/PrimeiraFiada/
   Sem busca global (diferente do LHAlvenaria, item 36).
 - Modo padrão **3 — otimização com limiar**: segue a regra do D9 e só desvia se o ganho (custo das regras D10 + previsão D13)
   superar o limiar configurado.
+- O limiar vale **por encontro**: cada desvio precisa ter ganho marginal (custo sem ele − custo com ele) acima do limiar.
+  Remove-se o desvio mais fraco até todos passarem. Assim um desvio forte não "carrega" outros fracos junto.
+- **Limiar de fábrica 100** (calibrado em 4 plantas de referência). Ganhos observados: 30–88 em encontros que tiram
+  menos de duas juntas fracas, 160–448 nos que tiram de 3 a 9. Com 50 ou 100 o resultado é o mesmo; 100 fica no meio do vão
+  e aguenta melhor a recalibração dos pesos. Em nenhuma planta houve junta a prumo nem seguindo só a regra (a inversão
+  da 2ª fiada já evita): os desvios servem para melhorar a amarração fraca.
 - Modos na janela de configurações: 1 só a regra · 2 otimização livre · 3 otimização com limiar (padrão); limiar configurável.
 - O relatório lista cada desvio da regra e o motivo (ex.: "canto A–C: regra 'A passa'; escolhido 'C passa' — evita meio-bloco em A").
   O usuário pode impor a regra refazendo com "ela e arredores" (D5).
@@ -322,10 +328,8 @@ Core/PrimeiraFiada/
 
 ## Em aberto (próximos pontos)
 
-- **Limiar de fábrica da otimização (10) está baixo**: na planta de referência, 7 dos 9 encontros livres desviaram da regra.
-  Calibrar com o usuário (ex.: limiar acima do custo de um compensador/meio-bloco, abaixo do de uma junta a prumo).
 - A janela de configurações (etapa 6) deve listar também as regras de amarração.
-- Calibrar os pesos de fábrica das regras e o limiar de fábrica da otimização (hoje 10 pontos, provisório).
+- Calibrar os pesos de fábrica das regras. Se o peso da amarração fraca (50) mudar, recalibrar o limiar (hoje 100).
 - Revisão das regras herdadas do LHAlvenaria (o usuário discorda de algumas).
 - Regra de T para a linha 19.
 - Confirmar nomes dos tipos da linha 19 no template.
