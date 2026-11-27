@@ -287,8 +287,16 @@ Core/PrimeiraFiada/
   ideal; senão `PecaRuimNoBatente` = 500 com aviso, sem eliminar); dentro de vão que corta a fiada e no espaço de vão
   colado no nó não valem "fora do meio", "ao lado do 54", "compensadores vizinhos" e "encostada na quina"; juntas
   dentro de vão que corta a fiada não contam na amarração; opção `Aberturas.CompensadoresSobJanelas` (padrão ligada);
-  formato da configuração 2 (gravações antigas recebem as colunas novas de fábrica). Próximas: D gerador acerta o batente
-  (ajuste na junta da peça do batente; acima de 2 cm distribui) · E configurações · F testes com plantas do usuário.
+  formato da configuração 2 (gravações antigas recebem as colunas novas de fábrica). **D ✅ gerador** — `GeradorComVaos`
+  soma candidatos ao gerador do trecho inteiro: corta o trecho nos batentes (âncoras) em zonas de fora e de dentro do
+  vão; em cada âncora testa a peça faceando (39, 34, 19, 54) ou um inteiro atravessando que deixa 19 ou 34; cada zona
+  é preenchida pelo gerador e pelas regras de sempre (busca em feixe, zonas reaproveitadas por configuração); batente
+  sem solução pode ser pulado (os outros continuam acertados). O candidato guarda a largura de cada junta
+  (`Candidato.ComJuntas`, `JuntasVariaveis()` só as à vista; juntas dentro de porta não contam nem pintam). Na zona de
+  fora a diferença vai inteira para a junta ao lado da peça do batente se ela ficar na faixa ideal; senão é
+  distribuída. Regra `AjusteNaJuntaDoBatente` (peso `JuntaAlteradaLongeDoBatente` = 2) desempata a favor disso.
+  Batentes ainda fora da regra nas plantas do usuário são geometricamente impossíveis (ex.: 32 cm até a ponta livre).
+  Tempo: planta aleatória ~3 s → ~5,5 s; modular ~1 s → ~2,8 s (a melhorar). As configurações (etapa E) entraram junto com C e D. Próximo: teste no Revit com as plantas do usuário.
 
 
 ## Convenções de código

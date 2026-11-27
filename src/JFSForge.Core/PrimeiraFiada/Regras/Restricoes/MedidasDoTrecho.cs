@@ -26,8 +26,9 @@ namespace JFSForge.Core.PrimeiraFiada.Regras.Restricoes
             if (candidato.FolgaTotalCm > opcoes.FolgaMaximaCm + tolerancia)
                 return ResultadoDeRegra.Eliminar($"folga de {candidato.FolgaTotalCm:0.#} cm acima do máximo");
 
-            if (candidato.TemJuntasVariaveis && !opcoes.JuntaAceita(candidato.JuntaRealCm))
-                return ResultadoDeRegra.Eliminar($"juntas de {candidato.JuntaRealCm:0.##} cm, fora dos limites aceitos");
+            var juntaRecusada = candidato.JuntasVariaveis().FirstOrDefault(junta => !opcoes.JuntaAceita(junta.LarguraCm));
+            if (juntaRecusada != default)
+                return ResultadoDeRegra.Eliminar($"junta de {juntaRecusada.LarguraCm:0.##} cm, fora dos limites aceitos");
 
             return ResultadoDeRegra.Ok;
         }

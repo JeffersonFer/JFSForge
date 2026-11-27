@@ -93,6 +93,7 @@ namespace JFSForge.Core.PrimeiraFiada.Configuracao
                 AmarracaoFracaAteCm = FaixaDistanciaEntreJuntas.Ajustar(Pesos.AmarracaoFracaAteCm),
                 AmarracaoMenorQueMeioBloco = FaixaCusto.Ajustar(Pesos.AmarracaoMenorQueMeioBloco),
                 PecaRuimNoBatente = FaixaCusto.Ajustar(Pesos.PecaRuimNoBatente),
+                JuntaAlteradaLongeDoBatente = FaixaCusto.Ajustar(Pesos.JuntaAlteradaLongeDoBatente),
             };
             if (pesosCorrigidos != Pesos)
             {

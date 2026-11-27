@@ -25,6 +25,7 @@ export type PesosDaLinha = {
   PorPecaUsada: number;
   PorCentimetroDeFolga: number;
   PecaRuimNoBatente: number;
+  JuntaAlteradaLongeDoBatente: number;
   PorCentimetroDeJuntaVariavel: number;
   JuntaForaDaFaixaIdeal: number;
   JuntaAPrumo: number;

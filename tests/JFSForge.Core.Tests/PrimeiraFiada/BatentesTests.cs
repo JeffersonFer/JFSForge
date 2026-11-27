@@ -162,6 +162,57 @@ namespace JFSForge.Core.Tests.PrimeiraFiada
             Assert.Equal(5, pecas[4].NoVao);
         }
 
+        // ─── Etapa D: gerador acerta o batente ────────────────────────────────────────────────────────────────────
+
+        private static (Candidato candidato, double custoDoBatente) ModularComPorta(double comprimento, double inicio, double fim)
+        {
+            var configuracao = ConfiguracaoPrimeiraFiada.Fabrica();
+            var segmento = new SegmentoDeModulacao(BlocosDe14, comprimento, TipoDePonta.Encontro, TipoDePonta.Encontro, "teste",
+                                                   vaos: new[] { Porta(inicio, fim) });
+            var escolhido = AvaliadorDeModulacao.Modular(segmento, configuracao).Escolhido!;
+            var custoDoBatente = escolhido.Parcelas.Where(parcela => parcela.RegraId == "peca-no-batente").Sum(parcela => parcela.Custo);
+            return (escolhido.Candidato, custoDoBatente);
+        }
+
+        [Fact]
+        public void PortaForaDoPassoDosInteiros_GeradorAcertaOsDoisBatentes()
+        {
+            // Só com inteiros os batentes 100 e 190 ficariam com sobras de 20 e 9 (teste da etapa C). O gerador por zonas acerta.
+            var (candidato, custoDoBatente) = ModularComPorta(279, 100, 190);
+
+            Assert.Equal(0, custoDoBatente, 6);
+            Assert.All(PosicaoNoTrecho.Batentes(candidato), batente => Assert.NotEqual(EncontroComOBatente.VaoPertoDoNo, batente.Encontro));
+            Assert.All(candidato.JuntasVariaveis(), junta => Assert.InRange(junta.LarguraCm, 0.5, 2.0));
+        }
+
+        [Fact]
+        public void BatenteQuaseNoPasso_AjusteSoNaJuntaAoLadoDaPecaDoBatente()
+        {
+            // Batente em 99,6: antes da peça do batente cabem 39 + 39 com 0,6 cm a mais, que vão todos para a junta ao lado dela
+            // (1,6 cm, na faixa ideal). Com 1,6 cm a mais (batente em 100,6) a junta passaria de 2 cm e o ajuste seria distribuído.
+            var (candidato, custoDoBatente) = ModularComPorta(279, 99.6, 189.6);
+
+            Assert.Equal(0, custoDoBatente, 6);
+            var juntasDoLadoDeFora = candidato.JuntasVariaveis().Where(junta => junta.FimCm <= 99.6).ToList();
+            Assert.True(juntasDoLadoDeFora.Count <= 1, $"ajuste espalhado: {candidato.DescricaoDasJuntasVariaveis()}");
+            Assert.All(juntasDoLadoDeFora, junta => Assert.InRange(junta.LarguraCm, 0.5, 2.0));
+        }
+
+        [Fact]
+        public void PlantaModular_SoOBatenteImpossivelFicaForaDaRegra()
+        {
+            // Única exceção: a janela 1150139, a 29 cm do canto pelo lado de fora na 2ª fiada (nenhuma peça do batente + quina cabe).
+            var plano = PlanejadorComPrevisao.Planejar(PlantasComAberturas.Modular(), ConfiguracaoPrimeiraFiada.Fabrica(), PlantasComAberturas.ProcessadasDaModular());
+
+            var foraDaRegra = plano.Linhas
+                .SelectMany(linha => linha.PrimeiraFiada.Resultados.Concat(linha.SegundaFiadaPrevista.Resultados))
+                .Where(resultado => resultado.Escolhido != null)
+                .Sum(resultado => resultado.Escolhido!.Parcelas.Where(parcela => parcela.RegraId == "peca-no-batente").Sum(parcela => parcela.Custo));
+
+            Assert.True(foraDaRegra <= BlocosDe14.Pesos.PecaRuimNoBatente, $"custo de batentes fora da regra: {foraDaRegra}");
+            Assert.All(plano.Linhas, linha => Assert.True(linha.PrimeiraFiada.Completa && linha.SegundaFiadaPrevista.Completa));
+        }
+
         private static IReadOnlySet<string> DecisaoDeQuemPassaPorRegra(No no, IReadOnlyDictionary<string, EixoDeParede> paredes, ConfiguracaoPrimeiraFiada configuracao)
             => Core.PrimeiraFiada.Regras.QuemPassa.DecisaoDeQuemPassa.PorRegra(no, paredes, configuracao.QuemPassa);
     }

@@ -56,14 +56,14 @@ namespace JFSForge.Core.PrimeiraFiada.Regras.Preferencias
                 return ResultadoDeRegra.Ok;
 
             var pesos = candidato.Segmento.Linha.Pesos;
-            var quantidadeDeJuntas = candidato.QuantidadeDeJuntasVariaveis;
-            var centimetrosAlterados = Math.Abs(candidato.AcrescimoPorJuntaCm) * quantidadeDeJuntas;
-            var foraDaFaixaIdeal = !contexto.Configuracao.ForaDoModulo.JuntaNaFaixaIdeal(candidato.JuntaRealCm);
+            var nominal = candidato.Segmento.Linha.JuntaCm;
+            var juntas = candidato.JuntasVariaveis();
+            var centimetrosAlterados = juntas.Sum(junta => Math.Abs(junta.LarguraCm - nominal));
+            var foraDaFaixaIdeal = juntas.Count(junta => !contexto.Configuracao.ForaDoModulo.JuntaNaFaixaIdeal(junta.LarguraCm));
 
-            var custo = centimetrosAlterados * pesos.PorCentimetroDeJuntaVariavel
-                      + (foraDaFaixaIdeal ? quantidadeDeJuntas * pesos.JuntaForaDaFaixaIdeal : 0);
+            var custo = centimetrosAlterados * pesos.PorCentimetroDeJuntaVariavel + foraDaFaixaIdeal * pesos.JuntaForaDaFaixaIdeal;
 
-            return ResultadoDeRegra.Custar(custo, $"{quantidadeDeJuntas} junta(s) de {candidato.JuntaRealCm:0.##} cm{(foraDaFaixaIdeal ? " (fora da faixa ideal)" : "")}");
+            return ResultadoDeRegra.Custar(custo, $"{candidato.DescricaoDasJuntasVariaveis()}{(foraDaFaixaIdeal > 0 ? " (fora da faixa ideal)" : "")}");
         }
     }
 }

@@ -22,6 +22,12 @@ namespace JFSForge.Core.PrimeiraFiada.Linhas
         /// </summary>
         public double PecaRuimNoBatente { get; init; } = 500;
 
+        /// <summary>
+        /// Em trecho com vão: cada junta à vista alterada longe dos batentes (D17). O ajuste deve ficar na junta ao lado da
+        /// peça do batente; só desempata (o custo por centímetro é o mesmo).
+        /// </summary>
+        public double JuntaAlteradaLongeDoBatente { get; init; } = 2;
+
         // ── Juntas variáveis (trecho fora do módulo) ────────────────────────────────────
 
         /// <summary>Custo de cada centímetro somado ou tirado das juntas para fechar um trecho fora do módulo.</summary>

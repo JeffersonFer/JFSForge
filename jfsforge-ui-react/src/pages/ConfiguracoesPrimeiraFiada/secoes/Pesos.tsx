@@ -19,6 +19,7 @@ export function SecaoPesos() {
       </Grupo>
       <Grupo titulo="Portas e janelas">
         <CampoNumerico caminho={[...base, "PecaRuimNoBatente"]} rotulo="Batente fora da regra" ajuda="Por batente com 4 ou 9 faceando, ou com sobra do recorte que não vira 19, 34 ou 39. Não elimina: o trecho nunca fica sem bloco." />
+        <CampoNumerico caminho={[...base, "JuntaAlteradaLongeDoBatente"]} rotulo="Junta alterada longe do batente" ajuda="Em parede com vão, por junta à vista alterada fora da junta ao lado da peça do batente. Só desempata: o ajuste deve ficar junto do batente." />
       </Grupo>
       <Grupo titulo="Juntas variáveis (fora do módulo)">
         <CampoNumerico caminho={[...base, "PorCentimetroDeJuntaVariavel"]} rotulo="Por cm alterado" unidade="pts/cm" ajuda="Cada centímetro somado ou tirado das juntas." />

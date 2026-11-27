@@ -292,7 +292,7 @@ namespace JFSForge.Core.Tests.PrimeiraFiada
 
             Assert.Equal(Enumerable.Repeat(39, 7), ComprimentosEscolhidos(resultado));
             Assert.Equal(1.0 / 8, candidato.AcrescimoPorJuntaCm, 6);
-            Assert.True(candidato.JuntaDoInicioVaria && candidato.JuntaDoFimVaria);
+            Assert.Equal(8, candidato.QuantidadeDeJuntasVariaveis); // as 6 entre peças e as 2 das pontas
             Assert.Equal(280, candidato.ComprimentoOcupadoCm, 6);
             Assert.Equal(1.0 / 8, candidato.Posicionadas()[0].InicioCm, 6); // a primeira peça começa depois da junta alargada
         }

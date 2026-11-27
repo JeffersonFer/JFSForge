@@ -63,6 +63,7 @@ Trecho que não fecha de jeito nenhum custa 1.000.000 (`ModuladorDeLinha.CustoDe
 | Mudar o que pode ficar no batente de porta/janela | `Linha14.cs` → PEÇAS → `NoBatente` (e PESOS → `PecaRuimNoBatente`) |
 | Puxar mais (ou menos) compensadores para dentro dos vãos | `Linha14.cs` → PEÇAS → `NoVao`; janelas: configuração `Aberturas.CompensadoresSobJanelas` |
 | Mudar o que é "faceando", "atravessando", "perto do nó" num batente | `Regras/PosicaoNoTrecho.cs` → `Batentes` |
+| Mudar como o gerador acerta os batentes (peças testadas na âncora, feixe) | `Modulacao/GeradorComVaos.cs` |
 
 ## Pastas e arquivos
 
@@ -81,6 +82,7 @@ Regras/
     PecaAoLadoDo54.cs             evita 4 e 9 encostados no 54
     PecaEncostadaNaQuina.cs       9 na quina do L: raríssimo
     PecaNoBatente.cs              batente de porta/janela: por fora 39, 34 ou 19 (sobra do recorte também) — D17
+    AjusteNaJuntaDoBatente.cs     em trecho com vão, o ajuste de junta fica ao lado da peça do batente — D17
     MenosPecasEFolga.cs           por peça usada; folga na ponta livre; juntas variáveis (fora do módulo)
   Amarracao/                entre a 1ª fiada e a 2ª prevista
     RegrasDeJuntas.cs             junta a prumo, amarração fraca, menor que meio bloco

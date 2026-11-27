@@ -177,7 +177,7 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
                 {
                     var descricao = segmentoPosicionado.Segmento.Descricao;
                     juntasVariaveis.Add(new TrechoComJuntaVariavel(paredesDoTrecho, candidato.JuntaRealCm, candidato.QuantidadeDeJuntasVariaveis, descricao));
-                    avisos.Add($"{descricao}: fora do módulo — {candidato.QuantidadeDeJuntasVariaveis} junta(s) de {candidato.JuntaRealCm:0.##} cm.");
+                    avisos.Add($"{descricao}: fora do módulo — {candidato.DescricaoDasJuntasVariaveis()}.");
                 }
             }
 

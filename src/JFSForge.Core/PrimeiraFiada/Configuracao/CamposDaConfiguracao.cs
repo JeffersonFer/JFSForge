@@ -72,6 +72,7 @@ namespace JFSForge.Core.PrimeiraFiada.Configuracao
             ["PorPecaUsada"] = DescricaoDeCampo.De(AjustesDaLinha.FaixaCusto),
             ["PorCentimetroDeFolga"] = DescricaoDeCampo.De(AjustesDaLinha.FaixaCusto),
             ["PecaRuimNoBatente"] = DescricaoDeCampo.De(AjustesDaLinha.FaixaCusto),
+            ["JuntaAlteradaLongeDoBatente"] = DescricaoDeCampo.De(AjustesDaLinha.FaixaCusto),
             ["PorCentimetroDeJuntaVariavel"] = DescricaoDeCampo.De(AjustesDaLinha.FaixaCusto),
             ["JuntaForaDaFaixaIdeal"] = DescricaoDeCampo.De(AjustesDaLinha.FaixaCusto),
             ["JuntaAPrumo"] = DescricaoDeCampo.De(AjustesDaLinha.FaixaCusto),

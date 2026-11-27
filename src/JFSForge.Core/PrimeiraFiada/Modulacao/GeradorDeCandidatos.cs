@@ -40,6 +40,18 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
 
         public static Resultado Gerar(SegmentoDeModulacao segmento, ConfiguracaoPrimeiraFiada configuracao)
         {
+            var resultado = GerarPeloTrechoInteiro(segmento, configuracao);
+            if (!segmento.TemVaos)
+                return resultado;
+
+            // Aberturas (D17): mais os candidatos que acertam os batentes; as regras escolhem.
+            var comVaos = GeradorComVaos.Gerar(segmento, configuracao);
+            return comVaos.Count == 0 ? resultado : new Resultado(resultado.Candidatos.Concat(comVaos).ToList(), resultado.Truncado);
+        }
+
+        /// <summary>Preenche o trecho inteiro, sem olhar os vãos (especiais nas pontas e no meio).</summary>
+        private static Resultado GerarPeloTrechoInteiro(SegmentoDeModulacao segmento, ConfiguracaoPrimeiraFiada configuracao)
+        {
             var linha = segmento.Linha;
             var comprimentoDoSegmento = segmento.ComprimentoCm;
 

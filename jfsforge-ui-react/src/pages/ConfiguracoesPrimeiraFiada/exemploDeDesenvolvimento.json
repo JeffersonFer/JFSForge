@@ -143,6 +143,7 @@
           "PorPecaUsada": 1.0,
           "PorCentimetroDeFolga": 4.0,
           "PecaRuimNoBatente": 500.0,
+          "JuntaAlteradaLongeDoBatente": 2.0,
           "PorCentimetroDeJuntaVariavel": 10.0,
           "JuntaForaDaFaixaIdeal": 300.0,
           "JuntaAPrumo": 10000.0,
@@ -219,6 +220,7 @@
           "PorPecaUsada": 1.0,
           "PorCentimetroDeFolga": 4.0,
           "PecaRuimNoBatente": 500.0,
+          "JuntaAlteradaLongeDoBatente": 2.0,
           "PorCentimetroDeJuntaVariavel": 10.0,
           "JuntaForaDaFaixaIdeal": 300.0,
           "JuntaAPrumo": 10000.0,
@@ -378,6 +380,7 @@
           "PorPecaUsada": 1.0,
           "PorCentimetroDeFolga": 4.0,
           "PecaRuimNoBatente": 500.0,
+          "JuntaAlteradaLongeDoBatente": 2.0,
           "PorCentimetroDeJuntaVariavel": 10.0,
           "JuntaForaDaFaixaIdeal": 300.0,
           "JuntaAPrumo": 10000.0,
@@ -454,6 +457,7 @@
           "PorPecaUsada": 1.0,
           "PorCentimetroDeFolga": 4.0,
           "PecaRuimNoBatente": 500.0,
+          "JuntaAlteradaLongeDoBatente": 2.0,
           "PorCentimetroDeJuntaVariavel": 10.0,
           "JuntaForaDaFaixaIdeal": 300.0,
           "JuntaAPrumo": 10000.0,
@@ -680,6 +684,14 @@
         "Descricao": "Custo (0 = desejado).",
         "Inteiro": false
       },
+      "JuntaAlteradaLongeDoBatente": {
+        "Minimo": 0.0,
+        "Maximo": 1000000.0,
+        "Fabrica": 0.0,
+        "Unidade": "pts",
+        "Descricao": "Custo (0 = desejado).",
+        "Inteiro": false
+      },
       "PorCentimetroDeJuntaVariavel": {
         "Minimo": 0.0,
         "Maximo": 1000000.0,
@@ -796,6 +808,12 @@
         "Id": "peca-no-batente",
         "Nome": "Peça no batente",
         "Descricao": "No batente de porta ou janela, por fora, sobra sempre 39, 34 ou 19 (54 muito raro, 4 e 9 nunca), inteira ou depois do recorte.",
+        "Tipo": "Preferencia"
+      },
+      {
+        "Id": "ajuste-na-junta-do-batente",
+        "Nome": "Ajuste na junta do batente",
+        "Descricao": "Em trecho com vão, a junta alterada deve ser a do lado da peça do batente, não as do resto da parede.",
         "Tipo": "Preferencia"
       },
       {
