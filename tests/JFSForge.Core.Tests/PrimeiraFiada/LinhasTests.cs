@@ -5,12 +5,12 @@ namespace JFSForge.Core.Tests.PrimeiraFiada
     public class LinhasTests
     {
         public static IEnumerable<object[]> TodasAsLinhas()
-            => RegistroDeLinhas.Todas.Select(l => new object[] { l.Id });
+            => RegistroDeLinhas.Todas.Select(linha => new object[] { linha.Id });
 
         [Fact]
         public void Registro_TemIdsUnicos()
         {
-            var ids = RegistroDeLinhas.Todas.Select(l => l.Id).ToList();
+            var ids = RegistroDeLinhas.Todas.Select(linha => linha.Id).ToList();
             Assert.Equal(ids.Count, ids.Distinct(StringComparer.OrdinalIgnoreCase).Count());
         }
 
@@ -54,7 +54,7 @@ namespace JFSForge.Core.Tests.PrimeiraFiada
 
             Assert.Equal(34, linha.Principal(PapelPeca.Canto)!.ComprimentoCm);
             Assert.Equal(54, linha.Principal(PapelPeca.T)!.ComprimentoCm);
-            Assert.Equal(new[] { 9, 4 }, linha.ComPapel(PapelPeca.Compensador).Select(p => p.ComprimentoCm));
+            Assert.Equal(new[] { 9, 4 }, linha.ComPapel(PapelPeca.Compensador).Select(peca => peca.ComprimentoCm));
         }
 
         [Fact]

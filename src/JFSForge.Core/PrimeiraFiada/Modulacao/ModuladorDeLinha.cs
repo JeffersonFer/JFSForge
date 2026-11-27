@@ -39,7 +39,7 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
         public IReadOnlyList<string> Avisos { get; }
 
         /// <summary>False se algum segmento ficou sem modulação.</summary>
-        public bool Completa => Resultados.All(r => r.Escolhido != null);
+        public bool Completa => Resultados.All(resultado => resultado.Escolhido != null);
 
         public FiadaModulada(SegmentosDaFiada entrada, IReadOnlyList<ResultadoDaModulacao> resultados,
                              IReadOnlyList<PecaNaLinha> pecas, double custoTotal, IReadOnlyList<string> avisos)
@@ -59,14 +59,18 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
         /// <summary>Posição das juntas entre peças vizinhas (centro da junta), na coordenada da linha.</summary>
         public IReadOnlyList<double> Juntas()
         {
-            var ordenadas = Pecas.OrderBy(p => p.InicioNaLinhaCm).ToList();
+            var pecasEmOrdem = Pecas.OrderBy(peca => peca.InicioNaLinhaCm).ToList();
             var juntas = new List<double>();
 
-            for (var i = 1; i < ordenadas.Count; i++)
+            for (var indice = 1; indice < pecasEmOrdem.Count; indice++)
             {
-                var vao = ordenadas[i].InicioNaLinhaCm - ordenadas[i - 1].FimNaLinhaCm;
-                if (vao <= Entrada.Blocos.JuntaCm * 3)
-                    juntas.Add((ordenadas[i].InicioNaLinhaCm + ordenadas[i - 1].FimNaLinhaCm) / 2.0);
+                var pecaAnterior = pecasEmOrdem[indice - 1];
+                var pecaAtual = pecasEmOrdem[indice];
+                var espacoEntreElas = pecaAtual.InicioNaLinhaCm - pecaAnterior.FimNaLinhaCm;
+
+                // Espaço pequeno é junta; espaço grande é corte (outra parede atravessando) e não conta como junta.
+                if (espacoEntreElas <= Entrada.Blocos.JuntaCm * 3)
+                    juntas.Add((pecaAtual.InicioNaLinhaCm + pecaAnterior.FimNaLinhaCm) / 2.0);
             }
 
             return juntas;
@@ -81,7 +85,7 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
             var resultados = new List<ResultadoDaModulacao>();
             var pecas = new List<PecaNaLinha>();
             var avisos = new List<string>(entrada.Avisos);
-            var custo = 0.0;
+            var custoTotal = 0.0;
 
             foreach (var fixa in entrada.Fixas)
             {
@@ -89,26 +93,26 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
                 pecas.Add(new PecaNaLinha(fixa.Peca, fixa.InicioNaLinhaCm, entrada.Linha.ParedeEm(centro), fixa: true));
             }
 
-            foreach (var posicionado in entrada.Segmentos)
+            foreach (var segmentoPosicionado in entrada.Segmentos)
             {
-                var resultado = AvaliadorDeModulacao.Modular(posicionado.Segmento, configuracao);
+                var resultado = AvaliadorDeModulacao.Modular(segmentoPosicionado.Segmento, configuracao);
                 resultados.Add(resultado);
                 avisos.AddRange(resultado.Avisos);
 
                 if (resultado.Escolhido == null)
                     continue;
 
-                custo += resultado.Escolhido.CustoTotal;
+                custoTotal += resultado.Escolhido.CustoTotal;
 
-                foreach (var p in resultado.Escolhido.Candidato.Posicionadas())
+                foreach (var pecaPosicionada in resultado.Escolhido.Candidato.Posicionadas())
                 {
-                    var inicio = posicionado.InicioNaLinhaCm + p.InicioCm;
-                    var centro = inicio + p.Peca.ComprimentoCm / 2.0;
-                    pecas.Add(new PecaNaLinha(p.Peca, inicio, entrada.Linha.ParedeEm(centro), fixa: false));
+                    var inicio = segmentoPosicionado.InicioNaLinhaCm + pecaPosicionada.InicioCm;
+                    var centro = inicio + pecaPosicionada.Peca.ComprimentoCm / 2.0;
+                    pecas.Add(new PecaNaLinha(pecaPosicionada.Peca, inicio, entrada.Linha.ParedeEm(centro), fixa: false));
                 }
             }
 
-            return new FiadaModulada(entrada, resultados, pecas.OrderBy(p => p.InicioNaLinhaCm).ToList(), custo, avisos);
+            return new FiadaModulada(entrada, resultados, pecas.OrderBy(peca => peca.InicioNaLinhaCm).ToList(), custoTotal, avisos);
         }
     }
 
@@ -128,7 +132,7 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
             Avisos = avisos;
         }
 
-        public IEnumerable<PecaNaLinha> PecasDaParede(string paredeId) => Fiadas.SelectMany(f => f.Pecas).Where(p => p.ParedeId == paredeId);
+        public IEnumerable<PecaNaLinha> PecasDaParede(string paredeId) => Fiadas.SelectMany(fiada => fiada.Pecas).Where(peca => peca.ParedeId == paredeId);
     }
 
     public static class PlanejadorDaPrimeiraFiada
@@ -142,20 +146,20 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
             ConfiguracaoPrimeiraFiada configuracao,
             Func<No, IReadOnlySet<string>>? quemPassa = null)
         {
-            var lista = eixos.ToList();
-            var paredes = lista.ToDictionary(p => p.Id);
-            var tol = configuracao.Tolerancias;
+            var listaDeEixos = eixos.ToList();
+            var paredes = listaDeEixos.ToDictionary(parede => parede.Id);
+            var tolerancias = configuracao.Tolerancias;
 
-            var grafo = MontadorDeGrafo.Montar(lista, tol);
-            var linhas = MontadorDeLinhas.Montar(grafo, paredes, tol.EspessuraDoNucleoCm);
-            var decisao = quemPassa ?? (no => DecisaoDeQuemPassa.PorRegra(no, paredes, configuracao.QuemPassa));
+            var grafo = MontadorDeGrafo.Montar(listaDeEixos, tolerancias);
+            var linhas = MontadorDeLinhas.Montar(grafo, paredes, tolerancias.EspessuraDoNucleoCm);
+            var decisaoDeQuemPassa = quemPassa ?? (no => DecisaoDeQuemPassa.PorRegra(no, paredes, configuracao.QuemPassa));
 
             var avisos = new List<string>(grafo.Avisos);
             var fiadas = new List<FiadaModulada>();
 
             foreach (var linha in linhas)
             {
-                var blocos = RegistroDeLinhas.PorEspessura(linha.EspessuraCm, tol.EspessuraDoNucleoCm);
+                var blocos = RegistroDeLinhas.PorEspessura(linha.EspessuraCm, tolerancias.EspessuraDoNucleoCm);
                 var descricao = $"Linha {linha.Id} ({string.Join(", ", linha.Paredes)})";
 
                 if (blocos == null)
@@ -164,7 +168,7 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
                     continue;
                 }
 
-                var segmentos = MontadorDeSegmentos.Montar(linha, blocos, paredes, decisao, tol, descricao);
+                var segmentos = MontadorDeSegmentos.Montar(linha, blocos, paredes, decisaoDeQuemPassa, tolerancias, descricao);
                 var fiada = ModuladorDeLinha.Modular(segmentos, configuracao);
 
                 fiadas.Add(fiada);

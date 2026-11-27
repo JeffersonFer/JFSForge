@@ -51,16 +51,16 @@ namespace JFSForge.Core.PrimeiraFiada.Linhas
             if (string.IsNullOrWhiteSpace(id))
                 throw new ArgumentException("A linha precisa de um Id.", nameof(id));
 
-            var lista = (pecas ?? throw new ArgumentNullException(nameof(pecas))).ToList();
+            var listaDePecas = (pecas ?? throw new ArgumentNullException(nameof(pecas))).ToList();
 
-            if (lista.Count == 0)
+            if (listaDePecas.Count == 0)
                 throw new ArgumentException("A linha precisa de pelo menos uma peça.", nameof(pecas));
 
-            var repetidas = lista.GroupBy(p => p.ComprimentoCm).Where(g => g.Count() > 1).Select(g => g.Key).ToList();
+            var repetidas = listaDePecas.GroupBy(peca => peca.ComprimentoCm).Where(grupo => grupo.Count() > 1).Select(grupo => grupo.Key).ToList();
             if (repetidas.Count > 0)
                 throw new ArgumentException($"Comprimentos repetidos na linha {id}: {string.Join(", ", repetidas)}.", nameof(pecas));
 
-            if (!lista.Any(p => p.Cumpre(PapelPeca.Inteiro)))
+            if (!listaDePecas.Any(peca => peca.Cumpre(PapelPeca.Inteiro)))
                 throw new ArgumentException($"A linha {id} precisa de uma peça com papel Inteiro.", nameof(pecas));
 
             Id = id;
@@ -69,21 +69,21 @@ namespace JFSForge.Core.PrimeiraFiada.Linhas
             ModuloCm = moduloCm;
             AlturaFiadaCm = alturaFiadaCm;
             JuntaCm = juntaCm;
-            Pecas = lista.OrderByDescending(p => p.ComprimentoCm).ToList();
+            Pecas = listaDePecas.OrderByDescending(peca => peca.ComprimentoCm).ToList();
         }
 
         /// <summary>Comprimentos de todas as peças, do maior para o menor.</summary>
-        public IEnumerable<int> Comprimentos => Pecas.Select(p => p.ComprimentoCm);
+        public IEnumerable<int> Comprimentos => Pecas.Select(peca => peca.ComprimentoCm);
 
         /// <summary>Peças que cumprem o papel, da maior para a menor (vazio se a linha não tem esse papel).</summary>
-        public IReadOnlyList<PecaDaLinha> ComPapel(PapelPeca papel) => Pecas.Where(p => p.Cumpre(papel)).ToList();
+        public IReadOnlyList<PecaDaLinha> ComPapel(PapelPeca papel) => Pecas.Where(peca => peca.Cumpre(papel)).ToList();
 
-        public bool Tem(PapelPeca papel) => Pecas.Any(p => p.Cumpre(papel));
+        public bool Tem(PapelPeca papel) => Pecas.Any(peca => peca.Cumpre(papel));
 
         /// <summary>Maior peça com o papel, ou null se a linha não tem esse papel.</summary>
-        public PecaDaLinha? Principal(PapelPeca papel) => Pecas.FirstOrDefault(p => p.Cumpre(papel));
+        public PecaDaLinha? Principal(PapelPeca papel) => Pecas.FirstOrDefault(peca => peca.Cumpre(papel));
 
-        public PecaDaLinha? PorComprimento(int comprimentoCm) => Pecas.FirstOrDefault(p => p.ComprimentoCm == comprimentoCm);
+        public PecaDaLinha? PorComprimento(int comprimentoCm) => Pecas.FirstOrDefault(peca => peca.ComprimentoCm == comprimentoCm);
 
         public override string ToString() => $"Linha {Id} ({EspessuraCm} cm)";
     }

@@ -9,14 +9,14 @@ namespace JFSForge.Core.Tests.PrimeiraFiada
         [Fact]
         public void Fabrica_TemOsPadroesDecididos()
         {
-            var c = ConfiguracaoPrimeiraFiada.Fabrica();
+            var configuracao = ConfiguracaoPrimeiraFiada.Fabrica();
 
-            Assert.Equal(RegraDoL.Horizontal, c.QuemPassa.CantoL);
-            Assert.Equal(RegraDoT.Cabeca, c.QuemPassa.T);
-            Assert.Equal(ModoDeOtimizacao.ComLimiar, c.Otimizacao.Modo);
-            Assert.Equal(ComportamentoForaDoModulo.FolgaNaPontaLivre, c.ForaDoModulo.Comportamento);
-            Assert.Equal(Tolerancias.FaixaParalelismo.Fabrica, c.Tolerancias.ParalelismoGraus);
-            Assert.Empty(c.Validar());
+            Assert.Equal(RegraDoL.Horizontal, configuracao.QuemPassa.CantoL);
+            Assert.Equal(RegraDoT.Cabeca, configuracao.QuemPassa.T);
+            Assert.Equal(ModoDeOtimizacao.ComLimiar, configuracao.Otimizacao.Modo);
+            Assert.Equal(ComportamentoForaDoModulo.FolgaNaPontaLivre, configuracao.ForaDoModulo.Comportamento);
+            Assert.Equal(Tolerancias.FaixaParalelismo.Fabrica, configuracao.Tolerancias.ParalelismoGraus);
+            Assert.Empty(configuracao.Validar());
         }
 
         [Fact]

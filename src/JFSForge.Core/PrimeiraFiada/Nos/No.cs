@@ -90,7 +90,7 @@ namespace JFSForge.Core.PrimeiraFiada.Nos
         }
 
         /// <summary>Paredes distintas que participam do nó.</summary>
-        public IEnumerable<string> Paredes => Bracos.Select(b => b.ParedeId).Distinct();
+        public IEnumerable<string> Paredes => Bracos.Select(braco => braco.ParedeId).Distinct();
 
         public override string ToString() => $"Nó {Id} {Tipo} em {Posicao} ({Bracos.Count} braços)";
     }

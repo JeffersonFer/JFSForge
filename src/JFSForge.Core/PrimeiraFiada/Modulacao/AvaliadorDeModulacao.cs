@@ -90,28 +90,29 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
             if (geracao.Truncado)
                 avisos.Add($"{segmento.Descricao}: limite de {GeradorDeCandidatos.MaximoDeCandidatos} candidatos atingido; a escolha pode não ser a melhor.");
 
-            var regras = RegistroDeRegras.Ativas(segmento.Linha, configuracao);
-            var restricoes = regras.Where(r => r.Regra.Tipo == TipoDeRegra.Restricao).ToList();
-            var preferencias = regras.Where(r => r.Regra.Tipo == TipoDeRegra.Preferencia).ToList();
+            var regrasAtivas = RegistroDeRegras.Ativas(segmento.Linha, configuracao);
+            var restricoes = regrasAtivas.Where(regraAtiva => regraAtiva.Regra.Tipo == TipoDeRegra.Restricao).ToList();
+            var preferencias = regrasAtivas.Where(regraAtiva => regraAtiva.Regra.Tipo == TipoDeRegra.Preferencia).ToList();
             var contexto = new ContextoDeAvaliacao(segmento, configuracao);
 
             var aprovados = new List<CandidatoAvaliado>();
-            var eliminacoes = new Dictionary<string, int>();
-            var eliminados = 0;
+            var eliminacoesPorRegra = new Dictionary<string, int>();
+            var quantidadeDeEliminados = 0;
 
             foreach (var candidato in geracao.Candidatos)
             {
-                var regraQueEliminou = restricoes.FirstOrDefault(r => r.Regra.Avaliar(candidato, contexto).Elimina);
+                var restricaoVioladaPrimeiro = restricoes.FirstOrDefault(restricao => restricao.Regra.Avaliar(candidato, contexto).Elimina);
 
-                if (regraQueEliminou != null)
+                if (restricaoVioladaPrimeiro != null)
                 {
-                    eliminados++;
-                    eliminacoes[regraQueEliminou.Regra.Id] = eliminacoes.TryGetValue(regraQueEliminou.Regra.Id, out var n) ? n + 1 : 1;
+                    quantidadeDeEliminados++;
+                    var regraId = restricaoVioladaPrimeiro.Regra.Id;
+                    eliminacoesPorRegra[regraId] = eliminacoesPorRegra.TryGetValue(regraId, out var quantidadeAnterior) ? quantidadeAnterior + 1 : 1;
                     continue;
                 }
 
                 var parcelas = new List<ParcelaDeCusto>();
-                var total = 0.0;
+                var custoTotal = 0.0;
 
                 foreach (var preferencia in preferencias)
                 {
@@ -119,21 +120,21 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
                     if (resultado.Custo <= 0)
                         continue;
 
-                    var custo = resultado.Custo * preferencia.Peso;
-                    total += custo;
-                    parcelas.Add(new ParcelaDeCusto(preferencia.Regra.Id, preferencia.Regra.Nome, custo, resultado.Motivo));
+                    var custoComPeso = resultado.Custo * preferencia.Peso;
+                    custoTotal += custoComPeso;
+                    parcelas.Add(new ParcelaDeCusto(preferencia.Regra.Id, preferencia.Regra.Nome, custoComPeso, resultado.Motivo));
                 }
 
-                aprovados.Add(new CandidatoAvaliado(candidato, total, parcelas));
+                aprovados.Add(new CandidatoAvaliado(candidato, custoTotal, parcelas));
             }
 
             // Ordenação estável: empates ficam na ordem de geração, então o resultado é sempre o mesmo para a mesma entrada.
             var melhores = aprovados
-                .Select((a, indice) => (a, indice))
-                .OrderBy(x => x.a.CustoTotal)
-                .ThenBy(x => x.indice)
+                .Select((avaliado, ordemDeGeracao) => (avaliado, ordemDeGeracao))
+                .OrderBy(item => item.avaliado.CustoTotal)
+                .ThenBy(item => item.ordemDeGeracao)
                 .Take(QuantidadeDeMelhores)
-                .Select(x => x.a)
+                .Select(item => item.avaliado)
                 .ToList();
 
             var escolhido = melhores.FirstOrDefault();
@@ -142,12 +143,12 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
             {
                 var motivo = geracao.Candidatos.Count == 0
                     ? $"nenhuma combinação de peças fecha {segmento.ComprimentoCm:0.#} cm com a opção \"{configuracao.ForaDoModulo.Comportamento}\""
-                    : $"todas as {geracao.Candidatos.Count} combinações violam restrições ({string.Join(", ", eliminacoes.Select(e => $"{e.Key}: {e.Value}"))})";
+                    : $"todas as {geracao.Candidatos.Count} combinações violam restrições ({string.Join(", ", eliminacoesPorRegra.Select(eliminacao => $"{eliminacao.Key}: {eliminacao.Value}"))})";
 
                 avisos.Add($"{segmento.Descricao}: trecho sem modulação — {motivo}.");
             }
 
-            return new ResultadoDaModulacao(segmento, escolhido, melhores, geracao.Candidatos.Count, eliminados, eliminacoes, avisos);
+            return new ResultadoDaModulacao(segmento, escolhido, melhores, geracao.Candidatos.Count, quantidadeDeEliminados, eliminacoesPorRegra, avisos);
         }
     }
 }

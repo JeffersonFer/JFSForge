@@ -22,31 +22,31 @@ namespace JFSForge.Core.PrimeiraFiada.Regras.Gerais
         {
             var pecas = candidato.Pecas;
             var segmento = candidato.Segmento;
-            var n = 0;
+            var quantidade = 0;
 
-            for (var i = 0; i < pecas.Count; i++)
+            for (var indice = 0; indice < pecas.Count; indice++)
             {
-                var p = pecas[i];
-                if (p.Cumpre(PapelPeca.Inteiro))
+                var peca = pecas[indice];
+                if (peca.Cumpre(PapelPeca.Inteiro))
                     continue;
 
-                if (p.Cumpre(PapelPeca.T))
+                if (peca.Cumpre(PapelPeca.T))
                 {
-                    n++;
+                    quantidade++;
                     continue;
                 }
 
-                if (p.Cumpre(PapelPeca.Canto))
+                if (peca.Cumpre(PapelPeca.Canto))
                 {
-                    var naQuinaDoInicio = i == 0 && segmento.PontaInicio == TipoDePonta.Canto;
-                    var naQuinaDoFim = i == pecas.Count - 1 && segmento.PontaFim == TipoDePonta.Canto;
+                    var naQuinaDoInicio = indice == 0 && segmento.PontaInicio == TipoDePonta.Canto;
+                    var naQuinaDoFim = indice == pecas.Count - 1 && segmento.PontaFim == TipoDePonta.Canto;
 
                     if (!naQuinaDoInicio && !naQuinaDoFim)
-                        n++;
+                        quantidade++;
                 }
             }
 
-            return ResultadoDeRegra.Custar(n, n > 0 ? $"{n} peça(s) de canto/T fora do lugar" : null);
+            return ResultadoDeRegra.Custar(quantidade, quantidade > 0 ? $"{quantidade} peça(s) de canto/T fora do lugar" : null);
         }
     }
 }

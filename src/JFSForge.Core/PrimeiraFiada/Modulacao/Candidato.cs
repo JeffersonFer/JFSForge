@@ -57,17 +57,17 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
         /// <summary>Peças com as posições calculadas (junta nominal + acréscimo).</summary>
         public IReadOnlyList<PecaPosicionada> Posicionadas()
         {
-            var lista = new List<PecaPosicionada>(Pecas.Count);
-            var x = FolgaInicioCm;
-            var junta = Segmento.Linha.JuntaCm + AcrescimoPorJuntaCm;
+            var posicionadas = new List<PecaPosicionada>(Pecas.Count);
+            var inicioDaProximaPeca = FolgaInicioCm;
+            var juntaEfetiva = Segmento.Linha.JuntaCm + AcrescimoPorJuntaCm;
 
             foreach (var peca in Pecas)
             {
-                lista.Add(new PecaPosicionada(peca, x));
-                x += peca.ComprimentoCm + junta;
+                posicionadas.Add(new PecaPosicionada(peca, inicioDaProximaPeca));
+                inicioDaProximaPeca += peca.ComprimentoCm + juntaEfetiva;
             }
 
-            return lista;
+            return posicionadas;
         }
 
         /// <summary>Comprimento ocupado: peças + juntas entre elas + folgas.</summary>
@@ -78,45 +78,45 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
                 if (Pecas.Count == 0)
                     return FolgaTotalCm;
 
-                var juntas = (Pecas.Count - 1) * (Segmento.Linha.JuntaCm + AcrescimoPorJuntaCm);
-                return Pecas.Sum(p => p.ComprimentoCm) + juntas + FolgaTotalCm;
+                var comprimentoDasJuntas = (Pecas.Count - 1) * (Segmento.Linha.JuntaCm + AcrescimoPorJuntaCm);
+                return Pecas.Sum(peca => peca.ComprimentoCm) + comprimentoDasJuntas + FolgaTotalCm;
             }
         }
 
         /// <summary>Quantas peças especiais (não inteiras) estão no começo e no fim, em sequência contínua a partir da ponta.</summary>
-        public (int inicio, int fim) GruposDePonta()
+        public (int noInicio, int noFim) GruposDePonta()
         {
-            var inicio = Pecas.TakeWhile(p => !p.Cumpre(PapelPeca.Inteiro)).Count();
+            var noInicio = Pecas.TakeWhile(peca => !peca.Cumpre(PapelPeca.Inteiro)).Count();
 
-            if (inicio == Pecas.Count)
-                return (inicio, 0);
+            if (noInicio == Pecas.Count)
+                return (noInicio, 0);
 
-            var fim = Pecas.Reverse().TakeWhile(p => !p.Cumpre(PapelPeca.Inteiro)).Count();
-            return (inicio, fim);
+            var noFim = Pecas.Reverse().TakeWhile(peca => !peca.Cumpre(PapelPeca.Inteiro)).Count();
+            return (noInicio, noFim);
         }
 
         /// <summary>True se a peça no índice está fora dos grupos de ponta (no miolo, entre inteiros).</summary>
-        public bool EstaNoMiolo(int indice)
+        public bool EstaNoMiolo(int indiceDaPeca)
         {
-            var (inicio, fim) = GruposDePonta();
-            return indice >= inicio && indice < Pecas.Count - fim;
+            var (noInicio, noFim) = GruposDePonta();
+            return indiceDaPeca >= noInicio && indiceDaPeca < Pecas.Count - noFim;
         }
 
         /// <summary>Texto curto: ex. "34 + 39×7 (folga fim 2)".</summary>
         public string Resumo()
         {
             var partes = new List<string>();
-            var i = 0;
+            var indice = 0;
 
-            while (i < Pecas.Count)
+            while (indice < Pecas.Count)
             {
-                var c = Pecas[i].ComprimentoCm;
-                var n = 1;
-                while (i + n < Pecas.Count && Pecas[i + n].ComprimentoCm == c)
-                    n++;
+                var comprimento = Pecas[indice].ComprimentoCm;
+                var repeticoes = 1;
+                while (indice + repeticoes < Pecas.Count && Pecas[indice + repeticoes].ComprimentoCm == comprimento)
+                    repeticoes++;
 
-                partes.Add(n > 1 ? $"{c}×{n}" : $"{c}");
-                i += n;
+                partes.Add(repeticoes > 1 ? $"{comprimento}×{repeticoes}" : $"{comprimento}");
+                indice += repeticoes;
             }
 
             var texto = partes.Count == 0 ? "(vazio)" : string.Join(" + ", partes);

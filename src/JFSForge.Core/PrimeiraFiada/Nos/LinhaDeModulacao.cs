@@ -30,7 +30,7 @@ namespace JFSForge.Core.PrimeiraFiada.Nos
             FimNaLinhaCm = inicioNaLinhaCm + trecho.ComprimentoCm;
         }
 
-        public override string ToString() => $"{ParedeId} [{InicioNaLinhaCm:0.#}–{FimNaLinhaCm:0.#}]{(Invertido ? " inv" : "")}";
+        public override string ToString() => $"{ParedeId} [{InicioNaLinhaCm:0.#}–{FimNaLinhaCm:0.#}]{(Invertido ? " invertido" : "")}";
     }
 
     /// <summary>
@@ -66,21 +66,21 @@ namespace JFSForge.Core.PrimeiraFiada.Nos
         public No NoFinal => Partes[^1].NoDeSaida;
 
         /// <summary>Nós internos (entre partes consecutivas), com a posição na linha.</summary>
-        public IEnumerable<(No no, double posicaoCm)> NosInternos()
+        public IEnumerable<(No no, double posicaoNaLinhaCm)> NosInternos()
         {
-            for (var i = 0; i + 1 < Partes.Count; i++)
-                yield return (Partes[i].NoDeSaida, Partes[i].FimNaLinhaCm);
+            for (var indice = 0; indice + 1 < Partes.Count; indice++)
+                yield return (Partes[indice].NoDeSaida, Partes[indice].FimNaLinhaCm);
         }
 
-        public IEnumerable<string> Paredes => Partes.Select(p => p.ParedeId).Distinct();
+        public IEnumerable<string> Paredes => Partes.Select(parte => parte.ParedeId).Distinct();
 
-        public Vetor2 PontoEm(double posicaoCm) => Origem + Direcao * posicaoCm;
+        public Vetor2 PontoEm(double posicaoNaLinhaCm) => Origem + Direcao * posicaoNaLinhaCm;
 
         /// <summary>Parede dona da posição (a parte que contém a posição; fora da linha, a parte da ponta mais próxima).</summary>
-        public string ParedeEm(double posicaoCm)
+        public string ParedeEm(double posicaoNaLinhaCm)
         {
             foreach (var parte in Partes)
-                if (posicaoCm <= parte.FimNaLinhaCm)
+                if (posicaoNaLinhaCm <= parte.FimNaLinhaCm)
                     return parte.ParedeId;
 
             return Partes[^1].ParedeId;
@@ -92,129 +92,134 @@ namespace JFSForge.Core.PrimeiraFiada.Nos
     /// <summary>Encadeia os trechos colineares do grafo em linhas de modulação.</summary>
     public static class MontadorDeLinhas
     {
+        /// <summary>Uma das duas pontas de um trecho: o início (false) ou o fim (true) do eixo da parede.</summary>
+        private readonly record struct PontaDeTrecho(TrechoDeParede Trecho, bool EhOFim);
+
         public static IReadOnlyList<LinhaDeModulacao> Montar(
             GrafoDeNos grafo,
             IReadOnlyDictionary<string, EixoDeParede> paredes,
-            double toleranciaEspessuraCm)
+            double toleranciaDeEspessuraCm)
         {
-            // Ligações: (trecho, extremidade) ↔ (trecho, extremidade), quando os dois braços são opostos no mesmo nó.
-            var ligacoes = new Dictionary<(TrechoDeParede, bool fim), (TrechoDeParede, bool fim)>();
+            // Ligações entre pontas de trechos que são braços opostos num mesmo nó (a linha continua de uma para a outra).
+            var ligacoes = new Dictionary<PontaDeTrecho, PontaDeTrecho>();
 
             foreach (var no in grafo.Nos)
             {
-                foreach (var (a, b) in ParesOpostos(no))
+                foreach (var (primeiroBraco, segundoBraco) in ParesDeBracosOpostos(no))
                 {
-                    var ta = TrechoDoBraco(grafo, paredes, no, a);
-                    var tb = TrechoDoBraco(grafo, paredes, no, b);
+                    var pontaDoPrimeiro = PontaDoTrechoDoBraco(grafo, paredes, no, primeiroBraco);
+                    var pontaDoSegundo = PontaDoTrechoDoBraco(grafo, paredes, no, segundoBraco);
 
-                    if (ta == null || tb == null)
+                    if (pontaDoPrimeiro == null || pontaDoSegundo == null)
                         continue;
 
-                    if (Math.Abs(paredes[a.ParedeId].EspessuraCm - paredes[b.ParedeId].EspessuraCm) > toleranciaEspessuraCm)
+                    var diferencaDeEspessura = Math.Abs(paredes[primeiroBraco.ParedeId].EspessuraCm - paredes[segundoBraco.ParedeId].EspessuraCm);
+                    if (diferencaDeEspessura > toleranciaDeEspessuraCm)
                         continue;
 
-                    ligacoes[ta.Value] = tb.Value;
-                    ligacoes[tb.Value] = ta.Value;
+                    ligacoes[pontaDoPrimeiro.Value] = pontaDoSegundo.Value;
+                    ligacoes[pontaDoSegundo.Value] = pontaDoPrimeiro.Value;
                 }
             }
 
-            var usados = new HashSet<TrechoDeParede>();
+            var trechosJaUsados = new HashSet<TrechoDeParede>();
             var linhas = new List<LinhaDeModulacao>();
 
-            // Começa pelos trechos com uma ponta sem ligação (início de cadeia).
-            var ordem = grafo.Trechos
-                .OrderBy(t => ligacoes.ContainsKey((t, false)) && ligacoes.ContainsKey((t, true)) ? 1 : 0)
+            bool InicioLigado(TrechoDeParede trecho) => ligacoes.ContainsKey(new PontaDeTrecho(trecho, EhOFim: false));
+            bool FimLigado(TrechoDeParede trecho) => ligacoes.ContainsKey(new PontaDeTrecho(trecho, EhOFim: true));
+
+            // Começa pelos trechos com uma ponta sem ligação (são as pontas das cadeias).
+            var trechosEmOrdemDeInicio = grafo.Trechos
+                .OrderBy(trecho => InicioLigado(trecho) && FimLigado(trecho) ? 1 : 0)
                 .ToList();
 
-            foreach (var inicial in ordem)
+            foreach (var trechoInicial in trechosEmOrdemDeInicio)
             {
-                if (usados.Contains(inicial))
+                if (trechosJaUsados.Contains(trechoInicial))
                     continue;
 
-                // Sentido: se o início do trecho está ligado e o fim não, percorre invertido (começando pelo fim solto).
-                var invertido = ligacoes.ContainsKey((inicial, false)) && !ligacoes.ContainsKey((inicial, true));
+                // Se o início do trecho está ligado e o fim não, a linha começa pelo fim solto (percorre invertido).
+                var percorreInvertido = InicioLigado(trechoInicial) && !FimLigado(trechoInicial);
 
                 var partes = new List<ParteDaLinha>();
-                var atual = inicial;
-                var inv = invertido;
-                var posicao = 0.0;
+                var trechoAtual = trechoInicial;
+                var posicaoNaLinha = 0.0;
 
                 while (true)
                 {
-                    usados.Add(atual);
-                    partes.Add(new ParteDaLinha(atual, inv, posicao));
-                    posicao += atual.ComprimentoCm;
+                    trechosJaUsados.Add(trechoAtual);
+                    partes.Add(new ParteDaLinha(trechoAtual, percorreInvertido, posicaoNaLinha));
+                    posicaoNaLinha += trechoAtual.ComprimentoCm;
 
-                    // Sai pela extremidade "fim" se não invertido, "início" se invertido.
-                    var saida = (atual, !inv);
-                    if (!ligacoes.TryGetValue(saida, out var proxima) || usados.Contains(proxima.Item1))
+                    // A linha sai pelo fim do eixo quando percorre no sentido normal, e pelo início quando invertida.
+                    var pontaDeSaida = new PontaDeTrecho(trechoAtual, EhOFim: !percorreInvertido);
+                    if (!ligacoes.TryGetValue(pontaDeSaida, out var pontaDeEntradaDoProximo) || trechosJaUsados.Contains(pontaDeEntradaDoProximo.Trecho))
                         break;
 
-                    atual = proxima.Item1;
-                    inv = proxima.fim; // entrou pelo fim → percorre invertido
+                    trechoAtual = pontaDeEntradaDoProximo.Trecho;
+                    percorreInvertido = pontaDeEntradaDoProximo.EhOFim; // entrou pelo fim do eixo → percorre invertido
                 }
 
-                var primeira = partes[0];
-                var eixo = paredes[primeira.ParedeId];
-                var direcao = primeira.Invertido ? -eixo.Direcao : eixo.Direcao;
-                var origem = primeira.NoDeEntrada.Posicao;
+                var primeiraParte = partes[0];
+                var eixoDaPrimeira = paredes[primeiraParte.ParedeId];
+                var direcaoDaLinha = primeiraParte.Invertido ? -eixoDaPrimeira.Direcao : eixoDaPrimeira.Direcao;
 
-                linhas.Add(new LinhaDeModulacao(linhas.Count + 1, partes, origem, direcao, eixo.EspessuraCm));
+                linhas.Add(new LinhaDeModulacao(linhas.Count + 1, partes, primeiraParte.NoDeEntrada.Posicao, direcaoDaLinha, eixoDaPrimeira.EspessuraCm));
             }
 
             return linhas;
         }
 
         /// <summary>Pares de braços opostos que continuam a mesma linha no nó.</summary>
-        private static IEnumerable<(Braco, Braco)> ParesOpostos(No no)
+        private static IEnumerable<(Braco primeiro, Braco segundo)> ParesDeBracosOpostos(No no)
         {
-            var b = no.Bracos;
+            var bracos = no.Bracos;
 
             switch (no.Tipo)
             {
                 case TipoDeNo.Continuacao:
-                    yield return (b[0], b[1]);
+                    yield return (bracos[0], bracos[1]);
                     break;
 
                 case TipoDeNo.T:
                 case TipoDeNo.TObliquo:
                 {
-                    var cabeca = b.Where(x => no.Cabeca.Contains(x.ParedeId) && x.ParedeId != no.Pe).ToList();
-                    if (cabeca.Count == 2)
-                        yield return (cabeca[0], cabeca[1]);
+                    var bracosDaCabeca = bracos.Where(braco => no.Cabeca.Contains(braco.ParedeId) && braco.ParedeId != no.Pe).ToList();
+                    if (bracosDaCabeca.Count == 2)
+                        yield return (bracosDaCabeca[0], bracosDaCabeca[1]);
                     break;
                 }
 
                 case TipoDeNo.Cruz:
                 case TipoDeNo.CruzObliqua:
                 {
-                    var restantes = b.ToList();
-                    while (restantes.Count >= 2)
+                    var semPar = bracos.ToList();
+                    while (semPar.Count >= 2)
                     {
-                        var primeiro = restantes[0];
-                        var oposto = restantes.Skip(1)
-                            .OrderBy(x => primeiro.Direcao.Ponto(x.Direcao))
+                        var braco = semPar[0];
+                        var maisOposto = semPar.Skip(1)
+                            .OrderBy(outro => braco.Direcao.Ponto(outro.Direcao))
                             .First();
 
-                        yield return (primeiro, oposto);
-                        restantes.Remove(primeiro);
-                        restantes.Remove(oposto);
+                        yield return (braco, maisOposto);
+                        semPar.Remove(braco);
+                        semPar.Remove(maisOposto);
                     }
                     break;
                 }
             }
         }
 
-        /// <summary>O trecho da parede do braço que sai do nó na direção do braço, e qual extremidade dele toca o nó.</summary>
-        private static (TrechoDeParede, bool fim)? TrechoDoBraco(GrafoDeNos grafo, IReadOnlyDictionary<string, EixoDeParede> paredes, No no, Braco braco)
+        /// <summary>O trecho da parede do braço que sai do nó na direção do braço, e qual ponta dele toca o nó.</summary>
+        private static PontaDeTrecho? PontaDoTrechoDoBraco(GrafoDeNos grafo, IReadOnlyDictionary<string, EixoDeParede> paredes, No no, Braco braco)
         {
             var eixo = paredes[braco.ParedeId];
-            var paraFrente = braco.Direcao.Ponto(eixo.Direcao) > 0;
+            var bracoNoSentidoDoEixo = braco.Direcao.Ponto(eixo.Direcao) > 0;
 
             foreach (var trecho in grafo.TrechosDaParede(braco.ParedeId))
             {
-                if (paraFrente && trecho.NoInicio == no) return (trecho, false);
-                if (!paraFrente && trecho.NoFim == no) return (trecho, true);
+                if (bracoNoSentidoDoEixo && trecho.NoInicio == no) return new PontaDeTrecho(trecho, EhOFim: false);
+                if (!bracoNoSentidoDoEixo && trecho.NoFim == no) return new PontaDeTrecho(trecho, EhOFim: true);
             }
 
             return null;

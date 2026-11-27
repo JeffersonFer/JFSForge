@@ -27,8 +27,8 @@ namespace JFSForge.Core.PrimeiraFiada.Regras.Gerais
 
         public ResultadoDeRegra Avaliar(Candidato candidato, ContextoDeAvaliacao contexto)
         {
-            var n = candidato.Pecas.Count(p => p.Cumpre(PapelPeca.Compensador));
-            return ResultadoDeRegra.Custar(n, n > 0 ? $"{n} compensador(es)" : null);
+            var quantidade = candidato.Pecas.Count(peca => peca.Cumpre(PapelPeca.Compensador));
+            return ResultadoDeRegra.Custar(quantidade, quantidade > 0 ? $"{quantidade} compensador(es)" : null);
         }
     }
 
@@ -43,12 +43,12 @@ namespace JFSForge.Core.PrimeiraFiada.Regras.Gerais
 
         public ResultadoDeRegra Avaliar(Candidato candidato, ContextoDeAvaliacao contexto)
         {
-            var n = 0;
-            for (var i = 0; i < candidato.Pecas.Count; i++)
-                if (candidato.Pecas[i].Cumpre(PapelPeca.Compensador) && candidato.EstaNoMiolo(i))
-                    n++;
+            var quantidade = 0;
+            for (var indice = 0; indice < candidato.Pecas.Count; indice++)
+                if (candidato.Pecas[indice].Cumpre(PapelPeca.Compensador) && candidato.EstaNoMiolo(indice))
+                    quantidade++;
 
-            return ResultadoDeRegra.Custar(n, n > 0 ? $"{n} compensador(es) no miolo" : null);
+            return ResultadoDeRegra.Custar(quantidade, quantidade > 0 ? $"{quantidade} compensador(es) no miolo" : null);
         }
     }
 
@@ -63,12 +63,12 @@ namespace JFSForge.Core.PrimeiraFiada.Regras.Gerais
 
         public ResultadoDeRegra Avaliar(Candidato candidato, ContextoDeAvaliacao contexto)
         {
-            var n = 0;
-            for (var i = 1; i < candidato.Pecas.Count; i++)
-                if (candidato.Pecas[i].Cumpre(PapelPeca.Compensador) && candidato.Pecas[i - 1].Cumpre(PapelPeca.Compensador))
-                    n++;
+            var quantidade = 0;
+            for (var indice = 1; indice < candidato.Pecas.Count; indice++)
+                if (candidato.Pecas[indice].Cumpre(PapelPeca.Compensador) && candidato.Pecas[indice - 1].Cumpre(PapelPeca.Compensador))
+                    quantidade++;
 
-            return ResultadoDeRegra.Custar(n, n > 0 ? $"{n} par(es) de compensadores vizinhos" : null);
+            return ResultadoDeRegra.Custar(quantidade, quantidade > 0 ? $"{quantidade} par(es) de compensadores vizinhos" : null);
         }
     }
 
@@ -83,15 +83,15 @@ namespace JFSForge.Core.PrimeiraFiada.Regras.Gerais
 
         public ResultadoDeRegra Avaliar(Candidato candidato, ContextoDeAvaliacao contexto)
         {
-            var n = 0;
-            for (var i = 0; i < candidato.Pecas.Count; i++)
+            var quantidade = 0;
+            for (var indice = 0; indice < candidato.Pecas.Count; indice++)
             {
-                var p = candidato.Pecas[i];
-                if (!p.Cumpre(PapelPeca.Inteiro) && !p.Cumpre(PapelPeca.Compensador) && candidato.EstaNoMiolo(i))
-                    n++;
+                var peca = candidato.Pecas[indice];
+                if (!peca.Cumpre(PapelPeca.Inteiro) && !peca.Cumpre(PapelPeca.Compensador) && candidato.EstaNoMiolo(indice))
+                    quantidade++;
             }
 
-            return ResultadoDeRegra.Custar(n, n > 0 ? $"{n} peça(s) especial(is) no miolo" : null);
+            return ResultadoDeRegra.Custar(quantidade, quantidade > 0 ? $"{quantidade} peça(s) especial(is) no miolo" : null);
         }
     }
 }

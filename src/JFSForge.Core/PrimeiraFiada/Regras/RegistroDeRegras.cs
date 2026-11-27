@@ -46,7 +46,7 @@ namespace JFSForge.Core.PrimeiraFiada.Regras
         /// <summary>Todas as regras que valem para a linha (gerais não desligadas pela linha + próprias), antes da configuração.</summary>
         public static IReadOnlyList<IRegraDeModulacao> DaLinha(LinhaDeBlocos linha)
             => Gerais
-                .Where(r => !linha.RegrasGeraisDesligadas.Contains(r.Id))
+                .Where(regra => !linha.RegrasGeraisDesligadas.Contains(regra.Id))
                 .Concat(linha.RegrasProprias)
                 .ToList();
 
@@ -57,7 +57,7 @@ namespace JFSForge.Core.PrimeiraFiada.Regras
 
             foreach (var regra in DaLinha(linha))
             {
-                var ajuste = configuracao.Regras.TryGetValue(regra.Id, out var a) ? a : null;
+                var ajuste = configuracao.Regras.TryGetValue(regra.Id, out var ajusteGravado) ? ajusteGravado : null;
 
                 if (ajuste != null && !ajuste.Ligada)
                     continue;
@@ -71,9 +71,9 @@ namespace JFSForge.Core.PrimeiraFiada.Regras
         /// <summary>Todas as regras conhecidas (gerais e próprias de todas as linhas), para a janela de configurações.</summary>
         public static IReadOnlyList<IRegraDeModulacao> Todas()
             => Gerais
-                .Concat(RegistroDeLinhas.Todas.SelectMany(l => l.RegrasProprias))
-                .GroupBy(r => r.Id)
-                .Select(g => g.First())
+                .Concat(RegistroDeLinhas.Todas.SelectMany(linha => linha.RegrasProprias))
+                .GroupBy(regra => regra.Id)
+                .Select(grupo => grupo.First())
                 .ToList();
     }
 }

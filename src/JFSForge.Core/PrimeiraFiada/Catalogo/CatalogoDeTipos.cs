@@ -17,7 +17,7 @@ namespace JFSForge.Core.PrimeiraFiada.Catalogo
 
             foreach (var linha in RegistroDeLinhas.Todas)
             {
-                catalogo.Tipos[linha.Id] = linha.Pecas.ToDictionary(p => p.ComprimentoCm, p => p.TipoDeFabrica);
+                catalogo.Tipos[linha.Id] = linha.Pecas.ToDictionary(peca => peca.ComprimentoCm, peca => peca.TipoDeFabrica);
             }
 
             return catalogo;

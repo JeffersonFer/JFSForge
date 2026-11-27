@@ -76,6 +76,18 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
     /// </remarks>
     public static class MontadorDeSegmentos
     {
+        /// <summary>Corte (a outra parede atravessa) ou peça fixa (peça de T), em ordem ao longo da linha.</summary>
+        private sealed class EventoNaLinha
+        {
+            public double Inicio;
+            public double Fim;
+
+            /// <summary>Null para corte; preenchido para peça fixa.</summary>
+            public PecaDaLinha? PecaFixa;
+
+            public No? No;
+        }
+
         public static SegmentosDaFiada Montar(
             LinhaDeModulacao linha,
             LinhaDeBlocos blocos,
@@ -86,152 +98,151 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
         {
             var avisos = new List<string>();
             var junta = blocos.JuntaCm;
+
             // Encontro "reto": ângulo entre as paredes a até a tolerância de 90°, ou seja, |seno| ≥ cos(tolerância).
-            var cosReto = Math.Cos(tolerancias.ParalelismoGraus * Math.PI / 180.0);
+            var senoMinimoParaSerReto = Math.Cos(tolerancias.ParalelismoGraus * Math.PI / 180.0);
 
             // Pontas da linha.
-            var (inicioPos, inicioTipo) = Ponta(linha.NoInicial, linha.Partes[0].ParedeId, ehInicio: true, linha, paredes, quemPassa, junta, cosReto, avisos);
-            var (fimPos, fimTipo) = Ponta(linha.NoFinal, linha.Partes[^1].ParedeId, ehInicio: false, linha, paredes, quemPassa, junta, cosReto, avisos);
+            var (posicaoDoInicio, pontaDoInicio) = Ponta(linha.NoInicial, linha.Partes[0].ParedeId, ehOInicio: true, linha, paredes, quemPassa, junta, senoMinimoParaSerReto, avisos);
+            var (posicaoDoFim, pontaDoFim) = Ponta(linha.NoFinal, linha.Partes[^1].ParedeId, ehOInicio: false, linha, paredes, quemPassa, junta, senoMinimoParaSerReto, avisos);
 
             // Eventos internos: cortes e peças fixas.
-            var cortes = new List<(double a, double b)>();
-            var fixasPropostas = new List<(double a, double b, PecaDaLinha peca, No no)>();
+            var eventos = new List<EventoNaLinha>();
+            var indiceDaParte = 0;
 
-            var indice = 0;
-            foreach (var (no, posicao) in linha.NosInternos())
+            foreach (var (no, posicaoNaLinha) in linha.NosInternos())
             {
-                var paredesAqui = new HashSet<string> { linha.Partes[indice].ParedeId, linha.Partes[indice + 1].ParedeId };
-                indice++;
+                var paredesDaLinhaNoNo = new HashSet<string> { linha.Partes[indiceDaParte].ParedeId, linha.Partes[indiceDaParte + 1].ParedeId };
+                indiceDaParte++;
 
                 if (no.Tipo == TipoDeNo.Continuacao)
                     continue;
 
-                var outros = no.Bracos.Where(b => !paredesAqui.Contains(b.ParedeId)).ToList();
-                if (outros.Count == 0)
+                var bracosDasOutras = no.Bracos.Where(braco => !paredesDaLinhaNoNo.Contains(braco.ParedeId)).ToList();
+                if (bracosDasOutras.Count == 0)
                     continue;
 
-                var espOutra = outros.Max(b => paredes[b.ParedeId].EspessuraCm);
-                var seno = Math.Abs(linha.Direcao.Vetorial(outros[0].Direcao));
-                var reto = seno >= cosReto;
-                var passa = quemPassa(no).Overlaps(paredesAqui);
+                var espessuraDaOutra = bracosDasOutras.Max(braco => paredes[braco.ParedeId].EspessuraCm);
+                var senoDoAngulo = Math.Abs(linha.Direcao.Vetorial(bracosDasOutras[0].Direcao));
+                var encontroReto = senoDoAngulo >= senoMinimoParaSerReto;
+                var linhaPassa = quemPassa(no).Overlaps(paredesDaLinhaNoNo);
 
-                if (!reto)
+                if (!encontroReto)
                     avisos.Add($"{descricao}: encontro oblíquo em {no.Posicao} ({no.Tipo}); amarração oblíqua não é modulada.");
 
-                if (passa)
+                if (linhaPassa)
                 {
-                    var pecaT = blocos.Principal(PapelPeca.T);
+                    var pecaDeT = blocos.Principal(PapelPeca.T);
 
-                    if (no.Tipo == TipoDeNo.T && reto && pecaT != null)
+                    if (no.Tipo == TipoDeNo.T && encontroReto && pecaDeT != null)
                     {
-                        var meia = pecaT.ComprimentoCm / 2.0;
-                        fixasPropostas.Add((posicao - meia, posicao + meia, pecaT, no));
+                        var metadeDaPeca = pecaDeT.ComprimentoCm / 2.0;
+                        eventos.Add(new EventoNaLinha { Inicio = posicaoNaLinha - metadeDaPeca, Fim = posicaoNaLinha + metadeDaPeca, PecaFixa = pecaDeT, No = no });
                     }
                 }
                 else
                 {
-                    var meiaLargura = (espOutra / 2.0 + junta) / (reto ? 1.0 : Math.Max(seno, 0.1));
-                    cortes.Add((posicao - meiaLargura, posicao + meiaLargura));
+                    var metadeDoCorte = (espessuraDaOutra / 2.0 + junta) / (encontroReto ? 1.0 : Math.Max(senoDoAngulo, 0.1));
+                    eventos.Add(new EventoNaLinha { Inicio = posicaoNaLinha - metadeDoCorte, Fim = posicaoNaLinha + metadeDoCorte, No = no });
                 }
             }
 
-            // Montagem dos segmentos, da esquerda para a direita.
-            var eventos = cortes.Select(c => (a: c.a, b: c.b, fixa: ((PecaDaLinha peca, No no)?)null))
-                .Concat(fixasPropostas.Select(f => (a: f.a, b: f.b, fixa: ((PecaDaLinha peca, No no)?)(f.peca, f.no))))
-                .OrderBy(e => e.a)
-                .ToList();
+            eventos = eventos.OrderBy(evento => evento.Inicio).ToList();
 
+            // Montagem dos segmentos, da esquerda para a direita.
             var segmentos = new List<SegmentoPosicionado>();
             var fixas = new List<PecaFixaPosicionada>();
-            var atual = inicioPos;
-            var tipoAtual = inicioTipo;
-            var parte = 1;
+            var inicioDoSegmentoAtual = posicaoDoInicio;
+            var pontaDoSegmentoAtual = pontaDoInicio;
+            var numeroDaParte = 1;
 
-            void Fechar(double ate, TipoDePonta tipoFim)
+            void FecharSegmento(double fimDoSegmento, TipoDePonta pontaDoFimDoSegmento)
             {
-                var comprimento = ate - atual;
+                var comprimento = fimDoSegmento - inicioDoSegmentoAtual;
 
                 if (comprimento < -tolerancias.FechamentoCm)
                 {
-                    avisos.Add($"{descricao}: segmento com comprimento negativo ({comprimento:0.#} cm) em {atual:0.#}; ignorado.");
+                    avisos.Add($"{descricao}: segmento com comprimento negativo ({comprimento:0.#} cm) em {inicioDoSegmentoAtual:0.#}; ignorado.");
                     return;
                 }
 
                 if (comprimento > tolerancias.FechamentoCm)
                 {
-                    var seg = new SegmentoDeModulacao(blocos, comprimento, tipoAtual, tipoFim, $"{descricao}, parte {parte}");
-                    segmentos.Add(new SegmentoPosicionado(seg, atual));
-                    parte++;
+                    var segmento = new SegmentoDeModulacao(blocos, comprimento, pontaDoSegmentoAtual, pontaDoFimDoSegmento, $"{descricao}, parte {numeroDaParte}");
+                    segmentos.Add(new SegmentoPosicionado(segmento, inicioDoSegmentoAtual));
+                    numeroDaParte++;
                 }
             }
 
-            for (var i = 0; i < eventos.Count; i++)
+            for (var indice = 0; indice < eventos.Count; indice++)
             {
-                var (a, b, fixa) = eventos[i];
-                var limiteSeguinte = i + 1 < eventos.Count ? eventos[i + 1].a : fimPos;
+                var evento = eventos[indice];
+                var inicioDoProximoEvento = indice + 1 < eventos.Count ? eventos[indice + 1].Inicio : posicaoDoFim;
 
-                if (fixa == null)
+                if (evento.PecaFixa == null)
                 {
-                    Fechar(a, TipoDePonta.Encontro);
-                    atual = b;
-                    tipoAtual = TipoDePonta.Encontro;
+                    FecharSegmento(evento.Inicio, TipoDePonta.Encontro);
+                    inicioDoSegmentoAtual = evento.Fim;
+                    pontaDoSegmentoAtual = TipoDePonta.Encontro;
                     continue;
                 }
 
-                var cabe = a - junta >= atual - tolerancias.FechamentoCm && b + junta <= limiteSeguinte + tolerancias.FechamentoCm;
+                var cabe = evento.Inicio - junta >= inicioDoSegmentoAtual - tolerancias.FechamentoCm
+                        && evento.Fim + junta <= inicioDoProximoEvento + tolerancias.FechamentoCm;
                 if (!cabe)
                 {
-                    avisos.Add($"{descricao}: a peça de T em {fixa.Value.no.Posicao} não cabe entre os encontros vizinhos; T sem peça de T.");
+                    avisos.Add($"{descricao}: a peça de T em {evento.No!.Posicao} não cabe entre os encontros vizinhos; T sem peça de T.");
                     continue;
                 }
 
-                Fechar(a - junta, TipoDePonta.PecaFixa);
-                fixas.Add(new PecaFixaPosicionada(fixa.Value.peca, a, fixa.Value.no));
-                atual = b + junta;
-                tipoAtual = TipoDePonta.PecaFixa;
+                FecharSegmento(evento.Inicio - junta, TipoDePonta.PecaFixa);
+                fixas.Add(new PecaFixaPosicionada(evento.PecaFixa, evento.Inicio, evento.No!));
+                inicioDoSegmentoAtual = evento.Fim + junta;
+                pontaDoSegmentoAtual = TipoDePonta.PecaFixa;
             }
 
-            Fechar(fimPos, fimTipo);
+            FecharSegmento(posicaoDoFim, pontaDoFim);
 
             return new SegmentosDaFiada(linha, blocos, segmentos, fixas, avisos);
         }
 
-        private static (double posicao, TipoDePonta tipo) Ponta(
-            No no, string paredeDaPonta, bool ehInicio, LinhaDeModulacao linha,
+        private static (double posicaoNaLinha, TipoDePonta tipo) Ponta(
+            No no, string paredeDaPonta, bool ehOInicio, LinhaDeModulacao linha,
             IReadOnlyDictionary<string, EixoDeParede> paredes, Func<No, IReadOnlySet<string>> quemPassa,
-            double junta, double cosReto, List<string> avisos)
+            double junta, double senoMinimoParaSerReto, List<string> avisos)
         {
-            var noNo = ehInicio ? 0.0 : linha.ComprimentoCm;
-            var sinal = ehInicio ? 1.0 : -1.0; // para dentro da linha
+            var posicaoDoNo = ehOInicio ? 0.0 : linha.ComprimentoCm;
+            var sentidoParaDentroDaLinha = ehOInicio ? 1.0 : -1.0;
 
             if (no.Tipo == TipoDeNo.PontaLivre)
-                return (noNo, TipoDePonta.Livre);
+                return (posicaoDoNo, TipoDePonta.Livre);
 
-            var outros = no.Bracos.Where(b => b.ParedeId != paredeDaPonta).ToList();
-            if (outros.Count == 0)
-                return (noNo, TipoDePonta.Livre);
+            var bracosDasOutras = no.Bracos.Where(braco => braco.ParedeId != paredeDaPonta).ToList();
+            if (bracosDasOutras.Count == 0)
+                return (posicaoDoNo, TipoDePonta.Livre);
 
             // Continuação que não virou linha única (espessuras diferentes): meia junta para cada lado.
             if (no.Tipo == TipoDeNo.Continuacao)
-                return (noNo + sinal * junta / 2.0, TipoDePonta.Encontro);
+                return (posicaoDoNo + sentidoParaDentroDaLinha * junta / 2.0, TipoDePonta.Encontro);
 
-            var espOutra = outros.Max(b => paredes[b.ParedeId].EspessuraCm);
-            var transversal = outros.OrderBy(b => Math.Abs(linha.Direcao.Ponto(b.Direcao))).First();
-            var seno = Math.Abs(linha.Direcao.Vetorial(transversal.Direcao));
-            var reto = seno >= cosReto && no.Tipo != TipoDeNo.Irregular;
+            var espessuraDaOutra = bracosDasOutras.Max(braco => paredes[braco.ParedeId].EspessuraCm);
+            var bracoTransversal = bracosDasOutras.OrderBy(braco => Math.Abs(linha.Direcao.Ponto(braco.Direcao))).First();
+            var senoDoAngulo = Math.Abs(linha.Direcao.Vetorial(bracoTransversal.Direcao));
+            var encontroReto = senoDoAngulo >= senoMinimoParaSerReto && no.Tipo != TipoDeNo.Irregular;
 
-            if (!reto)
+            if (!encontroReto)
             {
-                avisos.Add($"Linha {linha.Id}: ponta em encontro {(no.Tipo == TipoDeNo.Irregular ? "irregular" : "oblíquo")} em {no.Posicao}; " +
-                           "a parede para na face, sem amarração.");
-                var recuo = (espOutra / 2.0 + junta) / Math.Max(seno, 0.1);
-                return (noNo + sinal * recuo, TipoDePonta.Encontro);
+                var tipoDoEncontro = no.Tipo == TipoDeNo.Irregular ? "irregular" : "oblíquo";
+                avisos.Add($"Linha {linha.Id}: ponta em encontro {tipoDoEncontro} em {no.Posicao}; a parede para na face, sem amarração.");
+
+                var recuo = (espessuraDaOutra / 2.0 + junta) / Math.Max(senoDoAngulo, 0.1);
+                return (posicaoDoNo + sentidoParaDentroDaLinha * recuo, TipoDePonta.Encontro);
             }
 
             if (quemPassa(no).Contains(paredeDaPonta))
-                return (noNo - sinal * espOutra / 2.0, TipoDePonta.Canto);
+                return (posicaoDoNo - sentidoParaDentroDaLinha * espessuraDaOutra / 2.0, TipoDePonta.Canto);
 
-            return (noNo + sinal * (espOutra / 2.0 + junta), TipoDePonta.Encontro);
+            return (posicaoDoNo + sentidoParaDentroDaLinha * (espessuraDaOutra / 2.0 + junta), TipoDePonta.Encontro);
         }
     }
 }

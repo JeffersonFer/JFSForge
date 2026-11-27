@@ -22,199 +22,210 @@ namespace JFSForge.Core.PrimeiraFiada.Nos
     {
         private enum Extremo { Inicio, Fim, Meio }
 
+        /// <summary>Um ponto em que uma parede encontra outra (ou uma ponta solta), antes de virar nó.</summary>
         private sealed class Incidencia
         {
             public EixoDeParede Parede = null!;
-            public double S;
+
+            /// <summary>Posição do ponto ao longo do eixo da parede (cm a partir do início do eixo).</summary>
+            public double PosicaoNaParede;
+
             public Vetor2 Ponto;
             public Extremo Extremo;
         }
 
         public static GrafoDeNos Montar(IEnumerable<EixoDeParede> paredes, Tolerancias tolerancias)
         {
-            var lista = (paredes ?? throw new ArgumentNullException(nameof(paredes))).ToList();
+            var listaDeParedes = (paredes ?? throw new ArgumentNullException(nameof(paredes))).ToList();
             var avisos = new List<string>();
 
-            var repetidos = lista.GroupBy(p => p.Id).Where(g => g.Count() > 1).Select(g => g.Key).ToList();
-            if (repetidos.Count > 0)
-                throw new ArgumentException($"Paredes com Id repetido: {string.Join(", ", repetidos)}.");
+            var idsRepetidos = listaDeParedes.GroupBy(parede => parede.Id).Where(grupo => grupo.Count() > 1).Select(grupo => grupo.Key).ToList();
+            if (idsRepetidos.Count > 0)
+                throw new ArgumentException($"Paredes com Id repetido: {string.Join(", ", idsRepetidos)}.");
 
-            var senoParalelo = Math.Sin(tolerancias.ParalelismoGraus * Math.PI / 180.0);
+            var senoMinimoParaNaoSerParalela = Math.Sin(tolerancias.ParalelismoGraus * Math.PI / 180.0);
             var incidencias = new List<Incidencia>();
-            var extremosAtendidos = new HashSet<(string, Extremo)>();
+            var extremosQueEncostaram = new HashSet<(string paredeId, Extremo extremo)>();
 
             // 1–2. Interseções entre pares de eixos.
-            for (var i = 0; i < lista.Count; i++)
-            for (var j = i + 1; j < lista.Count; j++)
+            for (var indiceA = 0; indiceA < listaDeParedes.Count; indiceA++)
+            for (var indiceB = indiceA + 1; indiceB < listaDeParedes.Count; indiceB++)
             {
-                var a = lista[i];
-                var b = lista[j];
-                var cruz = a.Direcao.Vetorial(b.Direcao);
+                var paredeA = listaDeParedes[indiceA];
+                var paredeB = listaDeParedes[indiceB];
+                var produtoVetorialDasDirecoes = paredeA.Direcao.Vetorial(paredeB.Direcao);
 
-                if (Math.Abs(cruz) < senoParalelo)
+                if (Math.Abs(produtoVetorialDasDirecoes) < senoMinimoParaNaoSerParalela)
                 {
-                    AvisarSeSobrepostas(a, b, tolerancias, avisos);
+                    AvisarSeSobrepostas(paredeA, paredeB, tolerancias, avisos);
                     continue;
                 }
 
-                var delta = b.Inicio - a.Inicio;
-                var sa = delta.Vetorial(b.Direcao) / cruz;
-                var sb = delta.Vetorial(a.Direcao) / cruz;
+                // Interseção das retas: InicioA + DirecaoA·posicaoNaA = InicioB + DirecaoB·posicaoNaB.
+                var deInicioAParaInicioB = paredeB.Inicio - paredeA.Inicio;
+                var posicaoNaA = deInicioAParaInicioB.Vetorial(paredeB.Direcao) / produtoVetorialDasDirecoes;
+                var posicaoNaB = deInicioAParaInicioB.Vetorial(paredeA.Direcao) / produtoVetorialDasDirecoes;
 
-                var alcanceA = b.EspessuraCm / 2.0 + tolerancias.PontaQuaseEncostadaCm;
-                var alcanceB = a.EspessuraCm / 2.0 + tolerancias.PontaQuaseEncostadaCm;
+                var alcanceNaA = paredeB.EspessuraCm / 2.0 + tolerancias.PontaQuaseEncostadaCm;
+                var alcanceNaB = paredeA.EspessuraCm / 2.0 + tolerancias.PontaQuaseEncostadaCm;
 
-                if (!Dentro(sa, a.ComprimentoCm, alcanceA) || !Dentro(sb, b.ComprimentoCm, alcanceB))
+                if (!DentroDaParede(posicaoNaA, paredeA.ComprimentoCm, alcanceNaA) || !DentroDaParede(posicaoNaB, paredeB.ComprimentoCm, alcanceNaB))
                     continue;
 
-                var ponto = a.PontoEm(sa);
+                var pontoDeEncontro = paredeA.PontoEm(posicaoNaA);
 
-                var extremoA = ExtremoDe(sa, a.ComprimentoCm, alcanceA);
-                var extremoB = ExtremoDe(sb, b.ComprimentoCm, alcanceB);
+                var extremoNaA = ExtremoDe(posicaoNaA, paredeA.ComprimentoCm, alcanceNaA);
+                var extremoNaB = ExtremoDe(posicaoNaB, paredeB.ComprimentoCm, alcanceNaB);
 
-                incidencias.Add(new Incidencia { Parede = a, S = sa, Ponto = ponto, Extremo = extremoA });
-                incidencias.Add(new Incidencia { Parede = b, S = sb, Ponto = ponto, Extremo = extremoB });
+                incidencias.Add(new Incidencia { Parede = paredeA, PosicaoNaParede = posicaoNaA, Ponto = pontoDeEncontro, Extremo = extremoNaA });
+                incidencias.Add(new Incidencia { Parede = paredeB, PosicaoNaParede = posicaoNaB, Ponto = pontoDeEncontro, Extremo = extremoNaB });
 
-                if (extremoA != Extremo.Meio) extremosAtendidos.Add((a.Id, extremoA));
-                if (extremoB != Extremo.Meio) extremosAtendidos.Add((b.Id, extremoB));
+                if (extremoNaA != Extremo.Meio) extremosQueEncostaram.Add((paredeA.Id, extremoNaA));
+                if (extremoNaB != Extremo.Meio) extremosQueEncostaram.Add((paredeB.Id, extremoNaB));
             }
 
             // 3. Pontas que não encostaram em nenhuma outra parede.
-            foreach (var p in lista)
+            foreach (var parede in listaDeParedes)
             {
-                if (!extremosAtendidos.Contains((p.Id, Extremo.Inicio)))
-                    incidencias.Add(new Incidencia { Parede = p, S = 0, Ponto = p.Inicio, Extremo = Extremo.Inicio });
+                if (!extremosQueEncostaram.Contains((parede.Id, Extremo.Inicio)))
+                    incidencias.Add(new Incidencia { Parede = parede, PosicaoNaParede = 0, Ponto = parede.Inicio, Extremo = Extremo.Inicio });
 
-                if (!extremosAtendidos.Contains((p.Id, Extremo.Fim)))
-                    incidencias.Add(new Incidencia { Parede = p, S = p.ComprimentoCm, Ponto = p.Fim, Extremo = Extremo.Fim });
+                if (!extremosQueEncostaram.Contains((parede.Id, Extremo.Fim)))
+                    incidencias.Add(new Incidencia { Parede = parede, PosicaoNaParede = parede.ComprimentoCm, Ponto = parede.Fim, Extremo = Extremo.Fim });
             }
 
             // 4. Agrupamento em nós.
-            var grupos = Agrupar(incidencias, tolerancias.AgrupamentoDeNosCm);
+            var grupos = AgruparPontosProximos(incidencias, tolerancias.AgrupamentoDeNosCm);
 
             // 5. Braços e classificação.
             var nos = new List<No>();
-            var posicoesPorParede = new Dictionary<string, List<(double s, No no)>>();
+            var nosAoLongoDeCadaParede = new Dictionary<string, List<(double posicaoNaParede, No no)>>();
 
             foreach (var grupo in grupos)
             {
-                var posicao = new Vetor2(grupo.Average(x => x.Ponto.X), grupo.Average(x => x.Ponto.Y));
+                var posicaoDoNo = new Vetor2(grupo.Average(incidencia => incidencia.Ponto.X), grupo.Average(incidencia => incidencia.Ponto.Y));
                 var bracos = new List<Braco>();
 
-                foreach (var porParede in grupo.GroupBy(x => x.Parede.Id))
+                foreach (var incidenciasDaParede in grupo.GroupBy(incidencia => incidencia.Parede.Id))
                 {
-                    var parede = porParede.First().Parede;
-                    var terminando = porParede.Where(x => x.Extremo != Extremo.Meio).ToList();
+                    var parede = incidenciasDaParede.First().Parede;
+                    var nasPontas = incidenciasDaParede.Where(incidencia => incidencia.Extremo != Extremo.Meio).ToList();
 
-                    if (terminando.Count > 0)
+                    if (nasPontas.Count > 0)
                     {
-                        var extremo = terminando.GroupBy(x => x.Extremo).OrderByDescending(g => g.Count()).First().Key;
-                        var s = terminando.Where(x => x.Extremo == extremo).Average(x => x.S);
-                        var direcao = extremo == Extremo.Inicio ? parede.Direcao : -parede.Direcao;
+                        var extremo = nasPontas.GroupBy(incidencia => incidencia.Extremo).OrderByDescending(porExtremo => porExtremo.Count()).First().Key;
+                        var posicaoNaParede = nasPontas.Where(incidencia => incidencia.Extremo == extremo).Average(incidencia => incidencia.PosicaoNaParede);
+                        var direcaoSaindoDoNo = extremo == Extremo.Inicio ? parede.Direcao : -parede.Direcao;
 
-                        bracos.Add(new Braco(parede.Id, direcao, paredeTermina: true, posicaoNaParedeCm: s));
+                        bracos.Add(new Braco(parede.Id, direcaoSaindoDoNo, paredeTermina: true, posicaoNaParedeCm: posicaoNaParede));
                     }
                     else
                     {
-                        var s = porParede.Average(x => x.S);
+                        var posicaoNaParede = incidenciasDaParede.Average(incidencia => incidencia.PosicaoNaParede);
 
-                        bracos.Add(new Braco(parede.Id, parede.Direcao, paredeTermina: false, posicaoNaParedeCm: s));
-                        bracos.Add(new Braco(parede.Id, -parede.Direcao, paredeTermina: false, posicaoNaParedeCm: s));
+                        bracos.Add(new Braco(parede.Id, parede.Direcao, paredeTermina: false, posicaoNaParedeCm: posicaoNaParede));
+                        bracos.Add(new Braco(parede.Id, -parede.Direcao, paredeTermina: false, posicaoNaParedeCm: posicaoNaParede));
                     }
                 }
 
-                var no = Classificar(nos.Count + 1, posicao, bracos, tolerancias.ParalelismoGraus);
+                var no = Classificar(nos.Count + 1, posicaoDoNo, bracos, tolerancias.ParalelismoGraus);
                 nos.Add(no);
 
                 if (no.Tipo == TipoDeNo.Irregular)
                     avisos.Add($"Nó irregular em {no.Posicao} ({no.Bracos.Count} braços: {string.Join(", ", no.Paredes)}). Confira o encontro.");
 
-                foreach (var braco in bracos.GroupBy(b => b.ParedeId).Select(g => g.First()))
+                foreach (var braco in bracos.GroupBy(braco => braco.ParedeId).Select(porParede => porParede.First()))
                 {
-                    if (!posicoesPorParede.TryGetValue(braco.ParedeId, out var posicoes))
+                    if (!nosAoLongoDeCadaParede.TryGetValue(braco.ParedeId, out var nosDaParede))
                     {
-                        posicoes = new List<(double, No)>();
-                        posicoesPorParede[braco.ParedeId] = posicoes;
+                        nosDaParede = new List<(double, No)>();
+                        nosAoLongoDeCadaParede[braco.ParedeId] = nosDaParede;
                     }
 
-                    posicoes.Add((braco.PosicaoNaParedeCm, no));
+                    nosDaParede.Add((braco.PosicaoNaParedeCm, no));
                 }
             }
 
             // 6. Trechos de cada parede.
             var trechos = new List<TrechoDeParede>();
 
-            foreach (var parede in lista)
+            foreach (var parede in listaDeParedes)
             {
-                var posicoes = posicoesPorParede[parede.Id].OrderBy(x => x.s).ToList();
+                var nosEmOrdem = nosAoLongoDeCadaParede[parede.Id].OrderBy(item => item.posicaoNaParede).ToList();
 
-                for (var k = 0; k + 1 < posicoes.Count; k++)
+                for (var indice = 0; indice + 1 < nosEmOrdem.Count; indice++)
                 {
-                    var (s0, no0) = posicoes[k];
-                    var (s1, no1) = posicoes[k + 1];
+                    var (posicaoDoNoAnterior, noAnterior) = nosEmOrdem[indice];
+                    var (posicaoDoNoSeguinte, noSeguinte) = nosEmOrdem[indice + 1];
 
-                    if (s1 - s0 < 1.0)
+                    if (posicaoDoNoSeguinte - posicaoDoNoAnterior < 1.0)
                     {
-                        avisos.Add($"Parede {parede.Id}: dois nós a menos de 1 cm um do outro ({no0.Posicao} e {no1.Posicao}); trecho ignorado.");
+                        avisos.Add($"Parede {parede.Id}: dois nós a menos de 1 cm um do outro ({noAnterior.Posicao} e {noSeguinte.Posicao}); trecho ignorado.");
                         continue;
                     }
 
-                    trechos.Add(new TrechoDeParede(parede.Id, s0, s1, no0, no1));
+                    trechos.Add(new TrechoDeParede(parede.Id, posicaoDoNoAnterior, posicaoDoNoSeguinte, noAnterior, noSeguinte));
                 }
             }
 
             return new GrafoDeNos(nos, trechos, avisos);
         }
 
-        private static bool Dentro(double s, double comprimento, double alcance)
-            => s >= -alcance && s <= comprimento + alcance;
+        private static bool DentroDaParede(double posicaoNaParede, double comprimento, double alcance)
+            => posicaoNaParede >= -alcance && posicaoNaParede <= comprimento + alcance;
 
-        private static Extremo ExtremoDe(double s, double comprimento, double alcance)
+        private static Extremo ExtremoDe(double posicaoNaParede, double comprimento, double alcance)
         {
-            var pertoDoInicio = s <= alcance;
-            var pertoDoFim = s >= comprimento - alcance;
+            var pertoDoInicio = posicaoNaParede <= alcance;
+            var pertoDoFim = posicaoNaParede >= comprimento - alcance;
 
             if (pertoDoInicio && pertoDoFim)
-                return Math.Abs(s) <= Math.Abs(comprimento - s) ? Extremo.Inicio : Extremo.Fim;
+                return Math.Abs(posicaoNaParede) <= Math.Abs(comprimento - posicaoNaParede) ? Extremo.Inicio : Extremo.Fim;
 
             if (pertoDoInicio) return Extremo.Inicio;
             if (pertoDoFim) return Extremo.Fim;
             return Extremo.Meio;
         }
 
-        /// <summary>Agrupa pontos próximos (encadeamento simples: A perto de B e B perto de C ⇒ mesmo grupo).</summary>
-        private static List<List<Incidencia>> Agrupar(List<Incidencia> incidencias, double distancia)
+        /// <summary>
+        /// Agrupa pontos próximos. O agrupamento é encadeado: se A está perto de B e B perto de C, os três ficam juntos.
+        /// Usa a técnica de "conjuntos disjuntos": cada ponto aponta para um representante do seu grupo.
+        /// </summary>
+        private static List<List<Incidencia>> AgruparPontosProximos(List<Incidencia> incidencias, double distanciaMaxima)
         {
-            var pai = Enumerable.Range(0, incidencias.Count).ToArray();
+            var representante = Enumerable.Range(0, incidencias.Count).ToArray();
 
-            int Raiz(int x)
+            int RepresentanteDoGrupo(int indice)
             {
-                while (pai[x] != x)
+                while (representante[indice] != indice)
                 {
-                    pai[x] = pai[pai[x]];
-                    x = pai[x];
+                    representante[indice] = representante[representante[indice]];
+                    indice = representante[indice];
                 }
-                return x;
+                return indice;
             }
 
-            for (var i = 0; i < incidencias.Count; i++)
-            for (var j = i + 1; j < incidencias.Count; j++)
+            for (var indiceA = 0; indiceA < incidencias.Count; indiceA++)
+            for (var indiceB = indiceA + 1; indiceB < incidencias.Count; indiceB++)
             {
-                if (incidencias[i].Ponto.DistanciaAte(incidencias[j].Ponto) <= distancia)
-                    pai[Raiz(i)] = Raiz(j);
+                if (incidencias[indiceA].Ponto.DistanciaAte(incidencias[indiceB].Ponto) <= distanciaMaxima)
+                    representante[RepresentanteDoGrupo(indiceA)] = RepresentanteDoGrupo(indiceB);
             }
 
             return incidencias
-                .Select((inc, indice) => (inc, raiz: Raiz(indice)))
-                .GroupBy(x => x.raiz)
-                .Select(g => g.Select(x => x.inc).ToList())
+                .Select((incidencia, indice) => (incidencia, grupo: RepresentanteDoGrupo(indice)))
+                .GroupBy(item => item.grupo)
+                .Select(grupo => grupo.Select(item => item.incidencia).ToList())
                 .ToList();
         }
 
         private static No Classificar(int id, Vetor2 posicao, List<Braco> bracos, double toleranciaGraus)
         {
-            bool Oposto(Braco a, Braco b) => Vetor2.AnguloEntreGraus(a.Direcao, b.Direcao) >= 180.0 - toleranciaGraus;
-            bool Reto(Vetor2 a, Vetor2 b) => Math.Abs(Vetor2.AnguloEntreGraus(a, b) - 90.0) <= toleranciaGraus;
+            bool SaoOpostos(Braco primeiro, Braco segundo)
+                => Vetor2.AnguloEntreGraus(primeiro.Direcao, segundo.Direcao) >= 180.0 - toleranciaGraus;
+
+            bool SaoPerpendiculares(Vetor2 primeiraDirecao, Vetor2 segundaDirecao)
+                => Math.Abs(Vetor2.AnguloEntreGraus(primeiraDirecao, segundaDirecao) - 90.0) <= toleranciaGraus;
 
             switch (bracos.Count)
             {
@@ -233,17 +244,17 @@ namespace JFSForge.Core.PrimeiraFiada.Nos
 
                 case 3:
                 {
-                    for (var i = 0; i < 3; i++)
-                    for (var j = i + 1; j < 3; j++)
+                    for (var indiceA = 0; indiceA < 3; indiceA++)
+                    for (var indiceB = indiceA + 1; indiceB < 3; indiceB++)
                     {
-                        if (!Oposto(bracos[i], bracos[j]))
+                        if (!SaoOpostos(bracos[indiceA], bracos[indiceB]))
                             continue;
 
-                        var pe = bracos[3 - i - j];
-                        var cabeca = new[] { bracos[i].ParedeId, bracos[j].ParedeId }.Distinct().ToList();
-                        var tipo = Reto(pe.Direcao, bracos[i].Direcao) ? TipoDeNo.T : TipoDeNo.TObliquo;
+                        var bracoDoPe = bracos[3 - indiceA - indiceB];
+                        var paredesDaCabeca = new[] { bracos[indiceA].ParedeId, bracos[indiceB].ParedeId }.Distinct().ToList();
+                        var tipo = SaoPerpendiculares(bracoDoPe.Direcao, bracos[indiceA].Direcao) ? TipoDeNo.T : TipoDeNo.TObliquo;
 
-                        return new No(id, posicao, bracos, tipo, cabeca: cabeca, pe: pe.ParedeId);
+                        return new No(id, posicao, bracos, tipo, cabeca: paredesDaCabeca, pe: bracoDoPe.ParedeId);
                     }
 
                     return new No(id, posicao, bracos, TipoDeNo.Irregular);
@@ -252,14 +263,14 @@ namespace JFSForge.Core.PrimeiraFiada.Nos
                 case 4:
                 {
                     // As três formas de dividir 4 braços em 2 pares.
-                    var divisoes = new[] { (0, 1, 2, 3), (0, 2, 1, 3), (0, 3, 1, 2) };
+                    var formasDeParear = new[] { (0, 1, 2, 3), (0, 2, 1, 3), (0, 3, 1, 2) };
 
-                    foreach (var (a, b, c, d) in divisoes)
+                    foreach (var (primeiroDoPar1, segundoDoPar1, primeiroDoPar2, segundoDoPar2) in formasDeParear)
                     {
-                        if (!Oposto(bracos[a], bracos[b]) || !Oposto(bracos[c], bracos[d]))
+                        if (!SaoOpostos(bracos[primeiroDoPar1], bracos[segundoDoPar1]) || !SaoOpostos(bracos[primeiroDoPar2], bracos[segundoDoPar2]))
                             continue;
 
-                        var tipo = Reto(bracos[a].Direcao, bracos[c].Direcao) ? TipoDeNo.Cruz : TipoDeNo.CruzObliqua;
+                        var tipo = SaoPerpendiculares(bracos[primeiroDoPar1].Direcao, bracos[primeiroDoPar2].Direcao) ? TipoDeNo.Cruz : TipoDeNo.CruzObliqua;
                         return new No(id, posicao, bracos, tipo);
                     }
 
@@ -271,19 +282,19 @@ namespace JFSForge.Core.PrimeiraFiada.Nos
             }
         }
 
-        private static void AvisarSeSobrepostas(EixoDeParede a, EixoDeParede b, Tolerancias tolerancias, List<string> avisos)
+        private static void AvisarSeSobrepostas(EixoDeParede paredeA, EixoDeParede paredeB, Tolerancias tolerancias, List<string> avisos)
         {
             // Paralelas: só interessam se estiverem na mesma linha e se sobrepondo (erro de modelagem).
-            var distanciaEntreLinhas = Math.Abs((b.Inicio - a.Inicio).Vetorial(a.Direcao));
-            if (distanciaEntreLinhas > tolerancias.AgrupamentoDeNosCm)
+            var distanciaEntreAsRetas = Math.Abs((paredeB.Inicio - paredeA.Inicio).Vetorial(paredeA.Direcao));
+            if (distanciaEntreAsRetas > tolerancias.AgrupamentoDeNosCm)
                 return;
 
-            var s0 = a.PosicaoDe(b.Inicio);
-            var s1 = a.PosicaoDe(b.Fim);
-            var sobreposicao = Math.Min(a.ComprimentoCm, Math.Max(s0, s1)) - Math.Max(0, Math.Min(s0, s1));
+            var inicioDeBNaA = paredeA.PosicaoDe(paredeB.Inicio);
+            var fimDeBNaA = paredeA.PosicaoDe(paredeB.Fim);
+            var sobreposicao = Math.Min(paredeA.ComprimentoCm, Math.Max(inicioDeBNaA, fimDeBNaA)) - Math.Max(0, Math.Min(inicioDeBNaA, fimDeBNaA));
 
             if (sobreposicao > tolerancias.AgrupamentoDeNosCm)
-                avisos.Add($"Paredes {a.Id} e {b.Id} sobrepostas em {sobreposicao:0.#} cm. Confira a modelagem.");
+                avisos.Add($"Paredes {paredeA.Id} e {paredeB.Id} sobrepostas em {sobreposicao:0.#} cm. Confira a modelagem.");
         }
     }
 }

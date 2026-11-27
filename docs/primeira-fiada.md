@@ -206,6 +206,14 @@ Core/PrimeiraFiada/
   O usuário pode impor a regra refazendo com "ela e arredores" (D5).
 - Observação: a escolha é gulosa (melhor para a parede atual); a ordem de processamento influencia o resultado — aceito por projeto.
 
+## Convenções de código
+
+- **Nomes que se explicam**, em português, para variáveis, parâmetros e parâmetros de lambda:
+  `tolerancias` (não `tol`), `posicaoNaParede` (não `s`), `espessuraDaOutra` (não `esp`), `parede => ...` (não `p => ...`),
+  `indice` (não `i`). Abreviações e letras soltas só em coordenadas matemáticas óbvias (`X`, `Y`).
+- Unidades no nome quando não forem óbvias: `...Cm`, `...Graus`.
+- Comentários explicam o **porquê** (regra de alvenaria, decisão de projeto), não o óbvio.
+
 ## Implementação
 
 | Etapa | Situação |

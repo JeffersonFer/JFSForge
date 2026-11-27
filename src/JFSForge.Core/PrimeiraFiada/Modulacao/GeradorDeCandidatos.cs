@@ -18,7 +18,7 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
         public const int MaximoDeCandidatos = 20000;
 
         /// <summary>Tamanho máximo de grupo para variar a ordem; acima disso usa uma ordem padrão.</summary>
-        private const int MaximoParaPermutar = 4;
+        private const int MaximoDePecasParaVariarAOrdem = 4;
 
         public sealed class Resultado
         {
@@ -37,67 +37,64 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
         public static Resultado Gerar(SegmentoDeModulacao segmento, ConfiguracaoPrimeiraFiada configuracao)
         {
             var linha = segmento.Linha;
-            var comprimento = segmento.ComprimentoCm;
-            var fechamento = configuracao.Tolerancias.FechamentoCm;
+            var comprimentoDoSegmento = segmento.ComprimentoCm;
 
-            if (comprimento <= fechamento)
+            if (comprimentoDoSegmento <= configuracao.Tolerancias.FechamentoCm)
                 return new Resultado(new[] { new Candidato(segmento, Array.Empty<PecaDaLinha>()) }, false);
 
-            var inteiro = linha.Principal(PapelPeca.Inteiro)!;
-            var especiais = linha.Pecas.Where(p => !p.Cumpre(PapelPeca.Inteiro)).ToList();
-            var limites = especiais.Select(LimiteDe).ToArray();
+            var blocoInteiro = linha.Principal(PapelPeca.Inteiro)!;
+            var pecasEspeciais = linha.Pecas.Where(peca => !peca.Cumpre(PapelPeca.Inteiro)).ToList();
+            var limitePorPeca = pecasEspeciais.Select(QuantidadeMaximaDe).ToArray();
+            var passoDoInteiro = blocoInteiro.ComprimentoCm + linha.JuntaCm;
 
             var candidatos = new List<Candidato>();
-            var vistos = new HashSet<string>();
-            var truncado = false;
+            var sequenciasJaGeradas = new HashSet<string>();
 
-            foreach (var contagem in Contagens(limites))
+            foreach (var quantidadePorPeca in TodasAsQuantidades(limitePorPeca))
             {
-                var multiset = new List<PecaDaLinha>();
-                for (var i = 0; i < especiais.Count; i++)
-                    multiset.AddRange(Enumerable.Repeat(especiais[i], contagem[i]));
+                var especiaisUsadas = new List<PecaDaLinha>();
+                for (var indice = 0; indice < pecasEspeciais.Count; indice++)
+                    especiaisUsadas.AddRange(Enumerable.Repeat(pecasEspeciais[indice], quantidadePorPeca[indice]));
 
-                var nEsp = multiset.Count;
-                var somaEsp = multiset.Sum(p => p.ComprimentoCm);
-                var passo = inteiro.ComprimentoCm + linha.JuntaCm;
+                var quantidadeDeEspeciais = especiaisUsadas.Count;
+                var somaDasEspeciais = especiaisUsadas.Sum(peca => peca.ComprimentoCm);
 
-                // total(n) = somaEsp + n·I + (nEsp + n − 1)·J
-                var nInteiros = (int)Math.Floor((comprimento - somaEsp - (nEsp - 1) * linha.JuntaCm) / passo + 1e-9);
-                if (nInteiros < 0 || nEsp + nInteiros == 0)
+                // Comprimento total com n inteiros = somaDasEspeciais + n·inteiro + (especiais + n − 1)·junta.
+                var quantidadeDeInteiros = (int)Math.Floor(
+                    (comprimentoDoSegmento - somaDasEspeciais - (quantidadeDeEspeciais - 1) * linha.JuntaCm) / passoDoInteiro + 1e-9);
+
+                if (quantidadeDeInteiros < 0 || quantidadeDeEspeciais + quantidadeDeInteiros == 0)
                     continue;
 
-                var k = nEsp + nInteiros;
-                var total = somaEsp + nInteiros * inteiro.ComprimentoCm + (k - 1) * linha.JuntaCm;
-                var sobra = comprimento - total;
+                var quantidadeDePecas = quantidadeDeEspeciais + quantidadeDeInteiros;
+                var comprimentoOcupado = somaDasEspeciais + quantidadeDeInteiros * blocoInteiro.ComprimentoCm + (quantidadeDePecas - 1) * linha.JuntaCm;
+                var sobra = comprimentoDoSegmento - comprimentoOcupado;
 
-                foreach (var (folgaIni, folgaFim, acrescimo) in TratamentosDaSobra(sobra, k, segmento, configuracao))
-                foreach (var sequencia in Arranjos(multiset, inteiro, nInteiros))
+                foreach (var (folgaNoInicio, folgaNoFim, acrescimoPorJunta) in FormasDeTratarASobra(sobra, quantidadeDePecas, segmento, configuracao))
+                foreach (var sequencia in Arranjos(especiaisUsadas, blocoInteiro, quantidadeDeInteiros))
                 {
-                    var chave = $"{string.Join(",", sequencia.Select(p => p.ComprimentoCm))}|{folgaIni:0.###}|{folgaFim:0.###}|{acrescimo:0.###}";
-                    if (!vistos.Add(chave))
+                    var chave = $"{string.Join(",", sequencia.Select(peca => peca.ComprimentoCm))}|{folgaNoInicio:0.###}|{folgaNoFim:0.###}|{acrescimoPorJunta:0.###}";
+                    if (!sequenciasJaGeradas.Add(chave))
                         continue;
 
-                    candidatos.Add(new Candidato(segmento, sequencia, folgaIni, folgaFim, acrescimo));
+                    candidatos.Add(new Candidato(segmento, sequencia, folgaNoInicio, folgaNoFim, acrescimoPorJunta));
 
                     if (candidatos.Count >= MaximoDeCandidatos)
-                    {
-                        truncado = true;
-                        return new Resultado(candidatos, truncado);
-                    }
+                        return new Resultado(candidatos, truncado: true);
                 }
             }
 
-            return new Resultado(candidatos, truncado);
+            return new Resultado(candidatos, truncado: false);
         }
 
-        private static int LimiteDe(PecaDaLinha peca)
+        private static int QuantidadeMaximaDe(PecaDaLinha peca)
         {
             if (peca.Cumpre(PapelPeca.T)) return 1;
             return 2; // canto, meio e compensadores: até dois de cada
         }
 
-        /// <summary>Todas as combinações de quantidades (0..limite) para cada peça especial.</summary>
-        private static IEnumerable<int[]> Contagens(int[] limites)
+        /// <summary>Todas as combinações de quantidades (de 0 até o limite) para cada posição do vetor de limites.</summary>
+        private static IEnumerable<int[]> TodasAsQuantidades(int[] limites)
         {
             var atual = new int[limites.Length];
 
@@ -105,22 +102,23 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
             {
                 yield return (int[])atual.Clone();
 
-                var i = 0;
-                while (i < limites.Length && atual[i] == limites[i])
+                // Incrementa como um contador: zera as posições que chegaram ao limite e sobe a próxima.
+                var posicao = 0;
+                while (posicao < limites.Length && atual[posicao] == limites[posicao])
                 {
-                    atual[i] = 0;
-                    i++;
+                    atual[posicao] = 0;
+                    posicao++;
                 }
 
-                if (i == limites.Length)
+                if (posicao == limites.Length)
                     yield break;
 
-                atual[i]++;
+                atual[posicao]++;
             }
         }
 
-        private static IEnumerable<(double folgaIni, double folgaFim, double acrescimo)> TratamentosDaSobra(
-            double sobra, int quantidade, SegmentoDeModulacao segmento, ConfiguracaoPrimeiraFiada configuracao)
+        private static IEnumerable<(double folgaNoInicio, double folgaNoFim, double acrescimoPorJunta)> FormasDeTratarASobra(
+            double sobra, int quantidadeDePecas, SegmentoDeModulacao segmento, ConfiguracaoPrimeiraFiada configuracao)
         {
             if (sobra <= configuracao.Tolerancias.FechamentoCm)
             {
@@ -141,8 +139,9 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
                     break;
 
                 case ComportamentoForaDoModulo.DistribuirNasJuntas:
-                    if (quantidade > 1 && sobra / (quantidade - 1) <= opcoes.AcrescimoMaximoPorJuntaCm)
-                        yield return (0, 0, sobra / (quantidade - 1));
+                    var quantidadeDeJuntas = quantidadeDePecas - 1;
+                    if (quantidadeDeJuntas > 0 && sobra / quantidadeDeJuntas <= opcoes.AcrescimoMaximoPorJuntaCm)
+                        yield return (0, 0, sobra / quantidadeDeJuntas);
                     break;
 
                 case ComportamentoForaDoModulo.NaoLancar:
@@ -153,76 +152,77 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
         /// <summary>
         /// Distribui as especiais entre início, fim e (no máximo uma) miolo; varia a ordem dentro dos grupos.
         /// </summary>
-        private static IEnumerable<List<PecaDaLinha>> Arranjos(List<PecaDaLinha> especiais, PecaDaLinha inteiro, int nInteiros)
+        private static IEnumerable<List<PecaDaLinha>> Arranjos(List<PecaDaLinha> especiais, PecaDaLinha blocoInteiro, int quantidadeDeInteiros)
         {
-            var tipos = especiais.GroupBy(p => p.ComprimentoCm).Select(g => (peca: g.First(), qtd: g.Count())).ToList();
+            var especiaisPorTipo = especiais
+                .GroupBy(peca => peca.ComprimentoCm)
+                .Select(grupo => (peca: grupo.First(), quantidade: grupo.Count()))
+                .ToList();
 
             // Opções de miolo: nenhuma, ou uma peça de cada tipo (só faz sentido com inteiros dos dois lados).
-            var opcoesDeMiolo = new List<PecaDaLinha?> { null };
-            if (nInteiros >= 2)
-                opcoesDeMiolo.AddRange(tipos.Select(t => (PecaDaLinha?)t.peca));
+            var opcoesDePecaNoMiolo = new List<PecaDaLinha?> { null };
+            if (quantidadeDeInteiros >= 2)
+                opcoesDePecaNoMiolo.AddRange(especiaisPorTipo.Select(tipo => (PecaDaLinha?)tipo.peca));
 
-            foreach (var miolo in opcoesDeMiolo)
+            foreach (var pecaNoMiolo in opcoesDePecaNoMiolo)
             {
-                var restantes = new List<(PecaDaLinha peca, int qtd)>();
-                foreach (var t in tipos)
+                var restantesPorTipo = new List<(PecaDaLinha peca, int quantidade)>();
+                foreach (var tipo in especiaisPorTipo)
                 {
-                    var qtd = t.qtd - (miolo != null && miolo.ComprimentoCm == t.peca.ComprimentoCm ? 1 : 0);
-                    if (qtd > 0) restantes.Add((t.peca, qtd));
+                    var tiraUmaParaOMiolo = pecaNoMiolo != null && pecaNoMiolo.ComprimentoCm == tipo.peca.ComprimentoCm;
+                    var quantidade = tipo.quantidade - (tiraUmaParaOMiolo ? 1 : 0);
+                    if (quantidade > 0) restantesPorTipo.Add((tipo.peca, quantidade));
                 }
 
-                foreach (var noInicio in Divisoes(restantes))
+                foreach (var quantidadeNoInicioPorTipo in TodasAsQuantidades(restantesPorTipo.Select(tipo => tipo.quantidade).ToArray()))
                 {
-                    var grupoInicio = new List<PecaDaLinha>();
-                    var grupoFim = new List<PecaDaLinha>();
+                    var grupoDoInicio = new List<PecaDaLinha>();
+                    var grupoDoFim = new List<PecaDaLinha>();
 
-                    for (var i = 0; i < restantes.Count; i++)
+                    for (var indice = 0; indice < restantesPorTipo.Count; indice++)
                     {
-                        grupoInicio.AddRange(Enumerable.Repeat(restantes[i].peca, noInicio[i]));
-                        grupoFim.AddRange(Enumerable.Repeat(restantes[i].peca, restantes[i].qtd - noInicio[i]));
+                        var (peca, quantidade) = restantesPorTipo[indice];
+                        grupoDoInicio.AddRange(Enumerable.Repeat(peca, quantidadeNoInicioPorTipo[indice]));
+                        grupoDoFim.AddRange(Enumerable.Repeat(peca, quantidade - quantidadeNoInicioPorTipo[indice]));
                     }
 
-                    foreach (var ordemInicio in Ordens(grupoInicio, inicio: true))
-                    foreach (var ordemFim in Ordens(grupoFim, inicio: false))
+                    foreach (var ordemDoInicio in OrdensDoGrupo(grupoDoInicio, grupoDoInicio: true))
+                    foreach (var ordemDoFim in OrdensDoGrupo(grupoDoFim, grupoDoInicio: false))
                     {
-                        var sequencia = new List<PecaDaLinha>(ordemInicio);
-                        var metade = nInteiros / 2;
+                        var sequencia = new List<PecaDaLinha>(ordemDoInicio);
+                        var inteirosAntesDoMiolo = quantidadeDeInteiros / 2;
 
-                        sequencia.AddRange(Enumerable.Repeat(inteiro, miolo == null ? nInteiros : metade));
-                        if (miolo != null)
+                        sequencia.AddRange(Enumerable.Repeat(blocoInteiro, pecaNoMiolo == null ? quantidadeDeInteiros : inteirosAntesDoMiolo));
+                        if (pecaNoMiolo != null)
                         {
-                            sequencia.Add(miolo);
-                            sequencia.AddRange(Enumerable.Repeat(inteiro, nInteiros - metade));
+                            sequencia.Add(pecaNoMiolo);
+                            sequencia.AddRange(Enumerable.Repeat(blocoInteiro, quantidadeDeInteiros - inteirosAntesDoMiolo));
                         }
 
-                        sequencia.AddRange(ordemFim);
+                        sequencia.AddRange(ordemDoFim);
                         yield return sequencia;
                     }
                 }
             }
         }
 
-        /// <summary>Quantas peças de cada tipo vão para o grupo do início (o resto vai para o fim).</summary>
-        private static IEnumerable<int[]> Divisoes(List<(PecaDaLinha peca, int qtd)> tipos)
-            => Contagens(tipos.Select(t => t.qtd).ToArray());
-
         /// <summary>
         /// Ordens distintas do grupo. Grupos grandes recebem uma ordem padrão:
         /// no início, canto primeiro e depois do menor para o maior; no fim, o espelho disso.
         /// </summary>
-        private static IEnumerable<List<PecaDaLinha>> Ordens(List<PecaDaLinha> grupo, bool inicio)
+        private static IEnumerable<List<PecaDaLinha>> OrdensDoGrupo(List<PecaDaLinha> grupo, bool grupoDoInicio)
         {
-            if (grupo.Count <= 1 || grupo.Count > MaximoParaPermutar)
+            if (grupo.Count <= 1 || grupo.Count > MaximoDePecasParaVariarAOrdem)
             {
-                var padrao = grupo
-                    .OrderByDescending(p => p.Cumpre(PapelPeca.Canto))
-                    .ThenBy(p => p.ComprimentoCm)
+                var ordemPadrao = grupo
+                    .OrderByDescending(peca => peca.Cumpre(PapelPeca.Canto))
+                    .ThenBy(peca => peca.ComprimentoCm)
                     .ToList();
 
-                if (!inicio)
-                    padrao.Reverse();
+                if (!grupoDoInicio)
+                    ordemPadrao.Reverse();
 
-                yield return padrao;
+                yield return ordemPadrao;
                 yield break;
             }
 
@@ -230,23 +230,23 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
                 yield return permutacao;
         }
 
-        private static IEnumerable<List<PecaDaLinha>> PermutacoesDistintas(List<PecaDaLinha> itens)
+        private static IEnumerable<List<PecaDaLinha>> PermutacoesDistintas(List<PecaDaLinha> pecas)
         {
-            if (itens.Count <= 1)
+            if (pecas.Count <= 1)
             {
-                yield return new List<PecaDaLinha>(itens);
+                yield return new List<PecaDaLinha>(pecas);
                 yield break;
             }
 
-            foreach (var primeiro in itens.GroupBy(p => p.ComprimentoCm).Select(g => g.First()))
+            foreach (var primeiraPeca in pecas.GroupBy(peca => peca.ComprimentoCm).Select(grupo => grupo.First()))
             {
-                var resto = new List<PecaDaLinha>(itens);
-                resto.Remove(primeiro);
+                var demais = new List<PecaDaLinha>(pecas);
+                demais.Remove(primeiraPeca);
 
-                foreach (var cauda in PermutacoesDistintas(resto))
+                foreach (var permutacaoDasDemais in PermutacoesDistintas(demais))
                 {
-                    cauda.Insert(0, primeiro);
-                    yield return cauda;
+                    permutacaoDasDemais.Insert(0, primeiraPeca);
+                    yield return permutacaoDasDemais;
                 }
             }
         }

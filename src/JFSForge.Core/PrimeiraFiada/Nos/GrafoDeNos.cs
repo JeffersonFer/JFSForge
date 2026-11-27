@@ -18,12 +18,12 @@ namespace JFSForge.Core.PrimeiraFiada.Nos
 
         /// <summary>Trechos de uma parede, na ordem do eixo (do início para o fim).</summary>
         public IReadOnlyList<TrechoDeParede> TrechosDaParede(string paredeId)
-            => Trechos.Where(t => t.ParedeId == paredeId).OrderBy(t => t.InicioCm).ToList();
+            => Trechos.Where(trecho => trecho.ParedeId == paredeId).OrderBy(trecho => trecho.InicioCm).ToList();
 
         /// <summary>Nós de que a parede participa, na ordem do eixo.</summary>
         public IReadOnlyList<No> NosDaParede(string paredeId)
-            => Nos.Where(n => n.Bracos.Any(b => b.ParedeId == paredeId))
-                  .OrderBy(n => n.Bracos.First(b => b.ParedeId == paredeId).PosicaoNaParedeCm)
+            => Nos.Where(no => no.Bracos.Any(braco => braco.ParedeId == paredeId))
+                  .OrderBy(no => no.Bracos.First(braco => braco.ParedeId == paredeId).PosicaoNaParedeCm)
                   .ToList();
     }
 }

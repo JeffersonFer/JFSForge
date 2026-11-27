@@ -13,7 +13,7 @@ namespace JFSForge.Core.PrimeiraFiada.Linhas
         };
 
         public static LinhaDeBlocos? PorId(string id)
-            => Todas.FirstOrDefault(l => string.Equals(l.Id, id, StringComparison.OrdinalIgnoreCase));
+            => Todas.FirstOrDefault(linha => string.Equals(linha.Id, id, StringComparison.OrdinalIgnoreCase));
 
         /// <summary>
         /// Linha cuja espessura coincide com a largura do núcleo da parede, dentro da tolerância.
@@ -21,8 +21,8 @@ namespace JFSForge.Core.PrimeiraFiada.Linhas
         /// </summary>
         public static LinhaDeBlocos? PorEspessura(double espessuraCm, double toleranciaCm)
             => Todas
-                .Where(l => Math.Abs(l.EspessuraCm - espessuraCm) <= toleranciaCm)
-                .OrderBy(l => Math.Abs(l.EspessuraCm - espessuraCm))
+                .Where(linha => Math.Abs(linha.EspessuraCm - espessuraCm) <= toleranciaCm)
+                .OrderBy(linha => Math.Abs(linha.EspessuraCm - espessuraCm))
                 .FirstOrDefault();
     }
 }
