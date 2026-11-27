@@ -414,6 +414,7 @@ Core/PrimeiraFiada/
 - O relatório lista as paredes refeitas e as puladas.
 - Teste `RefazerUmaParede_ApagaSoOsBlocosDelaERefazIgual`: planta modular lançada parede por parede, depois cada uma de
   três paredes refeita — mesmas peças nos mesmos lugares, sem sobrepor as vizinhas.
+- **Teste no Revit aprovado**: editar uma parede e processar a vizinha corrige tudo, 1ª e 2ª fiada.
 - A marca de dono (Extensible Storage, D6) ficou para a etapa 7 (conferência de donos), que é quem a usa. Pendência para
   ela: o `VendorId` dos .addin passou a "Jefferson_Fernando_Santana" (sem espaços), para servir ao `AccessLevel.Vendor`;
   conferir com `SchemaBuilder.VendorIdIsValid` ao criar o esquema.
