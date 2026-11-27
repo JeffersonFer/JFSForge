@@ -1,0 +1,133 @@
+using JFSForge.Core.PrimeiraFiada.Linhas;
+
+namespace JFSForge.Core.PrimeiraFiada.Modulacao
+{
+    /// <summary>Uma peça posicionada no segmento.</summary>
+    public sealed class PecaPosicionada
+    {
+        public PecaDaLinha Peca { get; }
+
+        /// <summary>Início da peça, em cm a partir do início do segmento.</summary>
+        public double InicioCm { get; }
+
+        public double FimCm => InicioCm + Peca.ComprimentoCm;
+
+        public PecaPosicionada(PecaDaLinha peca, double inicioCm)
+        {
+            Peca = peca;
+            InicioCm = inicioCm;
+        }
+
+        public override string ToString() => $"{Peca.ComprimentoCm}@{InicioCm:0.##}";
+    }
+
+    /// <summary>
+    /// Uma forma de preencher o segmento: a sequência de peças, do início para o fim, e como a sobra foi tratada.
+    /// </summary>
+    public sealed class Candidato
+    {
+        public SegmentoDeModulacao Segmento { get; }
+
+        /// <summary>Peças do início para o fim.</summary>
+        public IReadOnlyList<PecaDaLinha> Pecas { get; }
+
+        /// <summary>Espaço vazio antes da primeira peça (só em ponta livre).</summary>
+        public double FolgaInicioCm { get; }
+
+        /// <summary>Espaço vazio depois da última peça (só em ponta livre).</summary>
+        public double FolgaFimCm { get; }
+
+        /// <summary>Quanto cada junta entre peças tem a mais que a junta nominal (opção "distribuir nas juntas").</summary>
+        public double AcrescimoPorJuntaCm { get; }
+
+        public Candidato(SegmentoDeModulacao segmento, IReadOnlyList<PecaDaLinha> pecas,
+                         double folgaInicioCm = 0, double folgaFimCm = 0, double acrescimoPorJuntaCm = 0)
+        {
+            Segmento = segmento;
+            Pecas = pecas;
+            FolgaInicioCm = folgaInicioCm;
+            FolgaFimCm = folgaFimCm;
+            AcrescimoPorJuntaCm = acrescimoPorJuntaCm;
+        }
+
+        public int Quantidade => Pecas.Count;
+
+        public double FolgaTotalCm => FolgaInicioCm + FolgaFimCm;
+
+        /// <summary>Peças com as posições calculadas (junta nominal + acréscimo).</summary>
+        public IReadOnlyList<PecaPosicionada> Posicionadas()
+        {
+            var lista = new List<PecaPosicionada>(Pecas.Count);
+            var x = FolgaInicioCm;
+            var junta = Segmento.Linha.JuntaCm + AcrescimoPorJuntaCm;
+
+            foreach (var peca in Pecas)
+            {
+                lista.Add(new PecaPosicionada(peca, x));
+                x += peca.ComprimentoCm + junta;
+            }
+
+            return lista;
+        }
+
+        /// <summary>Comprimento ocupado: peças + juntas entre elas + folgas.</summary>
+        public double ComprimentoOcupadoCm
+        {
+            get
+            {
+                if (Pecas.Count == 0)
+                    return FolgaTotalCm;
+
+                var juntas = (Pecas.Count - 1) * (Segmento.Linha.JuntaCm + AcrescimoPorJuntaCm);
+                return Pecas.Sum(p => p.ComprimentoCm) + juntas + FolgaTotalCm;
+            }
+        }
+
+        /// <summary>Quantas peças especiais (não inteiras) estão no começo e no fim, em sequência contínua a partir da ponta.</summary>
+        public (int inicio, int fim) GruposDePonta()
+        {
+            var inicio = Pecas.TakeWhile(p => !p.Cumpre(PapelPeca.Inteiro)).Count();
+
+            if (inicio == Pecas.Count)
+                return (inicio, 0);
+
+            var fim = Pecas.Reverse().TakeWhile(p => !p.Cumpre(PapelPeca.Inteiro)).Count();
+            return (inicio, fim);
+        }
+
+        /// <summary>True se a peça no índice está fora dos grupos de ponta (no miolo, entre inteiros).</summary>
+        public bool EstaNoMiolo(int indice)
+        {
+            var (inicio, fim) = GruposDePonta();
+            return indice >= inicio && indice < Pecas.Count - fim;
+        }
+
+        /// <summary>Texto curto: ex. "34 + 39×7 (folga fim 2)".</summary>
+        public string Resumo()
+        {
+            var partes = new List<string>();
+            var i = 0;
+
+            while (i < Pecas.Count)
+            {
+                var c = Pecas[i].ComprimentoCm;
+                var n = 1;
+                while (i + n < Pecas.Count && Pecas[i + n].ComprimentoCm == c)
+                    n++;
+
+                partes.Add(n > 1 ? $"{c}×{n}" : $"{c}");
+                i += n;
+            }
+
+            var texto = partes.Count == 0 ? "(vazio)" : string.Join(" + ", partes);
+
+            if (FolgaInicioCm > 0) texto += $" (folga início {FolgaInicioCm:0.#})";
+            if (FolgaFimCm > 0) texto += $" (folga fim {FolgaFimCm:0.#})";
+            if (AcrescimoPorJuntaCm > 0) texto += $" (+{AcrescimoPorJuntaCm:0.##} por junta)";
+
+            return texto;
+        }
+
+        public override string ToString() => Resumo();
+    }
+}

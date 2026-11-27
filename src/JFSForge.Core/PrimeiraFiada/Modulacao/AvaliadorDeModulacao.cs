@@ -1,0 +1,153 @@
+using JFSForge.Core.PrimeiraFiada.Configuracao;
+using JFSForge.Core.PrimeiraFiada.Regras;
+
+namespace JFSForge.Core.PrimeiraFiada.Modulacao
+{
+    /// <summary>Contribuição de uma regra no custo de um candidato (para o relatório "por que este venceu").</summary>
+    public sealed class ParcelaDeCusto
+    {
+        public string RegraId { get; }
+        public string RegraNome { get; }
+
+        /// <summary>Custo já multiplicado pelo peso.</summary>
+        public double Custo { get; }
+
+        public string? Motivo { get; }
+
+        public ParcelaDeCusto(string regraId, string regraNome, double custo, string? motivo)
+        {
+            RegraId = regraId;
+            RegraNome = regraNome;
+            Custo = custo;
+            Motivo = motivo;
+        }
+
+        public override string ToString() => $"{RegraNome}: {Custo:0.##}" + (Motivo != null ? $" ({Motivo})" : "");
+    }
+
+    /// <summary>Um candidato aprovado nas restrições, com o custo total e as parcelas.</summary>
+    public sealed class CandidatoAvaliado
+    {
+        public Candidato Candidato { get; }
+        public double CustoTotal { get; }
+        public IReadOnlyList<ParcelaDeCusto> Parcelas { get; }
+
+        public CandidatoAvaliado(Candidato candidato, double custoTotal, IReadOnlyList<ParcelaDeCusto> parcelas)
+        {
+            Candidato = candidato;
+            CustoTotal = custoTotal;
+            Parcelas = parcelas;
+        }
+
+        public override string ToString() => $"{Candidato.Resumo()} = {CustoTotal:0.##}";
+    }
+
+    /// <summary>Resultado da modulação de um segmento.</summary>
+    public sealed class ResultadoDaModulacao
+    {
+        public SegmentoDeModulacao Segmento { get; }
+
+        /// <summary>Melhor candidato, ou null se nenhum passou nas restrições.</summary>
+        public CandidatoAvaliado? Escolhido { get; }
+
+        /// <summary>Os melhores candidatos aprovados, do menor para o maior custo (inclui o escolhido).</summary>
+        public IReadOnlyList<CandidatoAvaliado> Melhores { get; }
+
+        public int Gerados { get; }
+        public int Eliminados { get; }
+
+        /// <summary>Motivo de eliminação mais frequente, por regra (útil quando nada sobra).</summary>
+        public IReadOnlyDictionary<string, int> EliminacoesPorRegra { get; }
+
+        public IReadOnlyList<string> Avisos { get; }
+
+        public ResultadoDaModulacao(SegmentoDeModulacao segmento, CandidatoAvaliado? escolhido, IReadOnlyList<CandidatoAvaliado> melhores,
+                                    int gerados, int eliminados, IReadOnlyDictionary<string, int> eliminacoesPorRegra, IReadOnlyList<string> avisos)
+        {
+            Segmento = segmento;
+            Escolhido = escolhido;
+            Melhores = melhores;
+            Gerados = gerados;
+            Eliminados = eliminados;
+            EliminacoesPorRegra = eliminacoesPorRegra;
+            Avisos = avisos;
+        }
+    }
+
+    /// <summary>
+    /// Gera os candidatos de um segmento, descarta os que violam restrições e escolhe o de menor custo (D10).
+    /// </summary>
+    public static class AvaliadorDeModulacao
+    {
+        /// <summary>Quantos dos melhores candidatos guardar no resultado (para relatório e otimização).</summary>
+        public const int QuantidadeDeMelhores = 10;
+
+        public static ResultadoDaModulacao Modular(SegmentoDeModulacao segmento, ConfiguracaoPrimeiraFiada configuracao)
+        {
+            var avisos = new List<string>();
+            var geracao = GeradorDeCandidatos.Gerar(segmento, configuracao);
+
+            if (geracao.Truncado)
+                avisos.Add($"{segmento.Descricao}: limite de {GeradorDeCandidatos.MaximoDeCandidatos} candidatos atingido; a escolha pode não ser a melhor.");
+
+            var regras = RegistroDeRegras.Ativas(segmento.Linha, configuracao);
+            var restricoes = regras.Where(r => r.Regra.Tipo == TipoDeRegra.Restricao).ToList();
+            var preferencias = regras.Where(r => r.Regra.Tipo == TipoDeRegra.Preferencia).ToList();
+            var contexto = new ContextoDeAvaliacao(segmento, configuracao);
+
+            var aprovados = new List<CandidatoAvaliado>();
+            var eliminacoes = new Dictionary<string, int>();
+            var eliminados = 0;
+
+            foreach (var candidato in geracao.Candidatos)
+            {
+                var regraQueEliminou = restricoes.FirstOrDefault(r => r.Regra.Avaliar(candidato, contexto).Elimina);
+
+                if (regraQueEliminou != null)
+                {
+                    eliminados++;
+                    eliminacoes[regraQueEliminou.Regra.Id] = eliminacoes.TryGetValue(regraQueEliminou.Regra.Id, out var n) ? n + 1 : 1;
+                    continue;
+                }
+
+                var parcelas = new List<ParcelaDeCusto>();
+                var total = 0.0;
+
+                foreach (var preferencia in preferencias)
+                {
+                    var resultado = preferencia.Regra.Avaliar(candidato, contexto);
+                    if (resultado.Custo <= 0)
+                        continue;
+
+                    var custo = resultado.Custo * preferencia.Peso;
+                    total += custo;
+                    parcelas.Add(new ParcelaDeCusto(preferencia.Regra.Id, preferencia.Regra.Nome, custo, resultado.Motivo));
+                }
+
+                aprovados.Add(new CandidatoAvaliado(candidato, total, parcelas));
+            }
+
+            // Ordenação estável: empates ficam na ordem de geração, então o resultado é sempre o mesmo para a mesma entrada.
+            var melhores = aprovados
+                .Select((a, indice) => (a, indice))
+                .OrderBy(x => x.a.CustoTotal)
+                .ThenBy(x => x.indice)
+                .Take(QuantidadeDeMelhores)
+                .Select(x => x.a)
+                .ToList();
+
+            var escolhido = melhores.FirstOrDefault();
+
+            if (escolhido == null && segmento.ComprimentoCm > configuracao.Tolerancias.FechamentoCm)
+            {
+                var motivo = geracao.Candidatos.Count == 0
+                    ? $"nenhuma combinação de peças fecha {segmento.ComprimentoCm:0.#} cm com a opção \"{configuracao.ForaDoModulo.Comportamento}\""
+                    : $"todas as {geracao.Candidatos.Count} combinações violam restrições ({string.Join(", ", eliminacoes.Select(e => $"{e.Key}: {e.Value}"))})";
+
+                avisos.Add($"{segmento.Descricao}: trecho sem modulação — {motivo}.");
+            }
+
+            return new ResultadoDaModulacao(segmento, escolhido, melhores, geracao.Candidatos.Count, eliminados, eliminacoes, avisos);
+        }
+    }
+}

@@ -212,7 +212,8 @@ Core/PrimeiraFiada/
 |---|---|
 | 1. Base do Core (linhas, papéis, catálogo, configuração de fábrica, testes) | ✅ concluída |
 | 2. Grafo de nós | ✅ concluída |
-| 3. Gerador de candidatos e regras | pendente |
+| 3a. Gerador de candidatos e regras (segmento 1D) | ✅ concluída |
+| 3b. Segmentos a partir do grafo + decisão de quem passa (colineares, peça de T fixa) | pendente |
 | 4. Previsão da 2ª fiada e otimização | pendente |
 | 5. Comando no Revit | pendente |
 | 6. Gravação das configurações e janela React | pendente |
@@ -238,9 +239,41 @@ Core/PrimeiraFiada/
   comparação de todos os pares (O(n²)) — adequado ao conjunto local (selecionadas + vizinhas).
 - 19 testes novos (51 no total).
 
+### Etapa 3a — o que existe
+- `Modulacao/SegmentoDeModulacao`: problema 1D (linha, comprimento útil de face a face, tipo de cada ponta:
+  Livre · Encontro · Canto · PecaFixa).
+- `Modulacao/GeradorDeCandidatos`: para cada combinação de peças especiais (até 2 de cada; T até 1), completa com inteiros,
+  trata a sobra conforme "fora do módulo" e varia a posição das especiais (início, fim, no máximo uma no miolo) e a ordem nos grupos.
+  Limite de 20 000 candidatos por segmento (aviso se atingido).
+- `Regras/`: `IRegraDeModulacao` (Id, nome, descrição, tipo, peso de fábrica, `Avaliar`), `RegistroDeRegras`
+  (gerais + próprias da linha − desligadas pela linha; peso efetivo = fábrica × multiplicador da configuração).
+- `Modulacao/AvaliadorDeModulacao`: descarta por restrição, soma preferências, escolhe o menor custo (desempate estável),
+  guarda os 10 melhores, as parcelas de custo por regra e o motivo quando nada sobra.
+
+| # | Id | Tipo | Peso de fábrica |
+|---|---|---|---|
+| 1 | canto-na-ponta-que-passa | restrição | — |
+| 3 | medidas-dentro-dos-limites | restrição | — |
+| 4 | nao-passar-do-comprimento | restrição | — |
+| 5 | menos-pecas | preferência | 1 por peça |
+| 6 | menos-compensadores | preferência | 10 por compensador |
+| 7 | compensador-fora-do-miolo | preferência | 20 por compensador no miolo |
+| 8 | compensadores-separados | preferência | 20 por par vizinho |
+| 9 | compensador-longe-do-canto | preferência | 15 por ocorrência |
+| 10 | miolo-de-inteiros | preferência | 5 por peça especial no miolo |
+| 11 | folga-minima | preferência | 4 por cm |
+| 15 | peca-especial-fora-do-lugar | preferência | 30 por peça |
+
+- **Regra 15 (nova, não estava na lista inicial)**: os testes mostraram que, sem ela, num trecho reto o 54 (peça de T)
+  entrava como enchimento para fugir de um compensador. Peça de canto só na quina da ponta que passa; peça de T só fixada pelo montador.
+- Regra 2 (peça de T centrada no pé) fica na etapa 3b, como peça fixa. Regras 12–13 (amarração com a 2ª fiada) na etapa 4.
+  Parte "ponta seca rente" da regra 11 depende das aberturas (D11) — fica para quando o contexto tiver as aberturas.
+- Pesos de fábrica são provisórios, para calibrar com casos reais.
+- 19 testes novos (70 no total).
+
 ## Em aberto (próximos pontos)
 
-- Calibrar o limiar de fábrica da otimização (hoje 10 pontos, provisório).
+- Calibrar os pesos de fábrica das regras e o limiar de fábrica da otimização (hoje 10 pontos, provisório).
 - Revisão das regras herdadas do LHAlvenaria (o usuário discorda de algumas).
 - Regra de T para a linha 19.
 - Confirmar nomes dos tipos da linha 19 no template.

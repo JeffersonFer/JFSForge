@@ -28,6 +28,12 @@ namespace JFSForge.Core.PrimeiraFiada.Linhas
 
         public IReadOnlyList<PecaDaLinha> Pecas { get; }
 
+        /// <summary>Regras que só valem para esta linha (somadas às regras gerais).</summary>
+        public IReadOnlyList<Regras.IRegraDeModulacao> RegrasProprias { get; }
+
+        /// <summary>Ids de regras gerais que não se aplicam a esta linha.</summary>
+        public IReadOnlyCollection<string> RegrasGeraisDesligadas { get; }
+
         public LinhaDeBlocos(
             string id,
             string nome,
@@ -35,8 +41,13 @@ namespace JFSForge.Core.PrimeiraFiada.Linhas
             int moduloCm,
             int alturaFiadaCm,
             int juntaCm,
-            IEnumerable<PecaDaLinha> pecas)
+            IEnumerable<PecaDaLinha> pecas,
+            IEnumerable<Regras.IRegraDeModulacao>? regrasProprias = null,
+            IEnumerable<string>? regrasGeraisDesligadas = null)
         {
+            RegrasProprias = (regrasProprias ?? Enumerable.Empty<Regras.IRegraDeModulacao>()).ToList();
+            RegrasGeraisDesligadas = new HashSet<string>(regrasGeraisDesligadas ?? Enumerable.Empty<string>());
+
             if (string.IsNullOrWhiteSpace(id))
                 throw new ArgumentException("A linha precisa de um Id.", nameof(id));
 

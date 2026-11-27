@@ -21,7 +21,12 @@ namespace JFSForge.Core.PrimeiraFiada.Configuracao
         public static readonly FaixaValida FaixaEspessuraDoNucleo =
             new(0.1, 2, 0.5, "cm", "Diferença máxima entre a largura do núcleo da parede e a espessura de uma linha de blocos.");
 
+        public static readonly FaixaValida FaixaFechamento =
+            new(0.01, 1, 0.2, "cm", "Diferença abaixo da qual um segmento é considerado fechado exatamente (sem folga).");
+
         public double ParalelismoGraus { get; set; } = FaixaParalelismo.Fabrica;
+
+        public double FechamentoCm { get; set; } = FaixaFechamento.Fabrica;
 
         public double AgrupamentoDeNosCm { get; set; } = FaixaAgrupamentoDeNos.Fabrica;
 
@@ -38,6 +43,7 @@ namespace JFSForge.Core.PrimeiraFiada.Configuracao
             PontaQuaseEncostadaCm = ConfiguracaoPrimeiraFiada.Ajustar(PontaQuaseEncostadaCm, FaixaPontaQuaseEncostada, "Ponta quase encostada", correcoes);
             MargemDeVizinhasCm = ConfiguracaoPrimeiraFiada.Ajustar(MargemDeVizinhasCm, FaixaMargemDeVizinhas, "Margem de vizinhas", correcoes);
             EspessuraDoNucleoCm = ConfiguracaoPrimeiraFiada.Ajustar(EspessuraDoNucleoCm, FaixaEspessuraDoNucleo, "Tolerância de espessura do núcleo", correcoes);
+            FechamentoCm = ConfiguracaoPrimeiraFiada.Ajustar(FechamentoCm, FaixaFechamento, "Tolerância de fechamento", correcoes);
         }
     }
 }
