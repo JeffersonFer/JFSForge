@@ -66,6 +66,7 @@ export type Configuracao = {
   Otimizacao: { Modo: ModoDeOtimizacao; Limiar: number };
   Aberturas: { ConsiderarNaModulacao: boolean; CompensadoresSobJanelas: boolean };
   SegundaFiada: { Direcao: DirecaoDaDefasagem };
+  CompletarFiadas: { AlturaDoBlocoEspecialCm: number; MenorBlocoEspecialCm: number };
   Tolerancias: {
     ParalelismoGraus: number;
     FechamentoCm: number;

@@ -18,4 +18,5 @@ export {
 } from "./JanelaDeConfiguracao/JanelaDeConfiguracao";
 export { Notificacao, type DadosDaNotificacao } from "./Notificacao/Notificacao";
 export { Segmentado, type OpcaoDoSegmentado } from "./Segmentado/Segmentado";
+export { Selecao, type OpcaoDaSelecao } from "./Selecao/Selecao";
 export { Celula, SoAoPassarOMouse, Tabela, TituloDeColuna, TituloDeLinha } from "./Tabela/Tabela";

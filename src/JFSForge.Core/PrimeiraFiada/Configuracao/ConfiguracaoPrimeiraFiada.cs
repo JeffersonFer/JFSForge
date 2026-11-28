@@ -38,6 +38,8 @@ namespace JFSForge.Core.PrimeiraFiada.Configuracao
 
         public OpcoesDaSegundaFiada SegundaFiada { get; set; } = new();
 
+        public OpcoesDeCompletarFiadas CompletarFiadas { get; set; } = new();
+
         public Tolerancias Tolerancias { get; set; } = new();
 
         public CatalogoDeTipos Catalogo { get; set; } = CatalogoDeTipos.Fabrica();
@@ -87,6 +89,7 @@ namespace JFSForge.Core.PrimeiraFiada.Configuracao
             Otimizacao ??= new OpcoesDeOtimizacao();
             Aberturas ??= new OpcoesDeAberturas();
             SegundaFiada ??= new OpcoesDaSegundaFiada();
+            CompletarFiadas ??= new OpcoesDeCompletarFiadas();
             Tolerancias ??= new Tolerancias();
             Catalogo ??= CatalogoDeTipos.Fabrica();
             Catalogo.CompletarComFabrica();
@@ -113,6 +116,8 @@ namespace JFSForge.Core.PrimeiraFiada.Configuracao
             ForaDoModulo.JuntaMinimaAceitaCm = Ajustar(ForaDoModulo.JuntaMinimaAceitaCm, OpcoesForaDoModulo.FaixaJuntaMinimaAceita, "Junta mínima aceita", correcoes);
             ForaDoModulo.JuntaMaximaAceitaCm = Ajustar(ForaDoModulo.JuntaMaximaAceitaCm, OpcoesForaDoModulo.FaixaJuntaMaximaAceita, "Junta máxima aceita", correcoes);
             Otimizacao.Limiar = Ajustar(Otimizacao.Limiar, OpcoesDeOtimizacao.FaixaLimiar, "Limiar da otimização", correcoes);
+            CompletarFiadas.AlturaDoBlocoEspecialCm = Ajustar(CompletarFiadas.AlturaDoBlocoEspecialCm, OpcoesDeCompletarFiadas.FaixaBlocoEspecial, "Bloco especial", correcoes);
+            CompletarFiadas.MenorBlocoEspecialCm = Ajustar(CompletarFiadas.MenorBlocoEspecialCm, OpcoesDeCompletarFiadas.FaixaMenorBloco, "Menor bloco de ajuste", correcoes);
             Tolerancias.Validar(correcoes);
 
             foreach (var par in Regras.ToList())
@@ -206,6 +211,22 @@ namespace JFSForge.Core.PrimeiraFiada.Configuracao
         public ModoDeOtimizacao Modo { get; set; } = ModoDeOtimizacao.ComLimiar;
 
         public double Limiar { get; set; } = FaixaLimiar.Fabrica;
+    }
+
+    /// <summary>Completar fiadas até o topo da parede (D19).</summary>
+    public sealed class OpcoesDeCompletarFiadas
+    {
+        public static readonly FaixaValida FaixaBlocoEspecial =
+            new(1, 19, 11, "cm", "Altura do bloco especial da indústria (parâmetro BLOCO11 no template).");
+
+        public static readonly FaixaValida FaixaMenorBloco =
+            new(1, 19, 5, "cm", "Menor bloco de ajuste no topo; sobra menor fica sem bloco (erro no card).");
+
+        /// <summary>Sobra que dá exatamente este bloco: os blocos da fiada recebem BLOCO11 = sim.</summary>
+        public double AlturaDoBlocoEspecialCm { get; set; } = FaixaBlocoEspecial.Fabrica;
+
+        /// <summary>Bloco de ajuste menor que isto não é lançado: o topo fica sem bloco e o card mostra o erro.</summary>
+        public double MenorBlocoEspecialCm { get; set; } = FaixaMenorBloco.Fabrica;
     }
 
     /// <summary>Para que lado a 2ª fiada é defasada (D18): o algoritmo testa os dois e fica com o melhor.</summary>

@@ -50,6 +50,11 @@ public class App : IExternalApplication
                 "Gera a 2ª fiada das paredes selecionadas sobre a 1ª fiada que já está no modelo",
                 "CompatibilizarBlocos32.png", "CompatibilizarBlocos16.png");
 
+            CreateButton(application, "JFS-Alvenaria", "Blocos", "CompletarFiadasButton",
+                "Completar\nFiadas", "JFSForge.Revit.Commands.CompletarFiadasCommand",
+                "Repete a 1ª e a 2ª fiada até o topo das paredes selecionadas; a sobra vira uma fiada especial (BLOCO11 ou bloco de ajuste)",
+                "CompatibilizarBlocos32.png", "CompatibilizarBlocos16.png");
+
             CreateButton(application, "JFS-Alvenaria", "Blocos", "LimparParedeButton",
                 "Limpar\nParede", "JFSForge.Revit.Commands.LimparParedeCommand",
                 "Apaga todos os blocos (todas as fiadas) das paredes selecionadas; os blocos das vizinhas ficam",

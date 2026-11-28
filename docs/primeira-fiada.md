@@ -351,6 +351,15 @@ Core/PrimeiraFiada/
   qual fiada** ela entra (só acima da 2ª). Paredes de alturas diferentes = mais cards.
 - Ordem recomendada: 1ª → 2ª → **completar** → compatibilizador (copiar fiadas já recortadas levaria os recortes das
   portas para cima delas).
+- **Implementado** (falta o teste no Revit):
+  - Core `Completar/CalculoDasFiadas` (fiadas inteiras, sobra, fiada especial, posições acima da 2ª, cota de cada
+    fiada) e `AgrupamentoPorAltura` (um card por altura, tolerância 0,1 cm). Configuração `CompletarFiadas`
+    (Geral › Fiada): bloco especial 11 cm (BLOCO11) e menor bloco de ajuste 5 cm.
+  - Janela `#/completar-fiadas` (design system; componente novo `Selecao`; `JanelaDeConfiguracao` sem navegação).
+  - Revit: `CompletarFiadasCommand` (botão "Completar Fiadas" no painel Blocos) + `CopiadorDeFiadas` (copia a 1ª ou a
+    2ª do modelo para a cota de cada fiada; na especial preenche `BLOCO11` ou `SP_H_CANALETA`, `SP_H_CANALETA2`,
+    `SP_H_BLOCO`; nomes em `ParametrosDoBloco`). Altura da parede = topo da caixa − base. Blocos de cada parede seguem
+    o dono geométrico (D6): a quina vai com a parede que a faz.
 
 
 ## Convenções de código

@@ -40,7 +40,7 @@ export const GRUPOS_DE_SECOES: { titulo: string; avancado?: boolean; secoes: Def
       { id: "foraDoModulo", titulo: "Fora do módulo", caminhos: fixo(["ForaDoModulo"]), componente: SecaoForaDoModulo },
       { id: "aberturas", titulo: "Portas e janelas", caminhos: fixo(["Aberturas"]), componente: SecaoAberturas },
       { id: "otimizacao", titulo: "Otimização do L", caminhos: fixo(["Otimizacao"]), componente: SecaoOtimizacao },
-      { id: "fiada", titulo: "Fiada", caminhos: fixo(["AlturaDaFiadaCm"], ["SegundaFiada"]), componente: SecaoFiada },
+      { id: "fiada", titulo: "Fiada", caminhos: fixo(["AlturaDaFiadaCm"], ["SegundaFiada"], ["CompletarFiadas"]), componente: SecaoFiada },
     ],
   },
   {

@@ -45,6 +45,9 @@ namespace JFSForge.Core.PrimeiraFiada.Configuracao
 
             ["Otimizacao.Limiar"] = DescricaoDeCampo.De(OpcoesDeOtimizacao.FaixaLimiar),
 
+            ["CompletarFiadas.AlturaDoBlocoEspecialCm"] = DescricaoDeCampo.De(OpcoesDeCompletarFiadas.FaixaBlocoEspecial),
+            ["CompletarFiadas.MenorBlocoEspecialCm"] = DescricaoDeCampo.De(OpcoesDeCompletarFiadas.FaixaMenorBloco),
+
             ["Tolerancias.ParalelismoGraus"] = DescricaoDeCampo.De(Tolerancias.FaixaParalelismo),
             ["Tolerancias.AgrupamentoDeNosCm"] = DescricaoDeCampo.De(Tolerancias.FaixaAgrupamentoDeNos),
             ["Tolerancias.PontaQuaseEncostadaCm"] = DescricaoDeCampo.De(Tolerancias.FaixaPontaQuaseEncostada),

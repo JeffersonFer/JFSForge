@@ -24,9 +24,10 @@ type Props<T extends string> = {
   selo?: ReactNode;
   /** Logo do plugin; sem ele, fica o espaço reservado. */
   logo?: ReactNode;
-  grupos: GrupoDeNavegacao<T>[];
-  itemAtual: T;
-  aoEscolher: (id: T) => void;
+  /** Seções da navegação lateral; sem grupos, a janela não tem navegação (tarefa de uma tela só). */
+  grupos?: GrupoDeNavegacao<T>[];
+  itemAtual?: T;
+  aoEscolher?: (id: T) => void;
   /** Legenda da marca "alterado" no pé da navegação. */
   legendaDoAlterado?: string;
   estado: EstadoDoRodape;
@@ -38,11 +39,13 @@ type Props<T extends string> = {
 };
 
 /**
- * Layout das janelas de configuração: cabeçalho com logo, navegação lateral por seções, conteúdo com rolagem e rodapé
- * com o estado e as ações. Cada seção abre no topo.
+ * Layout das janelas do plugin: cabeçalho com logo, navegação lateral por seções (opcional), conteúdo com rolagem e
+ * rodapé com o estado e as ações. Cada seção abre no topo.
  */
 export function JanelaDeConfiguracao<T extends string>(props: Props<T>) {
   const areaDoConteudo = useRef<HTMLElement>(null);
+  const grupos = props.grupos ?? [];
+  const temNavegacao = grupos.length > 0;
 
   useEffect(() => {
     areaDoConteudo.current?.scrollTo({ top: 0 });
@@ -59,9 +62,9 @@ export function JanelaDeConfiguracao<T extends string>(props: Props<T>) {
         {props.selo}
       </header>
 
-      <div className={styles.corpo}>
-        <nav className={styles.navegacao} aria-label="Seções">
-          {props.grupos.map((grupo) => (
+      <div className={`${styles.corpo} ${temNavegacao ? "" : styles.corpoSemNavegacao}`}>
+        {temNavegacao && <nav className={styles.navegacao} aria-label="Seções">
+          {grupos.map((grupo) => (
             <div key={grupo.titulo} className={styles.grupoDeNavegacao}>
               <p className={`${styles.tituloDoGrupo} ${grupo.avancado ? styles.tituloAvancado : ""}`}>{grupo.titulo}</p>
               {grupo.itens.map((item) => (
@@ -70,7 +73,7 @@ export function JanelaDeConfiguracao<T extends string>(props: Props<T>) {
                   type="button"
                   className={`${styles.item} ${item.id === props.itemAtual ? styles.itemAtivo : ""}`}
                   aria-current={item.id === props.itemAtual ? "page" : undefined}
-                  onClick={() => props.aoEscolher(item.id)}
+                  onClick={() => props.aoEscolher?.(item.id)}
                 >
                   <span>{item.titulo}</span>
                   {item.marca === "erro" && <span className={styles.marcaErro} title="Há valores inválidos nesta seção">!</span>}
@@ -84,7 +87,7 @@ export function JanelaDeConfiguracao<T extends string>(props: Props<T>) {
               <span className={styles.marcaAlterado} aria-hidden /> {props.legendaDoAlterado}
             </div>
           )}
-        </nav>
+        </nav>}
 
         <main className={styles.conteudo} ref={areaDoConteudo}>
           <div className={styles.conteudoInterno}>{props.children}</div>

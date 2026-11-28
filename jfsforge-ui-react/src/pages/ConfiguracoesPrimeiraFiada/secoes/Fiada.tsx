@@ -19,6 +19,10 @@ export function SecaoFiada() {
           ]}
         />
       </Grupo>
+      <Grupo titulo="Completar fiadas">
+        <CampoNumerico caminho={["CompletarFiadas", "AlturaDoBlocoEspecialCm"]} rotulo="Bloco especial (BLOCO11)" ajuda="Sobra no topo que dá exatamente este bloco (+ junta): os blocos da fiada recebem BLOCO11 = sim." />
+        <CampoNumerico caminho={["CompletarFiadas", "MenorBlocoEspecialCm"]} rotulo="Menor bloco de ajuste" ajuda="Sobra que daria um bloco menor que isto fica sem bloco, e o card mostra o erro." />
+      </Grupo>
     </>
   );
 }
