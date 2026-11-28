@@ -114,6 +114,7 @@ namespace JFSForge.Core.PrimeiraFiada.Linhas
         {
             EspeciaisPorTrecho = 4,
             EspeciaisNoMeio = 2,
+            DefasagemDaSegundaFiadaCm = 20,
         };
 
         public static LinhaDeBlocos Criar() => new LinhaDeBlocos(

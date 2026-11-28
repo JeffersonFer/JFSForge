@@ -63,7 +63,7 @@ namespace JFSForge.Revit.Services.PrimeiraFiada
             {
                 texto.AppendLine($"  Linha {linha.Linha.Id} — paredes {string.Join(", ", linha.Linha.Paredes)}");
                 texto.AppendLine($"    1ª fiada: {SequenciaDePecas(linha.PrimeiraFiada)}{(linha.PrimeiraFiada.Completa ? "" : "  (INCOMPLETA)")}");
-                texto.AppendLine($"    2ª prevista: {SequenciaDePecas(linha.SegundaFiadaPrevista)}{(linha.SegundaFiadaPrevista.Completa ? "" : "  (INCOMPLETA)")}");
+                texto.AppendLine($"    2ª prevista{(linha.LadosDaSegunda.Count > 0 ? $" (defasada {string.Join("", linha.LadosDaSegunda)})" : "")}: {SequenciaDePecas(linha.SegundaFiadaPrevista)}{(linha.SegundaFiadaPrevista.Completa ? "" : "  (INCOMPLETA)")}");
                 if (linha.MotivosDeAmarracao.Count > 0)
                     texto.AppendLine($"    amarração: {string.Join("; ", linha.MotivosDeAmarracao)}");
                 foreach (var aviso in linha.PrimeiraFiada.Avisos.Concat(linha.SegundaFiadaPrevista.Avisos))

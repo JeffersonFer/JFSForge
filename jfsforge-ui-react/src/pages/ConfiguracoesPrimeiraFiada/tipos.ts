@@ -5,6 +5,7 @@ export type RegraDoObliquo = "MaisProximaDaHorizontal" | "MaisLonga";
 export type Desempate = "MaisAntiga" | "MaisNova";
 export type ComportamentoForaDoModulo = "FolgaNaPontaLivre" | "DistribuirNasJuntas" | "NaoLancar";
 export type ModoDeOtimizacao = "SoRegra" | "Livre" | "ComLimiar";
+export type DirecaoDaDefasagem = "PorTrecho" | "ParedeInteira";
 
 export type CustoDaPeca = {
   NoTrecho: number;
@@ -39,6 +40,7 @@ export type PesosDaLinha = {
 export type LimitesDoGerador = {
   EspeciaisPorTrecho: number;
   EspeciaisNoMeio: number;
+  DefasagemDaSegundaFiadaCm: number;
 };
 
 export type AjustesDaLinha = {
@@ -63,6 +65,7 @@ export type Configuracao = {
   };
   Otimizacao: { Modo: ModoDeOtimizacao; Limiar: number };
   Aberturas: { CompensadoresSobJanelas: boolean };
+  SegundaFiada: { Direcao: DirecaoDaDefasagem };
   Tolerancias: {
     ParalelismoGraus: number;
     FechamentoCm: number;

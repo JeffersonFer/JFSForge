@@ -65,5 +65,11 @@ namespace JFSForge.Core.PrimeiraFiada.Linhas
 
         /// <summary>Peças especiais no meio do trecho (centradas, com um inteiro entre elas).</summary>
         public int EspeciaisNoMeio { get; init; } = 2;
+
+        /// <summary>
+        /// Defasagem da 2ª fiada (D18): quanto a 2ª é a 1ª deslocada ao longo da parede, para um lado ou para o outro.
+        /// Meio bloco: 20 cm nas famílias de módulo 40. Família nova, valor novo.
+        /// </summary>
+        public double DefasagemDaSegundaFiadaCm { get; init; } = 20;
     }
 }

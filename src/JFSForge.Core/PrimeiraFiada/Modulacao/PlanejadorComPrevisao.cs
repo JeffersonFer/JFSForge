@@ -19,9 +19,13 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
         public double CustoDeAmarracao { get; }
         public IReadOnlyList<string> MotivosDeAmarracao { get; }
 
+        /// <summary>Para que lado a 2ª foi defasada em cada trecho (D18): "→" para o fim da linha, "←" para o início.</summary>
+        public IReadOnlyList<string> LadosDaSegunda { get; }
+
         public LinhaPlanejada(LinhaDeModulacao linha, FiadaModulada primeiraFiada, FiadaModulada segundaFiadaPrevista,
-                              double custoDeAmarracao, IReadOnlyList<string> motivosDeAmarracao)
+                              double custoDeAmarracao, IReadOnlyList<string> motivosDeAmarracao, IReadOnlyList<string>? ladosDaSegunda = null)
         {
+            LadosDaSegunda = ladosDaSegunda ?? Array.Empty<string>();
             Linha = linha;
             PrimeiraFiada = primeiraFiada;
             SegundaFiadaPrevista = segundaFiadaPrevista;
@@ -361,26 +365,24 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
         }
 
         /// <summary>
-        /// Escolhe, entre os melhores candidatos de cada segmento, a combinação das duas fiadas de menor custo total
-        /// (custo da 1ª + custo da 2ª + amarração entre elas). Busca simples: troca um segmento de cada vez e
-        /// mantém a troca se o total cair; repete algumas passadas.
+        /// Escolhe, entre os melhores candidatos de cada segmento da 1ª, a combinação de menor custo total: custo da 1ª +
+        /// custo da 2ª + amarração. A 2ª é sempre a 1ª defasada (D18), testada para os dois lados. Busca simples: troca um
+        /// segmento de cada vez e mantém a troca se o total cair; repete algumas passadas.
         /// </summary>
         private static LinhaPlanejada EscolherJuntas(SegmentosDaFiada segmentosDaPrimeira, SegmentosDaFiada segmentosDaSegunda,
                                                      ConfiguracaoPrimeiraFiada configuracao, CacheDeModulacao cache)
         {
-            var fiadas = new[]
-            {
-                new FiadaEmEscolha(segmentosDaPrimeira, ModuladorDeLinha.Resultados(segmentosDaPrimeira, configuracao, cache)),
-                new FiadaEmEscolha(segmentosDaSegunda, ModuladorDeLinha.Resultados(segmentosDaSegunda, configuracao, cache)),
-            };
+            var fiadas = new[] { new FiadaEmEscolha(segmentosDaPrimeira, ModuladorDeLinha.Resultados(segmentosDaPrimeira, configuracao, cache)) };
+            var escolhaDaSegunda = new EscolhaDaSegundaDefasada(segmentosDaSegunda, configuracao, cache);
 
             return EscolhaConjuntaDeCandidatos.Escolher(fiadas, montadas =>
             {
-                var (primeira, segunda) = (montadas[0], montadas[1]);
-                var contexto = new ContextoDeAmarracao(segmentosDaPrimeira.Blocos, primeira.Juntas(), segunda.Juntas(), configuracao);
-                var (custoDeAmarracao, motivos) = RegistroDeRegrasDeAmarracao.Avaliar(contexto);
+                var primeira = montadas[0];
+                var pecas = primeira.Pecas.Select(peca => new PecaDaPrimeira(peca.InicioNaLinhaCm, peca.Peca)).ToList();
+                var segunda = escolhaDaSegunda.Escolher(pecas, primeira.Juntas());
 
-                var linhaPlanejada = new LinhaPlanejada(segmentosDaPrimeira.Linha, primeira, segunda, custoDeAmarracao, motivos);
+                var linhaPlanejada = new LinhaPlanejada(segmentosDaPrimeira.Linha, primeira, segunda.Fiada, segunda.CustoDeAmarracao,
+                                                        segunda.MotivosDeAmarracao, segunda.Lados);
                 return (linhaPlanejada, linhaPlanejada.CustoTotal);
             }, PassadasDaEscolhaConjunta);
         }

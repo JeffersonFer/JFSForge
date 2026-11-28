@@ -306,6 +306,33 @@ Core/PrimeiraFiada/
   Batentes ainda fora da regra nas plantas do usuário são geometricamente impossíveis (ex.: 32 cm até a ponta livre).
   Tempo: planta aleatória ~3 s → ~5,5 s; modular ~1 s → ~2,8 s (a melhorar). As configurações (etapa E) entraram junto com C e D. Próximo: teste no Revit com as plantas do usuário.
 
+### D18 — 2ª fiada é a 1ª defasada (substitui a montagem "do zero" da D13)
+- Conceito do usuário: a 2ª fiada é a **1ª deslocada meio bloco** (a **defasagem**; 20 cm na família 14×39) para a
+  esquerda ou para a direita, paralela à parede; depois se corrigem os nós (no T e na cruz o 54 passa para a outra
+  parede, como já faz a inversão de quem passa) e as **aberturas** (regra do batente, D17).
+- O algoritmo testa **as duas direções**, completa as pontas e os batentes com o gerador e as regras de sempre, e fica
+  com a melhor (regras + amarração com a 1ª). **Sempre defasada**: sem volta ao método antigo, mesmo em trecho curto.
+- Direção escolhida **por trecho** (entre nós; economiza peças especiais) ou **para a parede inteira** (a linha de
+  modulação toda, como se faz à mão): opção na configuração.
+- **Defasagem por linha de blocos** na configuração (Avançado), fábrica 20 cm nas linhas 14 e 19 — família nova, valor
+  novo.
+- Vale nos dois caminhos: a previsão da 2ª junto com a 1ª (botão 1ª Fiada) e o botão 2ª Fiada (a 1ª vem dos blocos do
+  modelo, com as edições e o recorte do compatibilizador).
+- **Implementado** (falta o teste no Revit):
+  - Configuração: `LimitesDoGerador.DefasagemDaSegundaFiadaCm` (Avançado › Limites, por linha) e
+    `SegundaFiada.Direcao` (`PorTrecho` padrão / `ParedeInteira`, em Geral › Fiada).
+  - `PreenchedorDeZonas`: preenche pedaços de um segmento (gerador + regras) e monta o segmento a partir de zonas e
+    peças decididas; usado pelo gerador das aberturas e pela 2ª defasada. Sem estado global: a trava estática e o cache
+    global saíram (flag `acertarBatentes` e o `CacheDeModulacao` do planejamento); zona vazia com tipo próprio.
+    Resultado das plantas com aberturas idêntico ao de antes da troca (conferido peça a peça).
+  - `GeradorDaSegundaDefasada` (por trecho): peças da 1ª deslocadas que cabem inteiras ficam; batente que a defasagem
+    quebra tira as peças a até um módulo dele; pontas e buracos refeitos pelo preenchedor; se uma restrição pega a emenda
+    (ex.: compensadores vizinhos) saem as peças da borda das zonas e refaz. Sem solução: trecho do zero, com aviso.
+  - `EscolhaDaSegundaDefasada`: testa os dois lados, escolhe por trecho ou parede inteira (regras + amarração), guarda
+    os trechos no cache do planejamento. A previsão escolhe só a 1ª (a 2ª sai dela); o botão 2ª Fiada lê a 1ª dos blocos
+    do modelo e usa a mesma função (teste: dá a mesma 2ª da previsão). Relatórios mostram o lado (→ ←) de cada trecho.
+  - Tempo: aleatória ~8,5 s, modular ~4,8 s (antes ~6 s e ~3 s) — a otimizar depois.
+
 
 ## Convenções de código
 

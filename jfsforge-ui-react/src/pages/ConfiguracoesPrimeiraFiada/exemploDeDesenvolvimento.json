@@ -25,6 +25,9 @@
     "Aberturas": {
       "CompensadoresSobJanelas": true
     },
+    "SegundaFiada": {
+      "Direcao": "PorTrecho"
+    },
     "Tolerancias": {
       "ParalelismoGraus": 0.5,
       "FechamentoCm": 0.2,
@@ -160,7 +163,8 @@
         },
         "Limites": {
           "EspeciaisPorTrecho": 4,
-          "EspeciaisNoMeio": 2
+          "EspeciaisNoMeio": 2,
+          "DefasagemDaSegundaFiadaCm": 20.0
         }
       },
       "19": {
@@ -241,7 +245,8 @@
         },
         "Limites": {
           "EspeciaisPorTrecho": 4,
-          "EspeciaisNoMeio": 2
+          "EspeciaisNoMeio": 2,
+          "DefasagemDaSegundaFiadaCm": 20.0
         }
       }
     },
@@ -272,6 +277,9 @@
     "Aberturas": {
       "CompensadoresSobJanelas": true
     },
+    "SegundaFiada": {
+      "Direcao": "PorTrecho"
+    },
     "Tolerancias": {
       "ParalelismoGraus": 0.5,
       "FechamentoCm": 0.2,
@@ -407,7 +415,8 @@
         },
         "Limites": {
           "EspeciaisPorTrecho": 4,
-          "EspeciaisNoMeio": 2
+          "EspeciaisNoMeio": 2,
+          "DefasagemDaSegundaFiadaCm": 20.0
         }
       },
       "19": {
@@ -488,7 +497,8 @@
         },
         "Limites": {
           "EspeciaisPorTrecho": 4,
-          "EspeciaisNoMeio": 2
+          "EspeciaisNoMeio": 2,
+          "DefasagemDaSegundaFiadaCm": 20.0
         }
       }
     },
@@ -793,6 +803,14 @@
         "Unidade": "",
         "Descricao": "Peças especiais no meio do trecho.",
         "Inteiro": true
+      },
+      "DefasagemDaSegundaFiadaCm": {
+        "Minimo": 1.0,
+        "Maximo": 39.0,
+        "Fabrica": 20.0,
+        "Unidade": "cm",
+        "Descricao": "Quanto a 2ª fiada é a 1ª deslocada ao longo da parede (meio bloco).",
+        "Inteiro": false
       }
     },
     "Regras": [

@@ -20,9 +20,13 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
         public double CustoDeAmarracao { get; }
         public IReadOnlyList<string> MotivosDeAmarracao { get; }
 
+        /// <summary>Para que lado a 2ª foi defasada em cada trecho (D18): "→" para o fim da linha, "←" para o início.</summary>
+        public IReadOnlyList<string> Lados { get; }
+
         public SegundaFiadaDaLinha(LinhaDeModulacao linha, FiadaModulada segundaFiada, IReadOnlyList<double> juntasDaPrimeira,
-                                   double custoDeAmarracao, IReadOnlyList<string> motivosDeAmarracao)
+                                   double custoDeAmarracao, IReadOnlyList<string> motivosDeAmarracao, IReadOnlyList<string>? lados = null)
         {
+            Lados = lados ?? Array.Empty<string>();
             Linha = linha;
             SegundaFiada = segundaFiada;
             JuntasDaPrimeira = juntasDaPrimeira;
@@ -68,14 +72,12 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
     }
 
     /// <summary>
-    /// Consolidação da 2ª fiada (D13) para paredes que já têm a 1ª no modelo: quem passa na 1ª vem dos blocos existentes,
-    /// a 2ª é sempre o inverso, e cada trecho da 2ª escolhe, entre os melhores candidatos, a combinação que amarra melhor
-    /// com as juntas reais da 1ª (mesmas regras de modulação e de amarração da previsão).
+    /// Consolidação da 2ª fiada para paredes que já têm a 1ª no modelo: quem passa na 1ª vem dos blocos existentes, a 2ª é
+    /// sempre o inverso, e a 2ª é a 1ª do modelo defasada (D18) para o lado que custa menos (regras + amarração com as
+    /// juntas reais da 1ª) — a mesma função da previsão.
     /// </summary>
     public static class PlanejadorDaSegundaFiada
     {
-        /// <summary>Passadas da escolha dos candidatos da 2ª (troca um trecho de cada vez enquanto o total cair).</summary>
-        private const int PassadasDaEscolha = 2;
 
         /// <param name="eixos">Paredes processadas e vizinhas.</param>
         /// <param name="paredesProcessadas">Paredes que vão receber a 2ª fiada.</param>
@@ -133,7 +135,8 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
                     avisos.Add($"{descricao}: a linha não tem 1ª fiada; a 2ª foi calculada sem amarração com a 1ª.");
 
                 var segmentos = MontadorDeSegmentos.Montar(linha, blocos, paredes, DecisaoNaSegunda, configuracao, $"{descricao}, fiada 2", numeroDaFiada: 2);
-                linhas.Add(EscolherAMelhorAmarracao(linha, segmentos, juntasDaPrimeira, configuracao, cache));
+                var pecasDaPrimeira = PecasDaPrimeiraExistente(linha, blocos, blocosPorParede);
+                linhas.Add(Defasar(linha, segmentos, pecasDaPrimeira, juntasDaPrimeira, configuracao, cache));
                 avisos.AddRange(linhas[^1].SegundaFiada.Avisos);
             }
 
@@ -169,20 +172,34 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
             return juntas;
         }
 
-        private static SegundaFiadaDaLinha EscolherAMelhorAmarracao(
-            LinhaDeModulacao linha, SegmentosDaFiada segmentos, IReadOnlyList<double> juntasDaPrimeira,
+        /// <summary>
+        /// Peças da 1ª fiada existente ao longo da linha (D18): blocos alinhados com a linha, com o comprimento de uma peça da
+        /// linha (o recorte do compatibilizador já deixa peças do catálogo).
+        /// </summary>
+        public static IReadOnlyList<PecaDaPrimeira> PecasDaPrimeiraExistente(
+            LinhaDeModulacao linha, LinhaDeBlocos blocos, IReadOnlyDictionary<string, List<BlocoExistente>> blocosPorParede)
+            => linha.Paredes
+                .Where(blocosPorParede.ContainsKey)
+                .SelectMany(paredeId => blocosPorParede[paredeId])
+                .Where(bloco => Math.Abs(bloco.Direcao.Ponto(linha.Direcao)) > 0.9)
+                .Select(bloco =>
+                {
+                    var peca = blocos.Pecas.FirstOrDefault(peca => Math.Abs(peca.ComprimentoCm - bloco.ComprimentoCm) < 0.5);
+                    var inicio = (bloco.Centro - linha.Origem).Ponto(linha.Direcao) - bloco.ComprimentoCm / 2;
+                    return (peca, inicio);
+                })
+                .Where(item => item.peca != null)
+                .Select(item => new PecaDaPrimeira(item.inicio, item.peca!))
+                .OrderBy(peca => peca.InicioNaLinhaCm)
+                .ToList();
+
+        /// <summary>A 2ª é a 1ª do modelo defasada (D18), para o lado (por trecho ou parede inteira) que custa menos.</summary>
+        private static SegundaFiadaDaLinha Defasar(
+            LinhaDeModulacao linha, SegmentosDaFiada segmentos, IReadOnlyList<PecaDaPrimeira> pecasDaPrimeira, IReadOnlyList<double> juntasDaPrimeira,
             ConfiguracaoPrimeiraFiada configuracao, CacheDeModulacao cache)
         {
-            var fiadas = new[] { new FiadaEmEscolha(segmentos, ModuladorDeLinha.Resultados(segmentos, configuracao, cache)) };
-
-            // Só a 2ª varia; a 1ª é a que está no modelo (juntas fixas).
-            return EscolhaConjuntaDeCandidatos.Escolher(fiadas, montadas =>
-            {
-                var segunda = montadas[0];
-                var contexto = new ContextoDeAmarracao(segmentos.Blocos, juntasDaPrimeira, segunda.Juntas(), configuracao);
-                var (custoDeAmarracao, motivos) = RegistroDeRegrasDeAmarracao.Avaliar(contexto);
-                return (new SegundaFiadaDaLinha(linha, segunda, juntasDaPrimeira, custoDeAmarracao, motivos), segunda.CustoTotal + custoDeAmarracao);
-            }, PassadasDaEscolha);
+            var escolhida = new EscolhaDaSegundaDefasada(segmentos, configuracao, cache).Escolher(pecasDaPrimeira, juntasDaPrimeira);
+            return new SegundaFiadaDaLinha(linha, escolhida.Fiada, juntasDaPrimeira, escolhida.CustoDeAmarracao, escolhida.MotivosDeAmarracao, escolhida.Lados);
         }
     }
 }

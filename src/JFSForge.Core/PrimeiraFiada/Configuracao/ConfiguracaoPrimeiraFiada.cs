@@ -36,6 +36,8 @@ namespace JFSForge.Core.PrimeiraFiada.Configuracao
 
         public OpcoesDeAberturas Aberturas { get; set; } = new();
 
+        public OpcoesDaSegundaFiada SegundaFiada { get; set; } = new();
+
         public Tolerancias Tolerancias { get; set; } = new();
 
         public CatalogoDeTipos Catalogo { get; set; } = CatalogoDeTipos.Fabrica();
@@ -84,6 +86,7 @@ namespace JFSForge.Core.PrimeiraFiada.Configuracao
             ForaDoModulo ??= new OpcoesForaDoModulo();
             Otimizacao ??= new OpcoesDeOtimizacao();
             Aberturas ??= new OpcoesDeAberturas();
+            SegundaFiada ??= new OpcoesDaSegundaFiada();
             Tolerancias ??= new Tolerancias();
             Catalogo ??= CatalogoDeTipos.Fabrica();
             Catalogo.CompletarComFabrica();
@@ -203,6 +206,22 @@ namespace JFSForge.Core.PrimeiraFiada.Configuracao
         public ModoDeOtimizacao Modo { get; set; } = ModoDeOtimizacao.ComLimiar;
 
         public double Limiar { get; set; } = FaixaLimiar.Fabrica;
+    }
+
+    /// <summary>Para que lado a 2ª fiada é defasada (D18): o algoritmo testa os dois e fica com o melhor.</summary>
+    public enum DirecaoDaDefasagem
+    {
+        /// <summary>Cada trecho entre nós escolhe o seu lado (economiza peças especiais).</summary>
+        PorTrecho,
+
+        /// <summary>Um lado só para a parede inteira (a linha de modulação toda), como se faz à mão.</summary>
+        ParedeInteira
+    }
+
+    /// <summary>2ª fiada (D18).</summary>
+    public sealed class OpcoesDaSegundaFiada
+    {
+        public DirecaoDaDefasagem Direcao { get; set; } = DirecaoDaDefasagem.PorTrecho;
     }
 
     /// <summary>Portas e janelas na modulação das fiadas 1 e 2 (D17).</summary>

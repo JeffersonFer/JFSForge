@@ -24,9 +24,35 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
 
         public int SegmentosCalculados => resultadosPorSegmento.Count;
 
+        /// <summary>O que identifica um segmento para o cache (a descrição entra porque vai nos avisos).</summary>
+        public static string ChaveDo(SegmentoDeModulacao segmento, bool comDescricao = true)
+            => $"{segmento.Linha.Id}|{segmento.ComprimentoCm:F3}|{segmento.PontaInicio}|{segmento.PontaFim}|{segmento.NoDoInicio}|{segmento.NoDoFim}|" +
+               $"{(comDescricao ? segmento.Descricao : "")}|{segmento.NumeroDaFiada}|{string.Join(",", segmento.Vaos.Select(vao => vao.Chave))}";
+
+        /// <summary>Trechos da 2ª fiada já defasados (D18), pela chave que <see cref="EscolhaDaSegundaDefasada"/> monta.</summary>
+        internal Dictionary<string, ResultadoDaModulacao> TrechosDaSegundaDefasada { get; } = new();
+
+        /// <summary>
+        /// Zona (segmento pequeno do <see cref="PreenchedorDeZonas"/>): a chave não leva a descrição, então a mesma zona serve
+        /// para qualquer trecho.
+        /// </summary>
+        public ResultadoDaModulacao ModularZona(SegmentoDeModulacao zona, bool acertarBatentes)
+        {
+            var chave = $"zona|{acertarBatentes}|{ChaveDo(zona, comDescricao: false)}";
+            if (resultadosPorSegmento.TryGetValue(chave, out var guardado))
+            {
+                Reaproveitamentos++;
+                return guardado;
+            }
+
+            var resultado = AvaliadorDeModulacao.Modular(zona, configuracao, acertarBatentes);
+            resultadosPorSegmento[chave] = resultado;
+            return resultado;
+        }
+
         public ResultadoDaModulacao Modular(SegmentoDeModulacao segmento)
         {
-            var chave = $"{segmento.Linha.Id}|{segmento.ComprimentoCm:F3}|{segmento.PontaInicio}|{segmento.PontaFim}|{segmento.NoDoInicio}|{segmento.NoDoFim}|{segmento.Descricao}|{segmento.NumeroDaFiada}|{string.Join(",", segmento.Vaos.Select(vao => vao.Chave))}";
+            var chave = ChaveDo(segmento);
 
             if (resultadosPorSegmento.TryGetValue(chave, out var resultadoGuardado))
             {

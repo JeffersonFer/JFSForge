@@ -82,10 +82,19 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
         /// <summary>Quantos dos melhores candidatos guardar no resultado (para relatório e otimização).</summary>
         public const int QuantidadeDeMelhores = 10;
 
-        public static ResultadoDaModulacao Modular(SegmentoDeModulacao segmento, ConfiguracaoPrimeiraFiada configuracao)
+        /// <param name="acertarBatentes">Inclui os candidatos do gerador das aberturas (falso dentro das zonas dele).</param>
+        public static ResultadoDaModulacao Modular(SegmentoDeModulacao segmento, ConfiguracaoPrimeiraFiada configuracao, bool acertarBatentes = true)
+        {
+            var geracao = GeradorDeCandidatos.Gerar(segmento, configuracao, acertarBatentes);
+            return Avaliar(segmento, configuracao, geracao.Candidatos, geracao.Truncado);
+        }
+
+        /// <summary>Aplica as regras a candidatos já montados (ex.: a 2ª fiada defasada, D18) e escolhe o de menor custo.</summary>
+        public static ResultadoDaModulacao Avaliar(SegmentoDeModulacao segmento, ConfiguracaoPrimeiraFiada configuracao,
+                                                   IReadOnlyList<Candidato> candidatos, bool truncado = false)
         {
             var avisos = new List<string>();
-            var geracao = GeradorDeCandidatos.Gerar(segmento, configuracao);
+            var geracao = new GeradorDeCandidatos.Resultado(candidatos, truncado);
 
             if (geracao.Truncado)
                 avisos.Add($"{segmento.Descricao}: limite de {GeradorDeCandidatos.MaximoDeCandidatos} candidatos atingido; a escolha pode não ser a melhor.");

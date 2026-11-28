@@ -1,12 +1,23 @@
 import { CabecalhoDeSecao, Grupo } from "../../../ui";
-import { CampoNumerico } from "../camposLigados";
+import { CampoEscolha, CampoNumerico } from "../camposLigados";
 
 export function SecaoFiada() {
   return (
     <>
-      <CabecalhoDeSecao titulo="Fiada" descricao="Medidas verticais usadas pelos comandos de fiada." />
+      <CabecalhoDeSecao titulo="Fiada" descricao="Medidas verticais e como a 2ª fiada é tirada da 1ª." />
       <Grupo>
         <CampoNumerico caminho={["AlturaDaFiadaCm"]} rotulo="Altura da fiada" ajuda="Bloco + junta horizontal. A 2ª fiada é lançada esta altura acima da base da parede." />
+      </Grupo>
+      <Grupo titulo="2ª fiada">
+        <CampoEscolha
+          caminho={["SegundaFiada", "Direcao"]}
+          rotulo="Lado da defasagem"
+          ajuda="A 2ª fiada é a 1ª deslocada meio bloco (a defasagem fica em Avançado › Limites, por linha). O plugin testa os dois lados e fica com o melhor."
+          opcoes={[
+            { valor: "PorTrecho", rotulo: "Por trecho", recomendada: true, detalhe: "Cada trecho entre nós escolhe o seu lado: economiza peças especiais." },
+            { valor: "ParedeInteira", rotulo: "Parede inteira", detalhe: "Um lado só para a parede toda, como se faz à mão." },
+          ]}
+        />
       </Grupo>
     </>
   );

@@ -38,10 +38,11 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
             }
         }
 
-        public static Resultado Gerar(SegmentoDeModulacao segmento, ConfiguracaoPrimeiraFiada configuracao)
+        /// <param name="acertarBatentes">Soma os candidatos do gerador das aberturas (falso dentro das zonas dele).</param>
+        public static Resultado Gerar(SegmentoDeModulacao segmento, ConfiguracaoPrimeiraFiada configuracao, bool acertarBatentes = true)
         {
             var resultado = GerarPeloTrechoInteiro(segmento, configuracao);
-            if (!segmento.TemVaos)
+            if (!segmento.TemVaos || !acertarBatentes)
                 return resultado;
 
             // Aberturas (D17): mais os candidatos que acertam os batentes; as regras escolhem.

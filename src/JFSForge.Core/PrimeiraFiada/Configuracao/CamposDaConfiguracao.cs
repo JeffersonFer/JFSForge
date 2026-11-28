@@ -87,6 +87,7 @@ namespace JFSForge.Core.PrimeiraFiada.Configuracao
         {
             ["EspeciaisPorTrecho"] = DescricaoDeCampo.De(AjustesDaLinha.FaixaEspeciaisPorTrecho, inteiro: true),
             ["EspeciaisNoMeio"] = DescricaoDeCampo.De(AjustesDaLinha.FaixaEspeciaisNoMeio, inteiro: true),
+            ["DefasagemDaSegundaFiadaCm"] = DescricaoDeCampo.De(AjustesDaLinha.FaixaDefasagem),
         };
 
         public static IReadOnlyList<DescricaoDeRegra> Regras()

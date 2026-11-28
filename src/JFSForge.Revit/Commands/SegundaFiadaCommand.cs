@@ -112,7 +112,7 @@ namespace JFSForge.Revit.Commands
                          $"Tempo de cálculo: {plano.Tempo.TotalMilliseconds:0} ms";
 
             var detalhes = string.Join("\n", plano.Linhas.Select(linha =>
-                $"Linha {linha.Linha.Id} ({string.Join(", ", linha.Linha.Paredes)}): " +
+                $"Linha {linha.Linha.Id} ({string.Join(", ", linha.Linha.Paredes)}){DescricaoDosLados(linha.Lados)}: " +
                 $"{string.Join(" ", linha.SegundaFiada.Pecas.Select(peca => peca.Peca.ComprimentoCm))}" +
                 (linha.MotivosDeAmarracao.Count > 0 ? $" — {string.Join("; ", linha.MotivosDeAmarracao)}" : "")));
             if (avisos.Count > 0)
@@ -139,5 +139,9 @@ namespace JFSForge.Revit.Commands
                     return false;
             }
         }
+
+        /// <summary>" — defasada →←" (lado de cada trecho; D18).</summary>
+        private static string DescricaoDosLados(IReadOnlyList<string> lados)
+            => lados.Count == 0 ? "" : $" — defasada {string.Join("", lados)}";
     }
 }

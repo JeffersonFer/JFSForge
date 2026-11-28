@@ -34,7 +34,8 @@ Três seções, nesta ordem:
 2. **PESOS** — `Pesos`: `PorPecaUsada`, `PorCentimetroDeFolga`, `PecaRuimNoBatente`, `JuntaAPrumo` (+ `JuntaAPrumoAteCm`),
    `AmarracaoFraca` (+ `AmarracaoFracaAteCm`), `AmarracaoMenorQueMeioBloco`.
 
-3. **LIMITES** — `Limites`: `EspeciaisPorTrecho` (sem contar as peças da quina) e `EspeciaisNoMeio`.
+3. **LIMITES** — `Limites`: `EspeciaisPorTrecho` (sem contar as peças da quina), `EspeciaisNoMeio` e
+   `DefasagemDaSegundaFiadaCm` (a 2ª fiada é a 1ª deslocada esta medida, D18).
    Limite baixo demais pode deixar de fora a única solução de um trecho; alto demais deixa o cálculo lento.
 
 Escala de referência: 0 = desejado · 10–30 = aceitável · 50–100 = evitar · 200–300 = quase nunca · 10000 = junta a prumo.
@@ -65,6 +66,8 @@ Trecho que não fecha de jeito nenhum custa 1.000.000 (`ModuladorDeLinha.CustoDe
 | Puxar mais (ou menos) compensadores para dentro dos vãos | `Linha14.cs` → PEÇAS → `NoVao`; janelas: configuração `Aberturas.CompensadoresSobJanelas` |
 | Mudar o que é "faceando", "atravessando", "perto do nó" num batente | `Regras/PosicaoNoTrecho.cs` → `Batentes` |
 | Mudar como o gerador acerta os batentes (peças testadas na âncora, feixe) | `Modulacao/GeradorComVaos.cs` |
+| Mudar a defasagem da 2ª fiada (meio bloco) | `Linha14.cs` → LIMITES → `DefasagemDaSegundaFiadaCm` (e configuração por linha) |
+| Mudar como a 2ª fiada é tirada da 1ª (pontas, batentes, lado) | `Modulacao/SegundaFiadaDefasada.cs` (D18) |
 
 ## Pastas e arquivos
 
