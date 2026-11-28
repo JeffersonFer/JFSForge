@@ -147,19 +147,7 @@ namespace JFSForge.Revit.Commands
                             nomeDoProjeto = documento.Title,
                             alturaDaFiadaCm,
                             avisos = paredes.Avisos,
-                            cards = grupos.Select(grupo => new
-                            {
-                                grupo.Id,
-                                grupo.AlturaCm,
-                                Paredes = grupo.Paredes.Select(id => new { Id = id, Nome = id }).ToList(),
-                                grupo.Calculo.FiadasInteiras,
-                                grupo.Calculo.SobraCm,
-                                Especial = grupo.Calculo.Especial == null ? null : new { grupo.Calculo.Especial.AlturaDoBlocoCm, grupo.Calculo.Especial.EhBlocoDe11 },
-                                grupo.Calculo.Problema,
-                                Posicoes = grupo.Calculo.PosicoesDaEspecial,
-                                grupo.Calculo.PosicaoSugerida,
-                                TemAberturas = grupo.Paredes.Any(id => processadasPorId[id].Eixo.Aberturas.Count > 0),
-                            }).ToList(),
+                            cards = grupos.Select(grupo => CardDeAltura.De(grupo, id => processadasPorId[id].Eixo.Aberturas.Count > 0)).ToList(),
                         });
                         break;
 

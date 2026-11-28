@@ -1,15 +1,23 @@
 {
   "tipo": "carregar",
   "nomeDoProjeto": "Exemplo.rvt",
-  "alturaDaFiadaCm": 20,
-  "avisos": ["Parede 1136301: não tem 2ª fiada — lance a 2ª antes. Ignorada."],
+  "alturaDaFiadaCm": 20.0,
   "cards": [
     {
       "Id": "grupo-1",
-      "AlturaCm": 280,
-      "Paredes": [{ "Id": "1136436", "Nome": "1136436" }, { "Id": "1136438", "Nome": "1136438" }],
+      "AlturaCm": 280.0,
+      "Paredes": [
+        {
+          "Id": "1136436",
+          "Nome": "1136436"
+        },
+        {
+          "Id": "1136438",
+          "Nome": "1136438"
+        }
+      ],
       "FiadasInteiras": 14,
-      "SobraCm": 0,
+      "SobraCm": 0.0,
       "Especial": null,
       "Problema": null,
       "Posicoes": [],
@@ -18,39 +26,95 @@
     },
     {
       "Id": "grupo-2",
-      "AlturaCm": 292,
-      "Paredes": [{ "Id": "1136437", "Nome": "1136437" }],
+      "AlturaCm": 283.0,
+      "Paredes": [
+        {
+          "Id": "1136441",
+          "Nome": "1136441"
+        }
+      ],
       "FiadasInteiras": 14,
-      "SobraCm": 12,
-      "Especial": { "AlturaDoBlocoCm": 11, "EhBlocoDe11": true },
-      "Problema": null,
-      "Posicoes": [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
-      "PosicaoSugerida": 15,
-      "TemAberturas": false
-    },
-    {
-      "Id": "grupo-3",
-      "AlturaCm": 289,
-      "Paredes": [{ "Id": "1136439", "Nome": "1136439" }, { "Id": "1136440", "Nome": "1136440" }],
-      "FiadasInteiras": 14,
-      "SobraCm": 9,
-      "Especial": { "AlturaDoBlocoCm": 8, "EhBlocoDe11": false },
-      "Problema": null,
-      "Posicoes": [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
-      "PosicaoSugerida": 15,
-      "TemAberturas": false
-    },
-    {
-      "Id": "grupo-4",
-      "AlturaCm": 283,
-      "Paredes": [{ "Id": "1136441", "Nome": "1136441" }],
-      "FiadasInteiras": 14,
-      "SobraCm": 3,
+      "SobraCm": 3.0,
       "Especial": null,
       "Problema": "Sobram 3 cm: o bloco teria 2 cm, menos que o mínimo de 5 cm. O topo fica sem bloco.",
       "Posicoes": [],
       "PosicaoSugerida": null,
       "TemAberturas": false
+    },
+    {
+      "Id": "grupo-3",
+      "AlturaCm": 289.0,
+      "Paredes": [
+        {
+          "Id": "1136439",
+          "Nome": "1136439"
+        },
+        {
+          "Id": "1136440",
+          "Nome": "1136440"
+        }
+      ],
+      "FiadasInteiras": 14,
+      "SobraCm": 9.0,
+      "Especial": {
+        "AlturaDoBlocoCm": 8.0,
+        "EhBlocoDe11": false
+      },
+      "Problema": null,
+      "Posicoes": [
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15
+      ],
+      "PosicaoSugerida": 15,
+      "TemAberturas": false
+    },
+    {
+      "Id": "grupo-4",
+      "AlturaCm": 292.0,
+      "Paredes": [
+        {
+          "Id": "1136437",
+          "Nome": "1136437"
+        }
+      ],
+      "FiadasInteiras": 14,
+      "SobraCm": 12.0,
+      "Especial": {
+        "AlturaDoBlocoCm": 11.0,
+        "EhBlocoDe11": true
+      },
+      "Problema": null,
+      "Posicoes": [
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15
+      ],
+      "PosicaoSugerida": 15,
+      "TemAberturas": false
     }
+  ],
+  "avisos": [
+    "Parede 1136301: não tem a 1ª e a 2ª fiada — lance as duas antes. Ignorada."
   ]
 }
