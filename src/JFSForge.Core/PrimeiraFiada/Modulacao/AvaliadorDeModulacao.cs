@@ -72,6 +72,10 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
             EliminacoesPorRegra = eliminacoesPorRegra;
             Avisos = avisos;
         }
+
+        /// <summary>O mesmo resultado com mais um aviso.</summary>
+        public ResultadoDaModulacao ComAviso(string aviso)
+            => new(Segmento, Escolhido, Melhores, Gerados, Eliminados, EliminacoesPorRegra, Avisos.Append(aviso).ToList());
     }
 
     /// <summary>

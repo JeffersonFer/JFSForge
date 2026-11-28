@@ -1,3 +1,4 @@
+using JFSForge.Core.PrimeiraFiada.Aberturas;
 using JFSForge.Core.PrimeiraFiada.Configuracao;
 using JFSForge.Core.PrimeiraFiada.Linhas;
 
@@ -136,7 +137,7 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
         private static List<Ancora> Ancoras(SegmentoDeModulacao segmento)
         {
             var linha = segmento.Linha;
-            var minimo = (linha.Principal(PapelPeca.Meio)?.ComprimentoCm ?? 0) + linha.JuntaCm;
+            var minimo = MedicaoDeBatentes.ZonaMinimaDeForaCm(linha);
             var ancoras = new List<Ancora>();
 
             foreach (var vao in segmento.Vaos.OrderBy(vao => vao.InicioCm))

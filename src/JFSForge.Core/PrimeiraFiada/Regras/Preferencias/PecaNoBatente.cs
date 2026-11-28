@@ -1,3 +1,4 @@
+using JFSForge.Core.PrimeiraFiada.Configuracao;
 using JFSForge.Core.PrimeiraFiada.Aberturas;
 using JFSForge.Core.PrimeiraFiada.Linhas;
 using JFSForge.Core.PrimeiraFiada.Modulacao;
@@ -45,44 +46,58 @@ namespace JFSForge.Core.PrimeiraFiada.Regras.Preferencias
 
         private readonly record struct AvaliacaoDoBatente(double Custo, string? Problema);
 
-        private static IEnumerable<AvaliacaoDoBatente> Avaliar(Candidato candidato, Configuracao.ConfiguracaoPrimeiraFiada configuracao)
+        private static IEnumerable<AvaliacaoDoBatente> Avaliar(Candidato candidato, ConfiguracaoPrimeiraFiada configuracao)
         {
-            var linha = candidato.Segmento.Linha;
-            var tabela = linha.CustoDasPecas;
-            var custoRuim = linha.Pesos.PecaRuimNoBatente;
-
             foreach (var batente in PosicaoNoTrecho.Batentes(candidato))
             {
                 if (batente.Encontro == EncontroComOBatente.VaoPertoDoNo)
                     continue;
 
-                var nomeDoBatente = $"batente da {batente.Vao.Tipo.ToString().ToLowerInvariant()} em {batente.PosicaoCm:0.#} cm";
+                var peca = batente.IndiceDaPeca is { } indice ? candidato.Pecas[indice] : null;
+                var nome = $"batente da {batente.Vao.Tipo.ToString().ToLowerInvariant()} em {batente.PosicaoCm:0.#} cm";
+                var (custo, problema) = AvaliarBatente(batente.Encontro, peca, batente.SobraForaCm, nome, candidato.Segmento.Linha, configuracao);
 
-                if (batente.Encontro == EncontroComOBatente.Afastado)
-                {
-                    yield return new AvaliacaoDoBatente(custoRuim, $"bloco a {batente.SobraForaCm:0.#} cm do {nomeDoBatente} (deve facear ou atravessar)");
-                    continue;
-                }
+                if (custo > 0 || problema != null)
+                    yield return new AvaliacaoDoBatente(custo, problema);
+            }
+        }
 
-                if (batente.IndiceDaPeca is not { } indice)
-                    continue;
+        /// <summary>
+        /// O que a regra cobra de um batente medido (<see cref="MedicaoDeBatentes"/>): o custo e, se ele estiver fora da regra,
+        /// o problema (null = dentro da regra). Também usado pela 2ª fiada defasada para saber se a defasagem quebrou o batente.
+        /// </summary>
+        public static (double custo, string? problema) AvaliarBatente(EncontroComOBatente encontro, PecaDaLinha? peca, double sobraForaCm,
+                                                                      string nomeDoBatente, LinhaDeBlocos linha, ConfiguracaoPrimeiraFiada configuracao)
+        {
+            var tabela = linha.CustoDasPecas;
+            var custoRuim = linha.Pesos.PecaRuimNoBatente;
 
-                if (batente.Encontro == EncontroComOBatente.Faceando)
-                {
-                    var peca = candidato.Pecas[indice];
-                    if (tabela.Da(peca).NoBatente == null)
-                        yield return new AvaliacaoDoBatente(custoRuim, $"peça de {peca.ComprimentoCm} faceando o {nomeDoBatente}");
-                    continue;
-                }
+            switch (encontro)
+            {
+                case EncontroComOBatente.VaoPertoDoNo:
+                    return (0, null);
 
-                var sobra = PecaParaASobra(batente.SobraForaCm, linha, configuracao);
-                if (sobra == null)
-                    yield return new AvaliacaoDoBatente(custoRuim, $"sobra de {batente.SobraForaCm:0.#} cm no {nomeDoBatente} não vira uma peça boa (19, 34 ou 39)");
-                else if (sobra.Value.juntaNaFaixaIdeal)
-                    yield return new AvaliacaoDoBatente(tabela.Da(sobra.Value.peca).SobraNoBatente ?? 0, null);
-                else
-                    yield return new AvaliacaoDoBatente((tabela.Da(sobra.Value.peca).SobraNoBatente ?? 0) + linha.Pesos.JuntaForaDaFaixaIdeal,
-                                                        $"sobra de {batente.SobraForaCm:0.#} cm no {nomeDoBatente} vira {sobra.Value.peca.ComprimentoCm} com junta de {sobra.Value.juntaCm:0.#} cm (fora da faixa ideal)");
+                case EncontroComOBatente.Afastado:
+                    return (custoRuim, $"bloco a {sobraForaCm:0.#} cm do {nomeDoBatente} (deve facear ou atravessar)");
+
+                case EncontroComOBatente.Faceando:
+                    return peca != null && tabela.Da(peca).NoBatente == null
+                        ? (custoRuim, $"peça de {peca.ComprimentoCm} faceando o {nomeDoBatente}")
+                        : (0, null);
+
+                default: // Atravessando
+                    if (peca == null)
+                        return (0, null);
+
+                    var sobra = PecaParaASobra(sobraForaCm, linha, configuracao);
+                    if (sobra == null)
+                        return (custoRuim, $"sobra de {sobraForaCm:0.#} cm no {nomeDoBatente} não vira uma peça boa (19, 34 ou 39)");
+
+                    var custoDaSobra = tabela.Da(sobra.Value.peca).SobraNoBatente ?? 0;
+                    return sobra.Value.juntaNaFaixaIdeal
+                        ? (custoDaSobra, null)
+                        : (custoDaSobra + linha.Pesos.JuntaForaDaFaixaIdeal,
+                           $"sobra de {sobraForaCm:0.#} cm no {nomeDoBatente} vira {sobra.Value.peca.ComprimentoCm} com junta de {sobra.Value.juntaCm:0.#} cm (fora da faixa ideal)");
             }
         }
 
@@ -91,7 +106,7 @@ namespace JFSForge.Core.PrimeiraFiada.Regras.Preferencias
         /// que fica com junta + sobra − peça). Primeiro as que deixam a junta na faixa ideal; senão, na faixa aceita (último
         /// caso, paga "junta fora da faixa ideal"). Entre as possíveis, a de menor custo como sobra. Null se nenhuma serve.
         /// </summary>
-        public static (PecaDaLinha peca, double juntaCm, bool juntaNaFaixaIdeal)? PecaParaASobra(double sobraCm, LinhaDeBlocos linha, Configuracao.ConfiguracaoPrimeiraFiada configuracao)
+        public static (PecaDaLinha peca, double juntaCm, bool juntaNaFaixaIdeal)? PecaParaASobra(double sobraCm, LinhaDeBlocos linha, ConfiguracaoPrimeiraFiada configuracao)
         {
             var opcoes = configuracao.ForaDoModulo;
             var possiveis = linha.Pecas

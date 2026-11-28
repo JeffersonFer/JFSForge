@@ -2,7 +2,6 @@ using JFSForge.Core.PrimeiraFiada.Aberturas;
 using JFSForge.Core.PrimeiraFiada.Configuracao;
 using JFSForge.Core.PrimeiraFiada.Linhas;
 using JFSForge.Core.PrimeiraFiada.Regras;
-using JFSForge.Core.PrimeiraFiada.Regras.Amarracao;
 using JFSForge.Core.PrimeiraFiada.Regras.Preferencias;
 
 namespace JFSForge.Core.PrimeiraFiada.Modulacao
@@ -20,8 +19,8 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
     /// </summary>
     public static class GeradorDaSegundaDefasada
     {
-        /// <summary>Folga de medida ao comparar posições (arredondamentos).</summary>
-        private const double ToleranciaCm = 0.1;
+        /// <summary>Folga de medida ao comparar posições (a mesma do batente).</summary>
+        private const double ToleranciaCm = MedicaoDeBatentes.ToleranciaCm;
 
         /// <summary>Quantas vezes tirar uma peça deslocada da ponta de uma zona que não fecha antes de desistir.</summary>
         private const int TentativasPorZona = 6;
@@ -174,165 +173,26 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
         }
 
         /// <summary>
-        /// Para cada batente que vira âncora (D17), confere se a peça deslocada fica faceando (peça permitida faceando) ou
-        /// atravessando com uma sobra boa (junta na faixa ideal). Senão tira as peças a até um módulo do batente, para a
-        /// zona ser refeita pelo gerador das aberturas.
+        /// Batentes que a defasagem quebrou (D17): medidos e julgados como na regra <see cref="PecaNoBatente"/>. Num batente
+        /// fora da regra saem as peças deslocadas a até um módulo dele, para a zona ser refeita pelo gerador das aberturas.
         /// </summary>
         private static void TirarPecasDosBatentesQuebrados(List<(double inicio, PecaDaLinha peca)> fixas, SegmentoDeModulacao segmento,
                                                            ConfiguracaoPrimeiraFiada configuracao)
         {
             var linha = segmento.Linha;
-            var minimo = (linha.Principal(PapelPeca.Meio)?.ComprimentoCm ?? 0) + linha.JuntaCm;
 
             foreach (var vao in segmento.Vaos)
+            foreach (var batente in MedicaoDeBatentes.BatentesDentroDoTrecho(vao, segmento.ComprimentoCm, linha.JuntaCm))
             {
-                if (vao.InicioCm >= minimo && !BatenteBom(fixas, vao.InicioCm, foraAntes: true, linha, configuracao))
-                    fixas.RemoveAll(peca => peca.inicio < vao.InicioCm + linha.ModuloCm && peca.inicio + peca.peca.ComprimentoCm > vao.InicioCm - linha.ModuloCm);
+                var extensoes = fixas.Select(peca => (peca.inicio, peca.inicio + peca.peca.ComprimentoCm)).ToList();
+                var medida = MedicaoDeBatentes.Medir(extensoes, batente, segmento.ComprimentoCm, linha);
+                var peca = medida.IndiceDaPeca is { } indice ? fixas[indice].peca : null;
+                var (_, problema) = PecaNoBatente.AvaliarBatente(medida.Encontro, peca, medida.SobraForaCm, "batente", linha, configuracao);
 
-                if (segmento.ComprimentoCm - vao.FimCm >= minimo && !BatenteBom(fixas, vao.FimCm, foraAntes: false, linha, configuracao))
-                    fixas.RemoveAll(peca => peca.inicio < vao.FimCm + linha.ModuloCm && peca.inicio + peca.peca.ComprimentoCm > vao.FimCm - linha.ModuloCm);
+                if (problema != null)
+                    fixas.RemoveAll(fixa => fixa.inicio < batente.PosicaoCm + linha.ModuloCm
+                                         && fixa.inicio + fixa.peca.ComprimentoCm > batente.PosicaoCm - linha.ModuloCm);
             }
-        }
-
-        private static bool BatenteBom(List<(double inicio, PecaDaLinha peca)> fixas, double batente, bool foraAntes, LinhaDeBlocos linha,
-                                       ConfiguracaoPrimeiraFiada configuracao)
-        {
-            foreach (var (inicio, peca) in fixas)
-            {
-                var fim = inicio + peca.ComprimentoCm;
-                var faceando = foraAntes ? Math.Abs(fim - batente) <= ToleranciaCm : Math.Abs(inicio - batente) <= ToleranciaCm;
-                if (faceando)
-                    return linha.CustoDasPecas.Da(peca).NoBatente != null;
-
-                if (inicio < batente - ToleranciaCm && fim > batente + ToleranciaCm)
-                {
-                    var sobra = foraAntes ? batente - inicio : fim - batente;
-                    return PecaNoBatente.PecaParaASobra(sobra, linha, configuracao) is { juntaNaFaixaIdeal: true };
-                }
-            }
-
-            return false;
-        }
-    }
-
-    /// <summary>
-    /// Escolhe a 2ª fiada defasada de uma linha (D18): testa a defasagem para os dois lados e fica, por trecho ou para a
-    /// parede inteira (configuração), com o lado de menor custo (regras + amarração com a 1ª). Guarda os trechos já
-    /// montados: a escolha da 1ª chama isto muitas vezes com 1ª fiadas parecidas.
-    /// </summary>
-    public sealed class EscolhaDaSegundaDefasada
-    {
-        private readonly SegmentosDaFiada segunda;
-        private readonly ConfiguracaoPrimeiraFiada configuracao;
-        private readonly CacheDeModulacao cache;
-        private readonly Dictionary<SegmentoDeModulacao, PreenchedorDeZonas> preenchedores = new();
-
-        /// <param name="cache">Cache do planejamento: guarda os trechos defasados e as zonas entre as várias tentativas.</param>
-        public EscolhaDaSegundaDefasada(SegmentosDaFiada segunda, ConfiguracaoPrimeiraFiada configuracao, CacheDeModulacao cache)
-        {
-            this.cache = cache;
-            this.segunda = segunda;
-            this.configuracao = configuracao;
-        }
-
-        /// <summary>A 2ª fiada escolhida e a amarração dela com a 1ª.</summary>
-        public sealed record Escolhida(FiadaModulada Fiada, double CustoDeAmarracao, IReadOnlyList<string> MotivosDeAmarracao, IReadOnlyList<string> Lados);
-
-        public Escolhida Escolher(IReadOnlyList<PecaDaPrimeira> primeira, IReadOnlyList<double> juntasDaPrimeira)
-        {
-            var defasagem = segunda.Blocos.Limites.DefasagemDaSegundaFiadaCm;
-            var lados = new[] { +1, -1 };
-
-            var porLado = lados.ToDictionary(lado => lado, lado => segunda.Segmentos.Select(posicionado => Resultado(posicionado, primeira, lado * defasagem)).ToList());
-
-            IReadOnlyList<int> ladoDeCadaTrecho;
-            if (configuracao.SegundaFiada.Direcao == DirecaoDaDefasagem.ParedeInteira)
-            {
-                var melhorLado = lados.OrderBy(lado => CustoDaFiada(Enumerable.Repeat(lado, segunda.Segmentos.Count).ToList(), porLado, juntasDaPrimeira)).First();
-                ladoDeCadaTrecho = Enumerable.Repeat(melhorLado, segunda.Segmentos.Count).ToList();
-            }
-            else
-            {
-                ladoDeCadaTrecho = segunda.Segmentos
-                    .Select((posicionado, indice) => lados.OrderBy(lado => CustoDoTrecho(posicionado, porLado[lado][indice], juntasDaPrimeira)).First())
-                    .ToList();
-            }
-
-            var resultados = ladoDeCadaTrecho.Select((lado, indice) => porLado[lado][indice]).ToList();
-            var fiada = ModuladorDeLinha.Montar(segunda, resultados, resultados.Select(resultado => resultado.Escolhido).ToList());
-            var (custoDeAmarracao, motivos) = RegistroDeRegrasDeAmarracao.Avaliar(new ContextoDeAmarracao(segunda.Blocos, juntasDaPrimeira, fiada.Juntas(), configuracao));
-            var descricaoDosLados = ladoDeCadaTrecho.Select(lado => lado > 0 ? "→" : "←").ToList();
-
-            return new Escolhida(fiada, custoDeAmarracao, motivos, descricaoDosLados);
-        }
-
-        private double CustoDaFiada(IReadOnlyList<int> lados, Dictionary<int, List<ResultadoDaModulacao>> porLado, IReadOnlyList<double> juntasDaPrimeira)
-        {
-            var resultados = lados.Select((lado, indice) => porLado[lado][indice]).ToList();
-            var fiada = ModuladorDeLinha.Montar(segunda, resultados, resultados.Select(resultado => resultado.Escolhido).ToList());
-            var (custoDeAmarracao, _) = RegistroDeRegrasDeAmarracao.Avaliar(new ContextoDeAmarracao(segunda.Blocos, juntasDaPrimeira, fiada.Juntas(), configuracao));
-            return fiada.CustoTotal + custoDeAmarracao;
-        }
-
-        /// <summary>Custo do trecho sozinho: regras + amarração das juntas dele com as da 1ª.</summary>
-        private double CustoDoTrecho(SegmentoPosicionado posicionado, ResultadoDaModulacao resultado, IReadOnlyList<double> juntasDaPrimeira)
-        {
-            if (resultado.Escolhido == null)
-                return ModuladorDeLinha.CustoDeSegmentoSemModulacao;
-
-            var juntas = JuntasNaLinha(posicionado, resultado.Escolhido.Candidato);
-            var (custoDeAmarracao, _) = RegistroDeRegrasDeAmarracao.Avaliar(new ContextoDeAmarracao(segunda.Blocos, juntasDaPrimeira, juntas, configuracao));
-            return resultado.Escolhido.CustoTotal + custoDeAmarracao;
-        }
-
-        /// <summary>Centro de cada junta entre peças do trecho, na coordenada da linha (as que somem num vão não contam).</summary>
-        private static List<double> JuntasNaLinha(SegmentoPosicionado posicionado, Candidato candidato)
-        {
-            var pecas = candidato.Posicionadas();
-            var junta = posicionado.Segmento.Linha.JuntaCm;
-            var juntas = new List<double>();
-
-            for (var indice = 1; indice < pecas.Count; indice++)
-            {
-                var centro = (pecas[indice - 1].FimCm + pecas[indice].InicioCm) / 2;
-                if (!posicionado.Segmento.Vaos.Any(vao => vao.CortaAFiada && centro >= vao.InicioCm - junta && centro <= vao.FimCm + junta))
-                    juntas.Add(posicionado.InicioNaLinhaCm + centro);
-            }
-
-            return juntas;
-        }
-
-        /// <summary>O trecho defasado para um lado, avaliado pelas regras (guardado pelo que a 1ª tem em volta dele).</summary>
-        private ResultadoDaModulacao Resultado(SegmentoPosicionado posicionado, IReadOnlyList<PecaDaPrimeira> primeira, double deslocamento)
-        {
-            var margem = Math.Abs(deslocamento) + posicionado.Segmento.Linha.ModuloCm * 2;
-            var emVolta = primeira
-                .Where(peca => peca.FimNaLinhaCm > posicionado.InicioNaLinhaCm - margem && peca.InicioNaLinhaCm < posicionado.FimNaLinhaCm + margem)
-                .ToList();
-
-            var chave = $"{CacheDeModulacao.ChaveDo(posicionado.Segmento)}|{posicionado.InicioNaLinhaCm:F2}|{deslocamento:F2}|" +
-                        string.Join(",", emVolta.Select(peca => $"{peca.Peca.ComprimentoCm}@{peca.InicioNaLinhaCm:F2}"));
-            if (cache.TrechosDaSegundaDefasada.TryGetValue(chave, out var guardado))
-                return guardado;
-
-            if (!preenchedores.TryGetValue(posicionado.Segmento, out var preenchedor))
-                preenchedores[posicionado.Segmento] = preenchedor = new PreenchedorDeZonas(posicionado.Segmento, configuracao, acertarBatentes: true, cache);
-
-            var candidato = GeradorDaSegundaDefasada.Gerar(posicionado, emVolta, deslocamento, configuracao, preenchedor);
-
-            // Sempre defasada (D18); se as zonas não fecharem de jeito nenhum, o trecho é modulado do zero, com aviso.
-            var resultado = candidato != null ? AvaliadorDeModulacao.Avaliar(posicionado.Segmento, configuracao, new[] { candidato }) : null;
-
-            if (resultado?.Escolhido == null)
-            {
-                var alternativa = cache.Modular(posicionado.Segmento);
-                resultado = new ResultadoDaModulacao(alternativa.Segmento, alternativa.Escolhido, alternativa.Melhores, alternativa.Gerados,
-                                                     alternativa.Eliminados, alternativa.EliminacoesPorRegra,
-                                                     alternativa.Avisos.Append($"{posicionado.Segmento.Descricao}: não foi possível defasar a 1ª; trecho modulado do zero.").ToList());
-            }
-
-            cache.TrechosDaSegundaDefasada[chave] = resultado;
-            return resultado;
         }
     }
 }

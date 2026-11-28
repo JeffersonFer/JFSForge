@@ -127,7 +127,7 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
         }
 
         private bool SomeNoRecorte(JuntaReal junta, double nominal)
-            => Segmento.Vaos.Any(vao => vao.CortaAFiada && junta.InicioCm >= vao.InicioCm - nominal && junta.FimCm <= vao.FimCm + nominal);
+            => Segmento.Vaos.Any(vao => vao.SomeNoRecorte(junta.InicioCm, junta.FimCm, nominal));
 
         /// <summary>Há juntas à vista diferentes da nominal (trecho pintado no Revit).</summary>
         public bool TemJuntasVariaveis => JuntasVariaveis().Count > 0;

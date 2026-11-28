@@ -47,6 +47,13 @@ namespace JFSForge.Core.PrimeiraFiada.Aberturas
         /// <summary>O vão atravessa a faixa de altura (ex.: a da fiada): as peças dentro dele somem no recorte.</summary>
         public bool CortaAFaixa(double deCm, double ateCm) => BaseCm < ateCm && TopoCm > deCm;
 
+        /// <summary>
+        /// O trecho [início, fim] (cm no segmento; ex.: uma junta) some no recorte: fica dentro do vão ou no próprio batente
+        /// (até uma junta para fora) e o vão corta esta fiada. Juntas assim não contam na amarração, não custam e não pintam.
+        /// </summary>
+        public bool SomeNoRecorte(double inicioCm, double fimCm, double junta)
+            => CortaAFiada && inicioCm >= InicioCm - junta && fimCm <= FimCm + junta;
+
         /// <summary>Chave curta para o cache da modulação.</summary>
         public string Chave => $"{Tipo}:{InicioCm:F2}-{FimCm:F2}/{BaseCm:F1}-{TopoCm:F1}/{CortaAFiada}{PuxaCompensadores}";
 

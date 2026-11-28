@@ -13,7 +13,9 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
         public LinhaDeModulacao Linha { get; }
         public FiadaModulada PrimeiraFiada { get; }
 
-        /// <summary>2ª fiada prevista: só serve para avaliar a 1ª; não é criada no modelo (D13).</summary>
+        /// <summary>
+        /// 2ª fiada: a 1ª defasada (D18). Avalia a 1ª e, na opção "lançar 1ª e 2ª", é a que vai para o modelo.
+        /// </summary>
         public FiadaModulada SegundaFiadaPrevista { get; }
 
         public double CustoDeAmarracao { get; }
@@ -118,7 +120,7 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
     }
 
     /// <summary>
-    /// Planejamento da 1ª fiada com a 2ª fiada prevista (D13) e a otimização de quem passa nos encontros livres (D15).
+    /// Planejamento da 1ª fiada com a 2ª fiada prevista (a 1ª defasada, D18) e a otimização de quem passa nos encontros livres (D15).
     /// </summary>
     public static class PlanejadorComPrevisao
     {

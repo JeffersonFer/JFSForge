@@ -9,7 +9,8 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
     /// vez e mantém a troca se o total cair; repete algumas passadas.
     /// </summary>
     /// <remarks>
-    /// Usada pela previsão (1ª e 2ª variam juntas) e pelo gerador da 2ª fiada (só a 2ª varia; a 1ª já está no modelo).
+    /// Usada pela previsão: a 1ª varia e a 2ª sai dela, defasada (D18). Aceita mais de uma fiada, para quando houver
+    /// fiadas que variem juntas.
     /// </remarks>
     public static class EscolhaConjuntaDeCandidatos
     {

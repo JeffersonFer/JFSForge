@@ -85,21 +85,10 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
             }
 
             // Aberturas (D17): junta dentro de um vão que corta a fiada (ou no próprio batente) some no recorte.
-            var vaosQueCortam = VaosQueCortamAFiadaNaLinha();
-            if (vaosQueCortam.Count == 0)
-                return juntas;
-
             var junta = Entrada.Blocos.JuntaCm;
-            return juntas.Where(posicao => !vaosQueCortam.Any(vao => posicao >= vao.inicio - junta && posicao <= vao.fim + junta)).ToList();
+            return juntas.Where(posicao => !Entrada.Segmentos.Any(posicionado => posicionado.Segmento.Vaos.Any(vao =>
+                vao.SomeNoRecorte(posicao - posicionado.InicioNaLinhaCm, posicao - posicionado.InicioNaLinhaCm, junta)))).ToList();
         }
-
-        /// <summary>Vãos que cortam esta fiada, na coordenada da linha.</summary>
-        private List<(double inicio, double fim)> VaosQueCortamAFiadaNaLinha()
-            => Entrada.Segmentos
-                .SelectMany(posicionado => posicionado.Segmento.Vaos
-                    .Where(vao => vao.CortaAFiada)
-                    .Select(vao => (inicio: posicionado.InicioNaLinhaCm + vao.InicioCm, fim: posicionado.InicioNaLinhaCm + vao.FimCm)))
-                .ToList();
     }
 
     /// <summary>Modula todos os segmentos de uma fiada e junta as peças (preenchidas + fixas) na coordenada da linha.</summary>

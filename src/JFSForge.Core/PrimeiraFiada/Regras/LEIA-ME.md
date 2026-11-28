@@ -64,7 +64,7 @@ Trecho que não fecha de jeito nenhum custa 1.000.000 (`ModuladorDeLinha.CustoDe
 | Mudar o que é "quina", "meio", "ao lado do 54" | `Regras/PosicaoNoTrecho.cs` (vale para todas as regras) |
 | Mudar o que pode ficar no batente de porta/janela | `Linha14.cs` → PEÇAS → `NoBatente` (e PESOS → `PecaRuimNoBatente`) |
 | Puxar mais (ou menos) compensadores para dentro dos vãos | `Linha14.cs` → PEÇAS → `NoVao`; janelas: configuração `Aberturas.CompensadoresSobJanelas` |
-| Mudar o que é "faceando", "atravessando", "perto do nó" num batente | `Regras/PosicaoNoTrecho.cs` → `Batentes` |
+| Mudar o que é "faceando", "atravessando", "perto do nó" num batente | `Aberturas/MedicaoDeBatentes.cs` (geometria) e `Regras/Preferencias/PecaNoBatente.cs` → `AvaliarBatente` (julgamento) |
 | Mudar como o gerador acerta os batentes (peças testadas na âncora, feixe) | `Modulacao/GeradorComVaos.cs` |
 | Mudar a defasagem da 2ª fiada (meio bloco) | `Linha14.cs` → LIMITES → `DefasagemDaSegundaFiadaCm` (e configuração por linha) |
 | Mudar como a 2ª fiada é tirada da 1ª (pontas, batentes, lado) | `Modulacao/SegundaFiadaDefasada.cs` (D18) |

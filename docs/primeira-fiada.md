@@ -189,6 +189,8 @@ já pensada para a amarração das fiadas de cima.
 - O CompatibilizadorBlocos será refinado depois (inclusive para a linha de 19).
 
 ### D13 — 2ª fiada: previsão e consolidação
+- **Atualizado pela D18:** a 2ª não é mais montada do zero; é a 1ª defasada. Continua valendo: a 2ª avalia a 1ª, a
+  inversão de quem passa e a mesma função na previsão e no botão 2ª Fiada.
 - **Previsão**: a 2ª fiada é calculada só em memória (Core) para avaliar cada candidato de 1ª fiada; nada é criado.
   - Inverte quem passa em cada nó (L: quem passou para na face com junta; quem parou passa com a peça de canto; T: idem para cabeça/pé).
   - Preenche o miolo com o mesmo gerador e as mesmas regras (D10).
