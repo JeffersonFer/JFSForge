@@ -40,6 +40,8 @@ namespace JFSForge.Core.PrimeiraFiada.Configuracao
 
         public OpcoesDeCompletarFiadas CompletarFiadas { get; set; } = new();
 
+        public OpcoesDaEdicao Edicao { get; set; } = new();
+
         public Tolerancias Tolerancias { get; set; } = new();
 
         public CatalogoDeTipos Catalogo { get; set; } = CatalogoDeTipos.Fabrica();
@@ -90,6 +92,7 @@ namespace JFSForge.Core.PrimeiraFiada.Configuracao
             Aberturas ??= new OpcoesDeAberturas();
             SegundaFiada ??= new OpcoesDaSegundaFiada();
             CompletarFiadas ??= new OpcoesDeCompletarFiadas();
+            Edicao ??= new OpcoesDaEdicao();
             Tolerancias ??= new Tolerancias();
             Catalogo ??= CatalogoDeTipos.Fabrica();
             Catalogo.CompletarComFabrica();
@@ -227,6 +230,22 @@ namespace JFSForge.Core.PrimeiraFiada.Configuracao
 
         /// <summary>Bloco de ajuste menor que isto não é lançado: o topo fica sem bloco e o card mostra o erro.</summary>
         public double MenorBlocoEspecialCm { get; set; } = FaixaMenorBloco.Fabrica;
+    }
+
+    /// <summary>Como o comando Edição recebe as paredes (D20).</summary>
+    public enum FluxoDaEdicao
+    {
+        /// <summary>Clica todas as paredes (ficam azuis), escolhe a fiada e processa na ordem dos cliques.</summary>
+        SelecionarTudoAntes,
+
+        /// <summary>Escolhe a fiada primeiro; cada parede clicada é processada na hora. Esc termina.</summary>
+        ProcessarACadaClique
+    }
+
+    /// <summary>Comando Edição (D20): refazer a 1ª e/ou a 2ª fiada parede por parede, na ordem escolhida.</summary>
+    public sealed class OpcoesDaEdicao
+    {
+        public FluxoDaEdicao Fluxo { get; set; } = FluxoDaEdicao.SelecionarTudoAntes;
     }
 
     /// <summary>Para que lado a 2ª fiada é defasada (D18): o algoritmo testa os dois e fica com o melhor.</summary>

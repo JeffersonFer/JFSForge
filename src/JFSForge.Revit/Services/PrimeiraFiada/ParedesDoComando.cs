@@ -55,17 +55,24 @@ namespace JFSForge.Revit.Services.PrimeiraFiada
         /// <summary>Lê as paredes selecionadas e as vizinhas. Null (e avisa) se nenhuma selecionada pôde ser lida.</summary>
         public static ParedesDoComando? Ler(Document documento, IEnumerable<Wall> selecionadas, ConfiguracaoPrimeiraFiada configuracao, string tituloDoComando)
         {
-            var avisos = new List<string>();
-            var processadas = selecionadas.Select(parede => LeitorDeParedes.Ler(parede, avisos)).OfType<ParedeLida>().ToList();
+            var paredes = TentarLer(documento, selecionadas, configuracao, out var avisos);
+            if (paredes == null)
+                TaskDialog.Show(tituloDoComando, "Nenhuma das paredes selecionadas pôde ser lida.\n\n" + string.Join("\n", avisos));
+            return paredes;
+        }
+
+        /// <summary>Como <see cref="Ler"/>, sem diálogo: null se nenhuma pôde ser lida, com o motivo em <paramref name="avisos"/>.</summary>
+        public static ParedesDoComando? TentarLer(Document documento, IEnumerable<Wall> selecionadas, ConfiguracaoPrimeiraFiada configuracao, out List<string> avisos)
+        {
+            avisos = new List<string>();
+            var lista = avisos;
+            var processadas = selecionadas.Select(parede => LeitorDeParedes.Ler(parede, lista)).OfType<ParedeLida>().ToList();
 
             if (processadas.Count == 0)
-            {
-                TaskDialog.Show(tituloDoComando, "Nenhuma das paredes selecionadas pôde ser lida.\n\n" + string.Join("\n", avisos));
                 return null;
-            }
 
             var vizinhas = LeitorDeParedes.BuscarVizinhas(documento, processadas, configuracao)
-                .Select(parede => LeitorDeParedes.Ler(parede, avisos))
+                .Select(parede => LeitorDeParedes.Ler(parede, lista))
                 .OfType<ParedeLida>()
                 .ToList();
 

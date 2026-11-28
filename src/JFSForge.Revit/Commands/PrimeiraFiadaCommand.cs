@@ -68,19 +68,7 @@ namespace JFSForge.Revit.Commands
                 paredes.Avisos.Add($"Parede(s) pulada(s) — mantêm os blocos e entram como vizinhas: {string.Join(", ", paredesPuladas)}.");
 
             var encontrosDecididosPorBlocos = new HashSet<int>();
-            IReadOnlySet<string>? DecisaoPelosBlocos(JFSForge.Core.PrimeiraFiada.Nos.No no)
-            {
-                var quemPassa = DecisaoPorBlocosExistentes.QuemPassa(no, paredes.EixosPorId, primeiraFiada.Todos, idsProcessados, configuracao.Tolerancias);
-                if (quemPassa != null)
-                    encontrosDecididosPorBlocos.Add(no.Id);
-                return quemPassa;
-            }
-
-            var plano = PlanejadorComPrevisao.Planejar(
-                paredes.EixosPorId.Values,
-                configuracao,
-                paredesProcessadas: idsProcessados,
-                decisoesFixas: DecisaoPelosBlocos);
+            var plano = PlanejamentoDasFiadas.PlanejarPrimeira(paredes, primeiraFiada, encontrosDecididosPorBlocos);
 
             var escolha = MostrarRelatorio(plano, paredes.Processadas, paredes.Vizinhas, paredes.Avisos, encontrosDecididosPorBlocos, configuracao.AlturaDaFiadaCm);
             if (escolha == EscolhaDoUsuario.SoRelatorio)
@@ -88,7 +76,7 @@ namespace JFSForge.Revit.Commands
 
             var incluirSegundaFiada = escolha == EscolhaDoUsuario.LancarPrimeiraESegunda;
             ResultadoDoLancamento lancamento;
-            var foraDoModulo = SoParedesProcessadas(plano.JuntasVariaveisPorParede(), paredes.Processadas);
+            var foraDoModulo = PlanejamentoDasFiadas.SoDasProcessadas(plano.JuntasVariaveisPorParede(), idsProcessados);
             bool vistaAceitouAMarca;
 
             // D4: ao refazer, apaga SOMENTE os blocos das paredes processadas — a 1ª fiada sempre; a 2ª (de conferência)
@@ -118,14 +106,6 @@ namespace JFSForge.Revit.Commands
             SoRelatorio,
             LancarPrimeira,
             LancarPrimeiraESegunda,
-        }
-
-        /// <summary>Juntas variáveis só das paredes processadas (as vizinhas não recebem blocos nem são pintadas).</summary>
-        private static IReadOnlyDictionary<string, List<TrechoComJuntaVariavel>> SoParedesProcessadas(
-            IReadOnlyDictionary<string, List<TrechoComJuntaVariavel>> porParede, List<ParedeLida> processadas)
-        {
-            var idsProcessados = processadas.Select(parede => parede.Eixo.Id).ToHashSet();
-            return porParede.Where(item => idsProcessados.Contains(item.Key)).ToDictionary(item => item.Key, item => item.Value);
         }
 
         private static void MostrarResultadoDoLancamento(

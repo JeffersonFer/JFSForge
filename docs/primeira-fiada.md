@@ -361,6 +361,25 @@ Core/PrimeiraFiada/
     `SP_H_BLOCO`; nomes em `ParametrosDoBloco`). Altura da parede = topo da caixa − base. Blocos de cada parede seguem
     o dono geométrico (D6): a quina vai com a parede que a faz.
 
+### D20 — Edição: refazer fiadas parede por parede, na ordem dos cliques
+- Botão **Edição** (painel Blocos, depois da 2ª Fiada). O usuário escolhe **1ª, 2ª ou 1ª + 2ª fiada** e clica as
+  paredes; cada uma é processada **sozinha, na ordem dos cliques**: a parede pronta vira vizinha com blocos para a
+  próxima, e os encontros seguem esses blocos (D5). É assim que o usuário controla quem passa sem mexer nas regras.
+- Parede que já tem blocos na fiada escolhida é **refeita sem perguntar** (apaga só os dela nessa fiada). Refazendo só
+  a 1ª, a 2ª antiga fica e o resumo avisa. A 2ª exige 1ª no modelo (senão a parede fica com erro no resumo).
+- **Cores** na vista ativa: **azul claro** = escolhida, esperando; **verde** = pronta. No fim todas voltam à cor de antes,
+  e as que ficaram com **juntas variáveis** ficam **vermelhas** (D16). Quando a 1ª foi refeita e a parede agora fecha,
+  o nosso vermelho sai; com a 2ª sozinha, não (a parede pode estar vermelha pela 1ª).
+- Dois fluxos, na configuração (Geral › Fiada › Edição) — o usuário testa os dois e escolhe o padrão:
+  - **Selecionar tudo antes** (padrão por ora): clica todas (ficam azuis), Esc, escolhe a fiada, processa em ordem.
+  - **Processar a cada clique**: escolhe a fiada primeiro; cada clique processa na hora; Esc termina.
+- Sem relatórios no meio: **só um resumo no fim** (por parede, na ordem: blocos, juntas variáveis, avisos, erros).
+- Tudo num `TransactionGroup` assimilado: **um Ctrl+Z desfaz a edição inteira** (cores incluídas). Esc antes de
+  processar qualquer parede, ou Cancelar na pergunta da fiada, desfaz as cores e não muda nada.
+- **Implementado** (falta o teste no Revit): `EdicaoCommand`, `EdicaoDeParede` (uma parede, sem diálogos),
+  `CoresDaEdicao` (guarda a sobreposição original), `PlanejamentoDasFiadas` (cálculo da 1ª e da 2ª sobre o modelo,
+  agora comum aos botões 1ª Fiada, 2ª Fiada e Edição), configuração `Edicao.Fluxo`.
+
 
 ## Convenções de código
 

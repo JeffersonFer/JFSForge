@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- Edição: fiadas refeitas parede por parede — uma já pronta (verde), outra escolhida esperando (azul), e o lápis -->
+  <g stroke="#06533F" stroke-width="1.5" stroke-linejoin="round">
+    <rect x="2.5" y="21.5" width="10" height="7" rx="1" fill="#0C9E77"/>
+    <rect x="13.5" y="21.5" width="10" height="7" rx="1" fill="#0C9E77"/>
+    <rect x="24.5" y="21.5" width="5" height="7" rx="1" fill="#0C9E77"/>
+    <rect x="2.5" y="13.5" width="5" height="7" rx="1" fill="#13E8AF"/>
+    <rect x="8.5" y="13.5" width="10" height="7" rx="1" fill="#9EDCF5"/>
+  </g>
+  <g transform="rotate(45 24 10)">
+    <rect x="21.5" y="0.5" width="5" height="15" rx="1" fill="#2BB8E8" stroke="#0B5C78" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="M21.5 15.5L24 19.5 26.5 15.5Z" fill="#F4E3C1" stroke="#0B5C78" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="M21.5 4h5" stroke="#0B5C78" stroke-width="1.5"/>
+  </g>
+</svg>

@@ -33,6 +33,9 @@
       "AlturaDoBlocoEspecialCm": 11.0,
       "MenorBlocoEspecialCm": 5.0
     },
+    "Edicao": {
+      "Fluxo": "SelecionarTudoAntes"
+    },
     "Tolerancias": {
       "ParalelismoGraus": 0.5,
       "FechamentoCm": 0.2,
@@ -289,6 +292,9 @@
     "CompletarFiadas": {
       "AlturaDoBlocoEspecialCm": 11.0,
       "MenorBlocoEspecialCm": 5.0
+    },
+    "Edicao": {
+      "Fluxo": "SelecionarTudoAntes"
     },
     "Tolerancias": {
       "ParalelismoGraus": 0.5,

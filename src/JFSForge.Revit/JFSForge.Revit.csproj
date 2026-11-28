@@ -96,6 +96,14 @@
 			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
 			<Link>Resources\SegundaFiada16.png</Link>
 		</None>
+		<None Include="..\..\resources\icons\ribbon\Edicao32.png">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+			<Link>Resources\Edicao32.png</Link>
+		</None>
+		<None Include="..\..\resources\icons\ribbon\Edicao16.png">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+			<Link>Resources\Edicao16.png</Link>
+		</None>
 		<None Include="..\..\resources\icons\ribbon\CompletarFiadas32.png">
 			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
 			<Link>Resources\CompletarFiadas32.png</Link>

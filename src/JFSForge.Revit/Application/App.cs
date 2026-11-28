@@ -46,6 +46,11 @@ public class App : IExternalApplication
                 "Gera a 2ª fiada das paredes selecionadas sobre a 1ª fiada que já está no modelo",
                 "SegundaFiada32.png", "SegundaFiada16.png");
 
+            CreateButton(application, "JFS-Alvenaria", "Blocos", "EdicaoButton",
+                "Edição", "JFSForge.Revit.Commands.EdicaoCommand",
+                "Refaz a 1ª e/ou a 2ª fiada parede por parede, na ordem dos cliques (azul = escolhida, verde = pronta)",
+                "Edicao32.png", "Edicao16.png");
+
             CreateButton(application, "JFS-Alvenaria", "Blocos", "CompletarFiadasButton",
                 "Completar\nFiadas", "JFSForge.Revit.Commands.CompletarFiadasCommand",
                 "Repete a 1ª e a 2ª fiada até o topo das paredes selecionadas; a sobra vira uma fiada especial (BLOCO11 ou bloco de ajuste)",

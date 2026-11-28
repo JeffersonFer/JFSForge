@@ -65,12 +65,10 @@ namespace JFSForge.Revit.Commands
             }
 
             var idsProcessados = paredes.IdsProcessados;
-            var plano = PlanejadorDaSegundaFiada.Planejar(paredes.EixosPorId.Values, configuracao, idsProcessados, primeiraFiada.Todos);
+            var plano = PlanejamentoDasFiadas.PlanejarSegunda(paredes, primeiraFiada);
             paredes.Avisos.AddRange(plano.Avisos);
 
-            var foraDoModulo = plano.JuntasVariaveisPorParede()
-                .Where(item => idsProcessados.Contains(item.Key))
-                .ToDictionary(item => item.Key, item => item.Value);
+            var foraDoModulo = PlanejamentoDasFiadas.SoDasProcessadas(plano.JuntasVariaveisPorParede(), idsProcessados);
 
             if (!Confirmar(plano, paredes.Processadas, foraDoModulo, paredes.Avisos))
                 return Result.Cancelled;

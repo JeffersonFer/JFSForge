@@ -4,7 +4,7 @@ import { CampoEscolha, CampoNumerico } from "../camposLigados";
 export function SecaoFiada() {
   return (
     <>
-      <CabecalhoDeSecao titulo="Fiada" descricao="Medidas verticais e como a 2ª fiada é tirada da 1ª." />
+      <CabecalhoDeSecao titulo="Fiada" descricao="Medidas verticais, como a 2ª fiada é tirada da 1ª e o comando Edição." />
       <Grupo>
         <CampoNumerico caminho={["AlturaDaFiadaCm"]} rotulo="Altura da fiada" ajuda="Bloco + junta horizontal. A 2ª fiada é lançada esta altura acima da base da parede." />
       </Grupo>
@@ -22,6 +22,17 @@ export function SecaoFiada() {
       <Grupo titulo="Completar fiadas">
         <CampoNumerico caminho={["CompletarFiadas", "AlturaDoBlocoEspecialCm"]} rotulo="Bloco especial (BLOCO11)" ajuda="Sobra no topo que dá exatamente este bloco (+ junta): os blocos da fiada recebem BLOCO11 = sim." />
         <CampoNumerico caminho={["CompletarFiadas", "MenorBlocoEspecialCm"]} rotulo="Menor bloco de ajuste" ajuda="Sobra que daria um bloco menor que isto fica sem bloco, e o card mostra o erro." />
+      </Grupo>
+      <Grupo titulo="Edição">
+        <CampoEscolha
+          caminho={["Edicao", "Fluxo"]}
+          rotulo="Como escolher as paredes"
+          ajuda="O comando Edição refaz a 1ª e/ou a 2ª fiada parede por parede, na ordem dos cliques: cada parede pronta vira restrição para a próxima."
+          opcoes={[
+            { valor: "SelecionarTudoAntes", rotulo: "Selecionar tudo antes", detalhe: "Clica todas as paredes (ficam azuis), escolhe a fiada e o plugin processa na ordem dos cliques." },
+            { valor: "ProcessarACadaClique", rotulo: "Processar a cada clique", detalhe: "Escolhe a fiada primeiro; cada parede clicada é processada na hora. Esc termina." },
+          ]}
+        />
       </Grupo>
     </>
   );

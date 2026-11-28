@@ -10,7 +10,7 @@ namespace JFSForge.Revit.Services.PrimeiraFiada
     /// </summary>
     internal static class MarcadorDeParedesForaDoModulo
     {
-        private static readonly Color Vermelho = new(255, 0, 0);
+        internal static readonly Color Vermelho = new(255, 0, 0);
 
         /// <summary>
         /// Marca as paredes processadas fora do módulo e desmarca as processadas que agora fecham no módulo
@@ -27,7 +27,7 @@ namespace JFSForge.Revit.Services.PrimeiraFiada
             if (!vista.AreGraphicsOverridesAllowed())
                 return false;
 
-            var sobreposicaoVermelha = SobreposicaoVermelha(documento);
+            var sobreposicaoVermelha = SobreposicaoSolida(documento, Vermelho);
 
             foreach (var parede in processadas)
             {
@@ -57,11 +57,12 @@ namespace JFSForge.Revit.Services.PrimeiraFiada
                     vista.SetElementOverrides(parede.Parede.Id, new OverrideGraphicSettings());
         }
 
-        private static OverrideGraphicSettings SobreposicaoVermelha(Document documento)
+        /// <summary>Linhas e preenchimento sólido de uma cor (o preenchimento só se o projeto tiver o padrão sólido).</summary>
+        internal static OverrideGraphicSettings SobreposicaoSolida(Document documento, Color cor)
         {
             var sobreposicao = new OverrideGraphicSettings()
-                .SetProjectionLineColor(Vermelho)
-                .SetCutLineColor(Vermelho);
+                .SetProjectionLineColor(cor)
+                .SetCutLineColor(cor);
 
             var preenchimentoSolido = new FilteredElementCollector(documento)
                 .OfClass(typeof(FillPatternElement))
@@ -72,15 +73,16 @@ namespace JFSForge.Revit.Services.PrimeiraFiada
             {
                 sobreposicao
                     .SetSurfaceForegroundPatternId(preenchimentoSolido.Id)
-                    .SetSurfaceForegroundPatternColor(Vermelho)
+                    .SetSurfaceForegroundPatternColor(cor)
                     .SetCutForegroundPatternId(preenchimentoSolido.Id)
-                    .SetCutForegroundPatternColor(Vermelho);
+                    .SetCutForegroundPatternColor(cor);
             }
 
             return sobreposicao;
         }
 
-        private static bool EhNossaMarca(OverrideGraphicSettings sobreposicao)
+        /// <summary>A sobreposição é a nossa marca vermelha (e não uma que o usuário fez).</summary>
+        internal static bool EhNossaMarca(OverrideGraphicSettings sobreposicao)
         {
             var cor = sobreposicao.CutLineColor;
             return cor.IsValid && cor.Red == Vermelho.Red && cor.Green == Vermelho.Green && cor.Blue == Vermelho.Blue;
