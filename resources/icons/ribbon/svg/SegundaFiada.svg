@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- 2ª fiada: a 1ª embaixo e a 2ª por cima, defasada meio bloco (seta) -->
+  <g fill="#0C9E77" stroke="#06533F" stroke-width="1.5" stroke-linejoin="round">
+    <rect x="2.5" y="21.5" width="10" height="7" rx="1"/>
+    <rect x="13.5" y="21.5" width="10" height="7" rx="1"/>
+    <rect x="24.5" y="21.5" width="5" height="7" rx="1"/>
+  </g>
+  <g fill="#13E8AF" stroke="#06533F" stroke-width="1.5" stroke-linejoin="round">
+    <rect x="2.5" y="13.5" width="5" height="7" rx="1"/>
+    <rect x="8.5" y="13.5" width="10" height="7" rx="1"/>
+    <rect x="19.5" y="13.5" width="10" height="7" rx="1"/>
+  </g>
+  <path d="M8 7h14" stroke="#2BB8E8" stroke-width="2" stroke-linecap="round"/>
+  <path d="M19 3.5L23.5 7 19 10.5" fill="none" stroke="#2BB8E8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

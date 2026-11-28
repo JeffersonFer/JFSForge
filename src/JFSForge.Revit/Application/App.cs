@@ -34,36 +34,37 @@ public class App : IExternalApplication
                 "Agrupa elementos de alvenaria estrutural relacionados a uma parede",
                 "AgruparParedes32.png", "AgruparParedes16.png");
 
-            // Ícone provisório (o mesmo do Compatibilizar) até ter um próprio.
+            // Painel Blocos, na ordem do trabalho: 1ª → 2ª → completar → limpar → compatibilizar; configurar por último.
+            // Ícones: fonte editável em resources\icons\ribbon\svg.
             CreateButton(application, "JFS-Alvenaria", "Blocos", "PrimeiraFiadaButton",
                 "1ª Fiada", "JFSForge.Revit.Commands.PrimeiraFiadaCommand",
                 "Calcula a 1ª fiada das paredes estruturais selecionadas, mostra o relatório e lança os blocos",
-                "CompatibilizarBlocos32.png", "CompatibilizarBlocos16.png");
-
-            CreateButton(application, "JFS-Alvenaria", "Blocos", "ConfigurarPrimeiraFiadaButton",
-                "Configurar", "JFSForge.Revit.Commands.ConfigurarPrimeiraFiadaCommand",
-                "Configurações da 1ª fiada: encontros, fora do módulo, otimização, catálogo e avançado (tabela de peças, pesos)",
-                "CompatibilizarBlocos32.png", "CompatibilizarBlocos16.png");
+                "PrimeiraFiada32.png", "PrimeiraFiada16.png");
 
             CreateButton(application, "JFS-Alvenaria", "Blocos", "SegundaFiadaButton",
                 "2ª Fiada", "JFSForge.Revit.Commands.SegundaFiadaCommand",
                 "Gera a 2ª fiada das paredes selecionadas sobre a 1ª fiada que já está no modelo",
-                "CompatibilizarBlocos32.png", "CompatibilizarBlocos16.png");
+                "SegundaFiada32.png", "SegundaFiada16.png");
 
             CreateButton(application, "JFS-Alvenaria", "Blocos", "CompletarFiadasButton",
                 "Completar\nFiadas", "JFSForge.Revit.Commands.CompletarFiadasCommand",
                 "Repete a 1ª e a 2ª fiada até o topo das paredes selecionadas; a sobra vira uma fiada especial (BLOCO11 ou bloco de ajuste)",
-                "CompatibilizarBlocos32.png", "CompatibilizarBlocos16.png");
+                "CompletarFiadas32.png", "CompletarFiadas16.png");
 
             CreateButton(application, "JFS-Alvenaria", "Blocos", "LimparParedeButton",
                 "Limpar\nParede", "JFSForge.Revit.Commands.LimparParedeCommand",
                 "Apaga todos os blocos (todas as fiadas) das paredes selecionadas; os blocos das vizinhas ficam",
-                "CompatibilizarBlocos32.png", "CompatibilizarBlocos16.png");
+                "LimparParede32.png", "LimparParede16.png");
 
             CreateButton(application, "JFS-Alvenaria", "Blocos", "CompatibilizadorBlocosButton",
                 "Compatibilizar", "JFSForge.Revit.Commands.CompatibilizadorBlocos",
                 "Verifica aberturas nas paredes e compatibiliza os blocos que ficam parcialmente atravessados",
                 "CompatibilizarBlocos32.png", "CompatibilizarBlocos16.png");
+
+            CreateButton(application, "JFS-Alvenaria", "Blocos", "ConfigurarPrimeiraFiadaButton",
+                "Configurar", "JFSForge.Revit.Commands.ConfigurarPrimeiraFiadaCommand",
+                "Configurações das fiadas: encontros, fora do módulo, portas e janelas, otimização, fiada, catálogo e avançado",
+                "ConfigurarPrimeiraFiada32.png", "ConfigurarPrimeiraFiada16.png");
 
             CreateButton(application, "JFS-Alvenaria", "Aço", "ArmadorDeParedesButton",
                 "Aço\nHorizontal", "JFSForge.Revit.Commands.ArmadorDeParedes",

@@ -79,6 +79,47 @@
 			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
 			<Link>Resources\CompatibilizarBlocos16.png</Link>
 		</None>
+		<!-- Painel Blocos (fonte editável em resources\icons\ribbon\svg) -->
+		<None Include="..\..\resources\icons\ribbon\PrimeiraFiada32.png">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+			<Link>Resources\PrimeiraFiada32.png</Link>
+		</None>
+		<None Include="..\..\resources\icons\ribbon\PrimeiraFiada16.png">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+			<Link>Resources\PrimeiraFiada16.png</Link>
+		</None>
+		<None Include="..\..\resources\icons\ribbon\SegundaFiada32.png">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+			<Link>Resources\SegundaFiada32.png</Link>
+		</None>
+		<None Include="..\..\resources\icons\ribbon\SegundaFiada16.png">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+			<Link>Resources\SegundaFiada16.png</Link>
+		</None>
+		<None Include="..\..\resources\icons\ribbon\CompletarFiadas32.png">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+			<Link>Resources\CompletarFiadas32.png</Link>
+		</None>
+		<None Include="..\..\resources\icons\ribbon\CompletarFiadas16.png">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+			<Link>Resources\CompletarFiadas16.png</Link>
+		</None>
+		<None Include="..\..\resources\icons\ribbon\LimparParede32.png">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+			<Link>Resources\LimparParede32.png</Link>
+		</None>
+		<None Include="..\..\resources\icons\ribbon\LimparParede16.png">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+			<Link>Resources\LimparParede16.png</Link>
+		</None>
+		<None Include="..\..\resources\icons\ribbon\ConfigurarPrimeiraFiada32.png">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+			<Link>Resources\ConfigurarPrimeiraFiada32.png</Link>
+		</None>
+		<None Include="..\..\resources\icons\ribbon\ConfigurarPrimeiraFiada16.png">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+			<Link>Resources\ConfigurarPrimeiraFiada16.png</Link>
+		</None>
 		<None Include="..\..\resources\icons\ribbon\NotasDaVersao32.png">
 			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
 			<Link>Resources\NotasDaVersao32.png</Link>
