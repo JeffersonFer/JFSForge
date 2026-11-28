@@ -21,7 +21,7 @@ namespace JFSForge.Core.PrimeiraFiada.Regras.Preferencias
 
         public string Id => IdDaRegra;
         public string Nome => "Peça no batente";
-        public string Descricao => "No batente de porta ou janela, por fora, sobra sempre 39, 34 ou 19 (54 muito raro, 4 e 9 nunca), inteira ou depois do recorte.";
+        public string Descricao => "Por fora do batente: bloco inteiro faceando (39 ou 34; 54 raro) ou atravessando de modo que o recorte deixe 19, 34 ou 39. Nunca 19, 4 ou 9 inteiros no batente.";
         public TipoDeRegra Tipo => TipoDeRegra.Preferencia;
         public double PesoDeFabrica => 1;
 
@@ -53,10 +53,19 @@ namespace JFSForge.Core.PrimeiraFiada.Regras.Preferencias
 
             foreach (var batente in PosicaoNoTrecho.Batentes(candidato))
             {
-                if (batente.Encontro == EncontroComOBatente.VaoPertoDoNo || batente.IndiceDaPeca is not { } indice)
+                if (batente.Encontro == EncontroComOBatente.VaoPertoDoNo)
                     continue;
 
                 var nomeDoBatente = $"batente da {batente.Vao.Tipo.ToString().ToLowerInvariant()} em {batente.PosicaoCm:0.#} cm";
+
+                if (batente.Encontro == EncontroComOBatente.Afastado)
+                {
+                    yield return new AvaliacaoDoBatente(custoRuim, $"bloco a {batente.SobraForaCm:0.#} cm do {nomeDoBatente} (deve facear ou atravessar)");
+                    continue;
+                }
+
+                if (batente.IndiceDaPeca is not { } indice)
+                    continue;
 
                 if (batente.Encontro == EncontroComOBatente.Faceando)
                 {
@@ -66,29 +75,35 @@ namespace JFSForge.Core.PrimeiraFiada.Regras.Preferencias
                     continue;
                 }
 
-                var pecaDaSobra = PecaParaASobra(batente.SobraForaCm, linha, configuracao);
-                if (pecaDaSobra == null)
-                    yield return new AvaliacaoDoBatente(custoRuim, $"sobra de {batente.SobraForaCm:0.#} cm no {nomeDoBatente} não vira 19, 34 ou 39");
+                var sobra = PecaParaASobra(batente.SobraForaCm, linha, configuracao);
+                if (sobra == null)
+                    yield return new AvaliacaoDoBatente(custoRuim, $"sobra de {batente.SobraForaCm:0.#} cm no {nomeDoBatente} não vira uma peça boa (19, 34 ou 39)");
+                else if (sobra.Value.juntaNaFaixaIdeal)
+                    yield return new AvaliacaoDoBatente(tabela.Da(sobra.Value.peca).SobraNoBatente ?? 0, null);
                 else
-                    yield return new AvaliacaoDoBatente(tabela.Da(pecaDaSobra).NoBatente ?? 0, null);
+                    yield return new AvaliacaoDoBatente((tabela.Da(sobra.Value.peca).SobraNoBatente ?? 0) + linha.Pesos.JuntaForaDaFaixaIdeal,
+                                                        $"sobra de {batente.SobraForaCm:0.#} cm no {nomeDoBatente} vira {sobra.Value.peca.ComprimentoCm} com junta de {sobra.Value.juntaCm:0.#} cm (fora da faixa ideal)");
             }
         }
 
         /// <summary>
-        /// A peça permitida no batente que o recorte deixaria na sobra: a diferença (sobra − peça) vai para a junta ao lado
-        /// e precisa deixá-la na faixa ideal. Entre as possíveis, a de menor custo no batente. Null se nenhuma serve.
+        /// A peça que o compatibilizador deixaria na sobra (ele a encosta no batente e a diferença vai para a junta de fora,
+        /// que fica com junta + sobra − peça). Primeiro as que deixam a junta na faixa ideal; senão, na faixa aceita (último
+        /// caso, paga "junta fora da faixa ideal"). Entre as possíveis, a de menor custo como sobra. Null se nenhuma serve.
         /// </summary>
-        public static PecaDaLinha? PecaParaASobra(double sobraCm, LinhaDeBlocos linha, Configuracao.ConfiguracaoPrimeiraFiada configuracao)
+        public static (PecaDaLinha peca, double juntaCm, bool juntaNaFaixaIdeal)? PecaParaASobra(double sobraCm, LinhaDeBlocos linha, Configuracao.ConfiguracaoPrimeiraFiada configuracao)
         {
-            var junta = linha.JuntaCm;
-            var menorDiferenca = configuracao.ForaDoModulo.JuntaMinimaIdealCm - junta;
-            var maiorDiferenca = configuracao.ForaDoModulo.JuntaMaximaIdealCm - junta;
+            var opcoes = configuracao.ForaDoModulo;
+            var possiveis = linha.Pecas
+                .Where(peca => linha.CustoDasPecas.Da(peca).SobraNoBatente != null)
+                .Select(peca => (peca, juntaCm: linha.JuntaCm + sobraCm - peca.ComprimentoCm))
+                .Where(item => opcoes.JuntaAceita(item.juntaCm))
+                .Select(item => (item.peca, item.juntaCm, juntaNaFaixaIdeal: opcoes.JuntaNaFaixaIdeal(item.juntaCm)))
+                .OrderByDescending(item => item.juntaNaFaixaIdeal)
+                .ThenBy(item => linha.CustoDasPecas.Da(item.peca).SobraNoBatente)
+                .ToList();
 
-            return linha.Pecas
-                .Where(peca => linha.CustoDasPecas.Da(peca).NoBatente != null)
-                .Where(peca => sobraCm - peca.ComprimentoCm >= menorDiferenca - 1e-6 && sobraCm - peca.ComprimentoCm <= maiorDiferenca + 1e-6)
-                .OrderBy(peca => linha.CustoDasPecas.Da(peca).NoBatente)
-                .FirstOrDefault();
+            return possiveis.Count == 0 ? null : possiveis[0];
         }
     }
 }

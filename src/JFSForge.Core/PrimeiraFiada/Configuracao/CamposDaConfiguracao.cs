@@ -60,6 +60,7 @@ namespace JFSForge.Core.PrimeiraFiada.Configuracao
             ["NaQuina"] = DescricaoDeCampo.De(AjustesDaLinha.FaixaCusto),
             ["NaPontaLivre"] = DescricaoDeCampo.De(AjustesDaLinha.FaixaCusto),
             ["NoBatente"] = DescricaoDeCampo.De(AjustesDaLinha.FaixaCusto),
+            ["SobraNoBatente"] = DescricaoDeCampo.De(AjustesDaLinha.FaixaCusto),
             ["NoVao"] = DescricaoDeCampo.De(AjustesDaLinha.FaixaCusto),
             ["ForaDoMeioDaParede"] = DescricaoDeCampo.De(AjustesDaLinha.FaixaCusto),
             ["AoLadoDo54"] = DescricaoDeCampo.De(AjustesDaLinha.FaixaCusto),

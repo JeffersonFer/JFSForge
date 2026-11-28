@@ -23,6 +23,7 @@ namespace JFSForge.Core.PrimeiraFiada.Linhas
                 NaQuina = 0,
                 NaPontaLivre = 0,
                 NoBatente = 0,
+                SobraNoBatente = 0,
                 NoVao = 0,
             },
             [19] = new()
@@ -31,6 +32,7 @@ namespace JFSForge.Core.PrimeiraFiada.Linhas
                 NaQuina = null,             // proibido
                 NaPontaLivre = 0,
                 NoBatente = 0,
+                SobraNoBatente = 0,
                 NoVao = 5,
             },
             [9] = new()
@@ -39,6 +41,7 @@ namespace JFSForge.Core.PrimeiraFiada.Linhas
                 NaQuina = null,             // proibido
                 NaPontaLivre = null,        // proibido
                 NoBatente = null,           // nunca faceando o batente
+                SobraNoBatente = null,
                 NoVao = 10,
                 ForaDoMeioDaParede = 50,
                 AoLadoDo54 = 200,
@@ -51,6 +54,7 @@ namespace JFSForge.Core.PrimeiraFiada.Linhas
                 NaQuina = null,             // proibido
                 NaPontaLivre = null,        // proibido
                 NoBatente = null,           // nunca faceando o batente
+                SobraNoBatente = null,
                 NoVao = 5,
                 ForaDoMeioDaParede = 50,
                 AoLadoDo54 = 200,

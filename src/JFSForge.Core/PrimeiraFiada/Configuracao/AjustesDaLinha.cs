@@ -34,8 +34,8 @@ namespace JFSForge.Core.PrimeiraFiada.Configuracao
 
         /// <summary>Traz os valores para faixas que fazem sentido e completa peças ausentes com a fábrica.</summary>
         /// <summary>
-        /// Configuração gravada antes das aberturas (formato 1) não tem as colunas do batente e do vão: elas vêm da fábrica,
-        /// sem mexer no resto da tabela do usuário.
+        /// Configuração gravada antes do formato 3 não tem (ou tem a versão antiga d)as colunas do batente e do vão: elas vêm
+        /// da fábrica, sem mexer no resto da tabela do usuário.
         /// </summary>
         public void CompletarColunasDasAberturas(LinhaDeBlocos linhaDeFabrica)
         {
@@ -44,7 +44,7 @@ namespace JFSForge.Core.PrimeiraFiada.Configuracao
 
             foreach (var (comprimento, custoDeFabrica) in linhaDeFabrica.CustoDasPecas.Copiar())
                 if (Pecas.TryGetValue(comprimento, out var custo) && custo != null)
-                    Pecas[comprimento] = custo with { NoBatente = custoDeFabrica.NoBatente, NoVao = custoDeFabrica.NoVao };
+                    Pecas[comprimento] = custo with { NoBatente = custoDeFabrica.NoBatente, SobraNoBatente = custoDeFabrica.SobraNoBatente, NoVao = custoDeFabrica.NoVao };
         }
 
         public void Validar(LinhaDeBlocos linhaDeFabrica, List<string> correcoes)
@@ -67,6 +67,7 @@ namespace JFSForge.Core.PrimeiraFiada.Configuracao
                     NaQuina = custo.NaQuina is { } naQuina ? FaixaCusto.Ajustar(naQuina) : null,
                     NaPontaLivre = custo.NaPontaLivre is { } naPontaLivre ? FaixaCusto.Ajustar(naPontaLivre) : null,
                     NoBatente = custo.NoBatente is { } noBatente ? FaixaCusto.Ajustar(noBatente) : null,
+                    SobraNoBatente = custo.SobraNoBatente is { } sobraNoBatente ? FaixaCusto.Ajustar(sobraNoBatente) : null,
                     NoVao = FaixaCusto.Ajustar(custo.NoVao),
                     ForaDoMeioDaParede = FaixaCusto.Ajustar(custo.ForaDoMeioDaParede),
                     AoLadoDo54 = FaixaCusto.Ajustar(custo.AoLadoDo54),

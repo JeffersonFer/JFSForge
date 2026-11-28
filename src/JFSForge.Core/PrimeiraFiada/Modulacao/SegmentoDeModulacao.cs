@@ -17,7 +17,13 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
         Canto,
 
         /// <summary>A ponta encosta numa peça fixa (ex.: peça de T); a junta com ela já está descontada do segmento.</summary>
-        PecaFixa
+        PecaFixa,
+
+        /// <summary>
+        /// Zona dentro de um vão, junto da peça do batente (D17): a junta com ela já está descontada e fica sempre com 1 cm
+        /// (o ajuste fica entre os blocos de dentro do vão).
+        /// </summary>
+        Batente
     }
 
     /// <summary>

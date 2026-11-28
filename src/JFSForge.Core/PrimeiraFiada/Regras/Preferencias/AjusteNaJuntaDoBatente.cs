@@ -36,7 +36,7 @@ namespace JFSForge.Core.PrimeiraFiada.Regras.Preferencias
 
             foreach (var batente in PosicaoNoTrecho.Batentes(candidato))
             {
-                if (batente.IndiceDaPeca is not { } indice || batente.Encontro == EncontroComOBatente.VaoPertoDoNo)
+                if (batente.IndiceDaPeca is not { } indice || batente.Encontro is not (EncontroComOBatente.Faceando or EncontroComOBatente.Atravessando))
                     continue;
 
                 if (batente.LadoDoInicioDoVao && indice > 0)

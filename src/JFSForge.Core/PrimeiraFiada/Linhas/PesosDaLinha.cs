@@ -24,9 +24,9 @@ namespace JFSForge.Core.PrimeiraFiada.Linhas
 
         /// <summary>
         /// Em trecho com vão: cada junta à vista alterada longe dos batentes (D17). O ajuste deve ficar na junta ao lado da
-        /// peça do batente; só desempata (o custo por centímetro é o mesmo).
+        /// peça do batente. Fábrica 10 (como um compensador de 4): espalhar o ajuste só compensa se evitar coisa pior.
         /// </summary>
-        public double JuntaAlteradaLongeDoBatente { get; init; } = 2;
+        public double JuntaAlteradaLongeDoBatente { get; init; } = 10;
 
         // ── Juntas variáveis (trecho fora do módulo) ────────────────────────────────────
 

@@ -177,14 +177,12 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
         private static IEnumerable<OpcaoDeAncora> OpcoesDaAncora(Ancora ancora, LinhaDeBlocos linha, ConfiguracaoPrimeiraFiada configuracao)
         {
             var tabela = linha.CustoDasPecas;
-            var permitidasNoBatente = linha.Pecas.Where(peca => tabela.Da(peca).NoBatente != null).ToList();
-
-            foreach (var peca in permitidasNoBatente)
+            foreach (var peca in linha.Pecas.Where(peca => tabela.Da(peca).NoBatente != null))
                 yield return new OpcaoDeAncora(ancora, peca, Atravessa: false, peca.ComprimentoCm, tabela.Da(peca).NoBatente!.Value);
 
-            foreach (var sobra in permitidasNoBatente)
+            foreach (var sobra in linha.Pecas.Where(peca => tabela.Da(peca).SobraNoBatente != null))
             foreach (var queAtravessa in linha.Pecas.Where(peca => peca.Cumpre(PapelPeca.Inteiro) && peca.ComprimentoCm > sobra.ComprimentoCm + linha.JuntaCm))
-                yield return new OpcaoDeAncora(ancora, queAtravessa, Atravessa: true, sobra.ComprimentoCm, tabela.Da(sobra).NoBatente!.Value);
+                yield return new OpcaoDeAncora(ancora, queAtravessa, Atravessa: true, sobra.ComprimentoCm, tabela.Da(sobra).SobraNoBatente!.Value);
         }
 
         /// <summary>
@@ -198,8 +196,10 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
             var junta = segmento.Linha.JuntaCm;
             var comprimento = fimCm - inicioCm;
 
-            var pontaInicio = ehOInicio ? segmento.PontaInicio : TipoDePonta.Encontro;
-            var pontaFim = ehOFim ? segmento.PontaFim : TipoDePonta.Encontro;
+            // Dentro do vão a junta com a peça do batente fica fixa (1 cm); fora, ela pode receber o ajuste.
+            var pontaInterna = zonaDeFora ? TipoDePonta.Encontro : TipoDePonta.Batente;
+            var pontaInicio = ehOInicio ? segmento.PontaInicio : pontaInterna;
+            var pontaFim = ehOFim ? segmento.PontaFim : pontaInterna;
             var noDoInicio = ehOInicio ? segmento.NoDoInicio : null;
             var noDoFim = ehOFim ? segmento.NoDoFim : null;
 

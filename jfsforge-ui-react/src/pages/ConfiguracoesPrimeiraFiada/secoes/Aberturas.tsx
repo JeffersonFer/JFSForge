@@ -8,9 +8,10 @@ export function SecaoAberturas() {
         titulo="Portas e janelas"
         descricao="A modulação passa contínua por cima dos vãos e o compatibilizador recorta depois; as fiadas já são escolhidas pensando no recorte."
       />
-      <Aviso tom="informacao" titulo="No batente, por fora, sobra sempre um bloco bom">
-        39, 34 ou 19 (inteiro ou o que sobra do recorte); 54 muito raro, 4 e 9 nunca. Os custos ficam na tabela de peças
-        (Avançado), colunas “No batente” e “No vão”.
+      <Aviso tom="informacao" titulo="No batente, por fora, sempre um bloco bom">
+        Um 39 ou 34 inteiro faceando o batente, ou um bloco atravessando de modo que o compatibilizador deixe 19, 34 ou 39
+        (54 muito raro; 19, 4 e 9 inteiros nunca). Os custos ficam na tabela de peças (Avançado), colunas “Faceando batente”,
+        “Sobra no batente” e “No vão”.
       </Aviso>
       <Grupo>
         <CampoLigado

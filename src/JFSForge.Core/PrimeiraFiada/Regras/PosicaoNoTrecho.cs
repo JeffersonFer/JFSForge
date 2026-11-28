@@ -80,7 +80,11 @@ namespace JFSForge.Core.PrimeiraFiada.Regras
         }
 
         // ─── Aberturas (D17) ──────────────────────────────────────────────────────────────────────────────────────
-        // Uma peça "passa" do batente só quando avança mais que uma junta: até isso, a junta é que fica no batente.
+        // Faceando é exato: a peça de fora termina no batente (o bloco de dentro do vão começa a uma junta dele). Diferença
+        // menor que ToleranciaNoBatenteCm é só arredondamento de medida.
+
+        /// <summary>Folga de medida ao comparar uma face de bloco com o batente (arredondamentos do desenho).</summary>
+        public const double ToleranciaNoBatenteCm = 0.1;
 
         /// <summary>O vão que contém a peça inteira (ela some no recorte quando o vão corta a fiada); null se nenhum.</summary>
         public static VaoNoSegmento? VaoQueContem(Candidato candidato, int indice)
@@ -159,19 +163,25 @@ namespace JFSForge.Core.PrimeiraFiada.Regras
 
             var pecas = pecasVistasDeFora.ToList();
 
-            var atravessando = pecas.FirstOrDefault(peca => peca.inicio < zonaDeFora - junta && peca.fim > zonaDeFora + junta);
+            // Atravessando: começa do lado de fora e termina dentro do vão; o recorte deixa a sobra de fora.
+            var atravessando = pecas.FirstOrDefault(peca => peca.inicio < zonaDeFora - ToleranciaNoBatenteCm && peca.fim > zonaDeFora + ToleranciaNoBatenteCm);
             if (atravessando != default)
                 return new BatenteNoTrecho(vao, ladoDoInicioDoVao, posicaoNoSegmento, zonaDeFora, EncontroComOBatente.Atravessando,
                                            atravessando.indice, zonaDeFora - atravessando.inicio);
 
-            var faceando = pecas.Where(peca => peca.inicio < zonaDeFora - junta && peca.fim <= zonaDeFora + junta)
-                                .OrderByDescending(peca => peca.fim)
-                                .FirstOrDefault();
-            if (faceando != default)
-                return new BatenteNoTrecho(vao, ladoDoInicioDoVao, posicaoNoSegmento, zonaDeFora, EncontroComOBatente.Faceando,
-                                           faceando.indice, faceando.fim - faceando.inicio);
+            // A última peça de fora: termina no batente (faceando) ou antes dele (afastada, com junta no batente).
+            var ultimaDeFora = pecas.Where(peca => peca.fim <= zonaDeFora + ToleranciaNoBatenteCm)
+                                    .OrderByDescending(peca => peca.fim)
+                                    .FirstOrDefault();
+            if (ultimaDeFora == default)
+                return new BatenteNoTrecho(vao, ladoDoInicioDoVao, posicaoNoSegmento, zonaDeFora, EncontroComOBatente.Afastado, null, zonaDeFora);
 
-            return new BatenteNoTrecho(vao, ladoDoInicioDoVao, posicaoNoSegmento, zonaDeFora, EncontroComOBatente.Faceando, null, 0);
+            var distancia = zonaDeFora - ultimaDeFora.fim;
+            return distancia <= ToleranciaNoBatenteCm
+                ? new BatenteNoTrecho(vao, ladoDoInicioDoVao, posicaoNoSegmento, zonaDeFora, EncontroComOBatente.Faceando,
+                                      ultimaDeFora.indice, ultimaDeFora.fim - ultimaDeFora.inicio)
+                : new BatenteNoTrecho(vao, ladoDoInicioDoVao, posicaoNoSegmento, zonaDeFora, EncontroComOBatente.Afastado,
+                                      ultimaDeFora.indice, distancia);
         }
 
         /// <summary>Na ponta que para encostada, perpendicular, no 54 de um T ou de uma cruz.</summary>

@@ -20,7 +20,8 @@ Três seções, nesta ordem:
    | `NoTrecho` | custo em posição comum |
    | `NaQuina` | custo como peça da quina do L (`null` = proibida) |
    | `NaPontaLivre` | custo na ponta livre/fim de parede (`null` = proibida) |
-   | `NoBatente` | custo faceando o batente de porta/janela, por fora — inteira ou a sobra do recorte (`null` = proibida: paga `PecaRuimNoBatente`, com aviso; não elimina) |
+   | `NoBatente` | custo inteira faceando o batente de porta/janela, por fora: termina no batente e o bloco de dentro começa a 1 cm (`null` = proibida: paga `PecaRuimNoBatente`, `JuntaAlteradaLongeDoBatente`, com aviso; não elimina). Linha 14: 39 e 34; 54 raro; 19, 4 e 9 nunca |
+   | `SobraNoBatente` | custo como a peça que o compatibilizador deixa ao recortar um bloco que atravessa o batente (encostada no batente, diferença na junta de fora: ideal 0,5–2 cm; aceita paga `JuntaForaDaFaixaIdeal`). Linha 14: 19, 34, 39 |
    | `NoVao` | custo inteira dentro de um vão que puxa compensadores (no lugar de `NoTrecho`; menor, nunca zero) |
    | `ForaDoMeioDaParede` | custo extra fora do meio do trecho (empurra para o meio) |
    | `AoLadoDo54` | custo extra por 54 encostado em linha |

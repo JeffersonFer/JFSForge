@@ -3,11 +3,17 @@ namespace JFSForge.Core.PrimeiraFiada.Aberturas
     /// <summary>Como a peça de fora encontra o batente (D17).</summary>
     public enum EncontroComOBatente
     {
-        /// <summary>Junta no batente: a peça de fora termina nele e fica inteira.</summary>
+        /// <summary>A peça de fora termina exatamente no batente e fica inteira; o bloco de dentro começa a uma junta dele.</summary>
         Faceando,
 
         /// <summary>A peça cruza o batente: o recorte deixa só a sobra do lado de fora.</summary>
         Atravessando,
+
+        /// <summary>
+        /// A última peça de fora termina antes do batente e nenhuma o atravessa: fica um vão entre o bloco e o batente
+        /// (fora da regra). <see cref="BatenteNoTrecho.SobraForaCm"/> guarda a distância.
+        /// </summary>
+        Afastado,
 
         /// <summary>
         /// Zona de fora menor que um meio bloco com a junta (vão colado no nó): ali valem compensadores e combinações

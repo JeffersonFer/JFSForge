@@ -14,8 +14,11 @@ namespace JFSForge.Core.PrimeiraFiada.Configuracao
     public sealed class ConfiguracaoPrimeiraFiada
     {
         /// <summary>Versão do formato gravado.</summary>
-        /// <remarks>2: colunas do batente e do vão na tabela de peças (D17); gravações do formato 1 recebem as de fábrica.</remarks>
-        public const int VersaoAtual = 2;
+        /// <remarks>
+        /// 2: colunas do batente e do vão na tabela de peças (D17). 3: "faceando" separado de "sobra no batente" (19 nunca
+        /// inteiro). Gravações anteriores ao 3 recebem as colunas das aberturas de fábrica.
+        /// </remarks>
+        public const int VersaoAtual = 3;
 
         public int Versao { get; set; } = VersaoAtual;
 
@@ -91,7 +94,7 @@ namespace JFSForge.Core.PrimeiraFiada.Configuracao
             {
                 if (!Linhas.TryGetValue(linhaDeFabrica.Id, out var ajustes) || ajustes == null)
                     Linhas[linhaDeFabrica.Id] = ajustes = AjustesDaLinha.DeFabrica(linhaDeFabrica);
-                else if (Versao < 2)
+                else if (Versao < 3)
                     ajustes.CompletarColunasDasAberturas(linhaDeFabrica);
                 ajustes.Validar(linhaDeFabrica, correcoes);
             }

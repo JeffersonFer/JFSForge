@@ -22,8 +22,8 @@ namespace JFSForge.Core.PrimeiraFiada.Linhas
         // 19 é a peça da ponta livre. Na quina do L valem 34, 39 e 54.
         // 4 e 9: nunca vizinhos (restrição), nunca na ponta livre, empurrados para o meio da parede, evitar ao lado do 54.
         // 9: nunca perpendicular ao 54 do T/cruz; raríssimo encostado na quina do L. O 4 pode ficar na amarração do L.
-        // Aberturas (D17): faceando o batente (por fora) só 39, 34 ou 19 — 54 muito raro, 4 e 9 nunca; dentro do vão os
-        // compensadores custam menos (somem no recorte), mas nunca zero.
+        // Aberturas (D17): faceando o batente (por fora, inteira) só 39 ou 34 — 54 muito raro, 19, 4 e 9 nunca; sobra do
+        // recorte 19, 34 ou 39; dentro do vão os compensadores custam menos (somem no recorte), mas nunca zero.
 
         public static TabelaDeCustoDasPecas CustoDasPecas { get; } = new(new Dictionary<int, CustoDaPeca>
         {
@@ -33,6 +33,7 @@ namespace JFSForge.Core.PrimeiraFiada.Linhas
                 NaQuina = 0,
                 NaPontaLivre = 0,
                 NoBatente = 0,
+                SobraNoBatente = 0,
                 NoVao = 0,
             },
             [34] = new()
@@ -41,6 +42,7 @@ namespace JFSForge.Core.PrimeiraFiada.Linhas
                 NaQuina = 0,
                 NaPontaLivre = 10,
                 NoBatente = 0,
+                SobraNoBatente = 0,
                 NoVao = 5,
                 MaximoPorTrecho = 4,
             },
@@ -50,6 +52,7 @@ namespace JFSForge.Core.PrimeiraFiada.Linhas
                 NaQuina = null,             // proibido
                 NaPontaLivre = null,        // proibido
                 NoBatente = null,           // nunca faceando o batente
+                SobraNoBatente = null,
                 NoVao = 5,
                 ForaDoMeioDaParede = 50,
                 AoLadoDo54 = 200,
@@ -62,6 +65,7 @@ namespace JFSForge.Core.PrimeiraFiada.Linhas
                 NaQuina = null,             // proibido
                 NaPontaLivre = null,        // proibido
                 NoBatente = null,           // nunca faceando o batente
+                SobraNoBatente = null,
                 NoVao = 10,
                 ForaDoMeioDaParede = 50,
                 AoLadoDo54 = 200,
@@ -74,6 +78,7 @@ namespace JFSForge.Core.PrimeiraFiada.Linhas
                 NaQuina = 100,
                 NaPontaLivre = 100,
                 NoBatente = 200,            // muito raro: só sem alternativa
+                SobraNoBatente = null,
                 NoVao = 20,
             },
             [19] = new()
@@ -81,8 +86,9 @@ namespace JFSForge.Core.PrimeiraFiada.Linhas
                 NoTrecho = 300,
                 NaQuina = null,             // proibido
                 NaPontaLivre = 0,           // lugar normal do 19
-                NoBatente = 0,              // sobra de 19 no batente: o que o recorte deve deixar
-                NoVao = 10,
+                NoBatente = null,           // nunca 19 inteiro faceando: o 19 do batente é o compatibilizador que põe
+                SobraNoBatente = 0,         // sobra de 19 no batente: o que o recorte deve deixar
+                NoVao = 300,                // sob a janela fica à vista: como no trecho
                 AvisarNoTrecho = true,
             },
         });

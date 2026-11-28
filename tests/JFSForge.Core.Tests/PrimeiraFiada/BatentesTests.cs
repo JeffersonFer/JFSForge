@@ -44,8 +44,8 @@ namespace JFSForge.Core.Tests.PrimeiraFiada
         [Fact]
         public void JuntaNoBatente_PecaFaceando()
         {
-            // Batente em 80: a peça 40–79 termina nele (a junta 79–80 fica no batente).
-            var doInicio = PosicaoNoTrecho.Batentes(SoInteiros(279, Porta(80, 160))).Single(batente => batente.LadoDoInicioDoVao);
+            // Batente em 79: a peça 40–79 termina nele (o bloco de dentro começa em 80, a uma junta).
+            var doInicio = PosicaoNoTrecho.Batentes(SoInteiros(279, Porta(79, 160))).Single(batente => batente.LadoDoInicioDoVao);
 
             Assert.Equal(EncontroComOBatente.Faceando, doInicio.Encontro);
             Assert.Equal(1, doInicio.IndiceDaPeca);
@@ -112,14 +112,14 @@ namespace JFSForge.Core.Tests.PrimeiraFiada
             // Batente 100: o 39 de 80–119 deixa 20 por fora → 19 com a junta de 2 (faixa ideal). Batente 190: sobra 9 → ruim.
             Assert.Equal(BlocosDe14.Pesos.PecaRuimNoBatente, CustoDaRegraDoBatente(SoInteiros(279, Porta(100, 190))), 6);
             Assert.Equal(19, Core.PrimeiraFiada.Regras.Preferencias.PecaNoBatente
-                .PecaParaASobra(20, BlocosDe14, ConfiguracaoPrimeiraFiada.Fabrica())!.ComprimentoCm);
+                .PecaParaASobra(20, BlocosDe14, ConfiguracaoPrimeiraFiada.Fabrica())!.Value.peca.ComprimentoCm);
         }
 
         [Fact]
         public void Inteiros_FaceandoOsDoisBatentes_SemCusto()
         {
-            // Juntas em 80 e 160: um 39 faceando cada batente.
-            var candidato = SoInteiros(279, Porta(80, 160));
+            // Batentes em 79 e 160: o 39 de 40–79 termina num e o de 160–199 começa no outro.
+            var candidato = SoInteiros(279, Porta(79, 160));
 
             Assert.Equal(0, CustoDaRegraDoBatente(candidato), 6);
             Assert.Equal(LugarDaPeca.NoBatente, PosicaoNoTrecho.Lugar(candidato, 1));
@@ -129,9 +129,9 @@ namespace JFSForge.Core.Tests.PrimeiraFiada
         [Fact]
         public void CompensadorFaceandoOBatente_PagaOPesoEDentroDoVaoNaoPagaForaDoMeio()
         {
-            // 39 + 4 + 39 + ...: o 4 em 40–44 faceia o batente em 45 (junta 44–45).
+            // 39 + 4 + 39 + ...: o 4 em 40–44 faceia o batente em 44.
             var segmento = new SegmentoDeModulacao(BlocosDe14, 4 * 40 + 5 - 1, TipoDePonta.Encontro, TipoDePonta.Encontro, "teste",
-                                                   vaos: new[] { Porta(45, 125) });
+                                                   vaos: new[] { Porta(44, 125) });
             var inteiro = BlocosDe14.Principal(PapelPeca.Inteiro)!;
             var quatro = BlocosDe14.Pecas.Single(peca => peca.ComprimentoCm == 4);
             var candidato = new Candidato(segmento, new[] { inteiro, quatro, inteiro, inteiro, inteiro });
@@ -159,6 +159,8 @@ namespace JFSForge.Core.Tests.PrimeiraFiada
             Assert.Equal(3, pecas[39].NoTrecho);         // ajuste do usuário mantido
             Assert.Equal(0, pecas[39].NoBatente);         // coluna nova da fábrica
             Assert.Null(pecas[4].NoBatente);              // 4 nunca no batente
+            Assert.Null(pecas[19].NoBatente);             // 19 nunca inteiro faceando…
+            Assert.Equal(0, pecas[19].SobraNoBatente);    // …mas é a sobra boa do recorte
             Assert.Equal(5, pecas[4].NoVao);
         }
 

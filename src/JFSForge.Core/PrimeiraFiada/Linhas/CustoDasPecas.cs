@@ -43,12 +43,20 @@ namespace JFSForge.Core.PrimeiraFiada.Linhas
         public double? NaPontaLivre { get; init; }
 
         /// <summary>
-        /// Custo faceando o batente de uma porta ou janela, pelo lado de fora (D17): a peça inteira com a junta no batente, ou
-        /// a sobra de uma peça que atravessa o batente (o recorte deixa esta peça ali). null = proibida no batente (não
-        /// elimina: paga <see cref="PesosDaLinha.PecaRuimNoBatente"/>, com aviso).
+        /// Custo inteira faceando o batente de uma porta ou janela, pelo lado de fora (D17): termina no batente e o bloco de
+        /// dentro do vão começa a uma junta dele. null = proibida faceando (não elimina: paga
+        /// <see cref="PesosDaLinha.PecaRuimNoBatente"/>, com aviso). Linha 14: 39 e 34; 54 raro; nunca 19 inteiro.
         /// </summary>
         [Newtonsoft.Json.JsonProperty(NullValueHandling = Newtonsoft.Json.NullValueHandling.Include)] // null = proibida: precisa ir para o JSON
         public double? NoBatente { get; init; }
+
+        /// <summary>
+        /// Custo como sobra no batente (D17): o bloco que atravessa o batente é recortado pelo compatibilizador, que põe esta
+        /// peça encostada no batente e a diferença na junta de fora. null = esta peça não pode ser a sobra. Linha 14: 19,
+        /// 34 e 39 (o 19 do batente é sempre o compatibilizador que coloca).
+        /// </summary>
+        [Newtonsoft.Json.JsonProperty(NullValueHandling = Newtonsoft.Json.NullValueHandling.Include)] // null = não pode: precisa ir para o JSON
+        public double? SobraNoBatente { get; init; }
 
         /// <summary>
         /// Custo inteira dentro de um vão que puxa compensadores (D17), no lugar do custo no trecho. Menor que no trecho para
@@ -102,7 +110,7 @@ namespace JFSForge.Core.PrimeiraFiada.Linhas
     /// </summary>
     public sealed class TabelaDeCustoDasPecas
     {
-        private static readonly CustoDaPeca PecaForaDaTabela = new() { NoTrecho = 0, NaQuina = null, NaPontaLivre = 0, NoBatente = 0, NoVao = 0 };
+        private static readonly CustoDaPeca PecaForaDaTabela = new() { NoTrecho = 0, NaQuina = null, NaPontaLivre = 0, NoBatente = 0, SobraNoBatente = 0, NoVao = 0 };
 
         private readonly IReadOnlyDictionary<int, CustoDaPeca> custoPorComprimento;
 

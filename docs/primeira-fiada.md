@@ -273,6 +273,14 @@ Core/PrimeiraFiada/
   pelas juntas da zona de fora (como D16). Nos dois casos a parede é pintada (D16). A maioria dos vãos já fecha com a
   modulação; os que não fecham se comportam bem com juntas variáveis.
 - Pilares e vigas: fora desta decisão (D11).
+- **Revisão depois do 1º teste no Revit** (pedido do usuário): o 19 do batente é sempre o compatibilizador que põe —
+  nenhum 19 inteiro lançado pela modulação, nem no batente (continua proibido no meio). Por fora do batente: bloco
+  inteiro **faceando exatamente** (39 ou 34; 54 raro), com o bloco de dentro do vão a 1 cm do batente e o ajuste entre
+  os blocos de dentro; ou bloco **atravessando** de modo que o recorte deixe 19, 34 ou 39. Lógica do
+  CompatibilizadorBlocos: a sobra vira uma peça só em 17–23 (19), 32–37 (34) e ≥ 37 (39); entre 23 e 32 vira 19 + 4
+  ou 19 + 9 (ruim); a peça vai encostada no batente e a diferença para a junta de fora, que precisa ficar na faixa
+  ideal (aceita: último caso, paga "junta fora da faixa ideal"). Colunas separadas na tabela: "Faceando batente" e
+  "Sobra no batente". Bloco terminando antes do batente (afastado) é fora da regra.
 - Futuro (pedido do usuário): comando que tira a pintura de aviso de juntas de todas as paredes.
 - Pintura: fica como está (decidida a cada lançamento pelo resultado da modulação). Marca gravada na parede foi
   descartada: o usuário pode mexer nos blocos à mão e a marca ficaria errada.

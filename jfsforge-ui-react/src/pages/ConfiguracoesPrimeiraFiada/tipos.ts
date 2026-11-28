@@ -11,6 +11,7 @@ export type CustoDaPeca = {
   NaQuina: number | null;
   NaPontaLivre: number | null;
   NoBatente: number | null;
+  SobraNoBatente: number | null;
   NoVao: number;
   ForaDoMeioDaParede: number;
   AoLadoDo54: number;
