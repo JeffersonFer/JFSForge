@@ -102,7 +102,10 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
             var baseDaFiada = (numeroDaFiada - 1) * configuracao.AlturaDaFiadaCm;
             var topoDaFiada = baseDaFiada + configuracao.AlturaDaFiadaCm;
             var avisos = new List<string>();
-            var aberturasDaLinha = AberturasDaLinha.Posicionar(linha, paredes);
+            // Aberturas desligadas na configuração: os trechos ficam sem vãos (lançamento de parede sem aberturas).
+            var aberturasDaLinha = configuracao.Aberturas.ConsiderarNaModulacao
+                ? AberturasDaLinha.Posicionar(linha, paredes)
+                : Array.Empty<AberturasDaLinha.AberturaNaLinha>();
             var junta = blocos.JuntaCm;
 
             // Encontro "reto": ângulo entre as paredes a até a tolerância de 90°, ou seja, |seno| ≥ cos(tolerância).

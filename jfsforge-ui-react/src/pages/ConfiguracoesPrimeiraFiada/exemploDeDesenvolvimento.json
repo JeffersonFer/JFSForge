@@ -23,6 +23,7 @@
       "Limiar": 100.0
     },
     "Aberturas": {
+      "ConsiderarNaModulacao": true,
       "CompensadoresSobJanelas": true
     },
     "SegundaFiada": {
@@ -275,6 +276,7 @@
       "Limiar": 100.0
     },
     "Aberturas": {
+      "ConsiderarNaModulacao": true,
       "CompensadoresSobJanelas": true
     },
     "SegundaFiada": {

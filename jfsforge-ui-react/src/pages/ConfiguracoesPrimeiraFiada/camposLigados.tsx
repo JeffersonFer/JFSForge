@@ -43,7 +43,7 @@ export function VoltarAFabrica({ caminho }: { caminho: Caminho }) {
 type PropsDoCampo = { caminho: Caminho; rotulo: string; ajuda?: ReactNode };
 
 /** Campo com qualquer controle dentro, ligado a um caminho (marca de alterado, erro e voltar à fábrica). */
-export function CampoLigado(props: PropsDoCampo & { dica?: ReactNode; idDoControle?: string; children: ReactNode }) {
+export function CampoLigado(props: PropsDoCampo & { dica?: ReactNode; idDoControle?: string; apagado?: boolean; children: ReactNode }) {
   const { alterado, erro } = useValorLigado<unknown>(props.caminho);
   return (
     <Campo
@@ -53,6 +53,7 @@ export function CampoLigado(props: PropsDoCampo & { dica?: ReactNode; idDoContro
       erro={erro}
       alterado={alterado}
       idDoControle={props.idDoControle}
+      apagado={props.apagado}
       acao={<VoltarAFabrica caminho={props.caminho} />}
     >
       {props.children}

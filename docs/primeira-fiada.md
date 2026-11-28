@@ -275,6 +275,8 @@ Core/PrimeiraFiada/
   pelas juntas da zona de fora (como D16). Nos dois casos a parede é pintada (D16). A maioria dos vãos já fecha com a
   modulação; os que não fecham se comportam bem com juntas variáveis.
 - Pilares e vigas: fora desta decisão (D11).
+- **Chave "Considerar portas e janelas na modulação"** (configuração, padrão ligada): desligada, os vãos não chegam aos
+  trechos e o lançamento é exatamente o de uma parede sem aberturas (teste). Ligada, tudo como descrito acima.
 - **Revisão depois do 1º teste no Revit** (pedido do usuário): o 19 do batente é sempre o compatibilizador que põe —
   nenhum 19 inteiro lançado pela modulação, nem no batente (continua proibido no meio). Por fora do batente: bloco
   inteiro **faceando exatamente** (39 ou 34; 54 raro), com o bloco de dentro do vão a 1 cm do batente e o ajuste entre
@@ -334,6 +336,21 @@ Core/PrimeiraFiada/
     os trechos no cache do planejamento. A previsão escolhe só a 1ª (a 2ª sai dela); o botão 2ª Fiada lê a 1ª dos blocos
     do modelo e usa a mesma função (teste: dá a mesma 2ª da previsão). Relatórios mostram o lado (→ ←) de cada trecho.
   - Tempo: aleatória ~8,5 s, modular ~4,8 s (antes ~6 s e ~3 s) — a otimizar depois.
+
+### D19 — Completar fiadas (até o topo da parede)
+- Parte das paredes com 1ª e 2ª fiada no modelo. **Apaga tudo acima da 2ª** (com pergunta) e repete as fiadas para cima
+  **sempre alternando a 1ª e a 2ª** (ímpares = 1ª, pares = 2ª), copiando os blocos do modelo (com as edições do
+  usuário), até o topo da parede. Nunca deixa fora do padrão.
+- Conta por parede: fiadas inteiras = altura ÷ altura da fiada (20 cm, configuração — a mesma fonte de sempre); a
+  **sobra** vira **uma fiada especial**, de bloco = sobra − 1 cm de junta, nunca maior que a fiada normal.
+  - Sobra que dá o **bloco de 11** (fiada de 12 cm): os blocos da fiada especial recebem `BLOCO11 = sim`.
+  - Outra sobra: os blocos recebem a altura do bloco em `SP_H_CANALETA`, `SP_H_CANALETA2` e `SP_H_BLOCO`.
+  - Sobra pequena demais para um bloco: fica **sem bloco**, e o card mostra isso **como erro**.
+- **Tela com cards** (mesmo design system da janela de configurações): **um card por altura de parede** (paredes de
+  mesma altura juntas), com quantas fiadas cabem, a sobra e, se houver fiada especial, uma lista para escolher **em
+  qual fiada** ela entra (só acima da 2ª). Paredes de alturas diferentes = mais cards.
+- Ordem recomendada: 1ª → 2ª → **completar** → compatibilizador (copiar fiadas já recortadas levaria os recortes das
+  portas para cima delas).
 
 
 ## Convenções de código

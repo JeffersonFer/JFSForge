@@ -64,7 +64,7 @@ export type Configuracao = {
     JuntaMaximaAceitaCm: number;
   };
   Otimizacao: { Modo: ModoDeOtimizacao; Limiar: number };
-  Aberturas: { CompensadoresSobJanelas: boolean };
+  Aberturas: { ConsiderarNaModulacao: boolean; CompensadoresSobJanelas: boolean };
   SegundaFiada: { Direcao: DirecaoDaDefasagem };
   Tolerancias: {
     ParalelismoGraus: number;

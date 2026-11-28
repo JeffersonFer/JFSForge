@@ -215,6 +215,25 @@ namespace JFSForge.Core.Tests.PrimeiraFiada
             Assert.All(plano.Linhas, linha => Assert.True(linha.PrimeiraFiada.Completa && linha.SegundaFiadaPrevista.Completa));
         }
 
+        [Fact]
+        public void AberturasDesligadas_LancamentoIgualAoDaPlantaSemAberturas()
+        {
+            var desligadas = ConfiguracaoPrimeiraFiada.Fabrica();
+            desligadas.Aberturas.ConsiderarNaModulacao = false;
+            var processadas = PlantasComAberturas.ProcessadasDaModular();
+
+            var comAberturasDesligadas = PlanejadorComPrevisao.Planejar(PlantasComAberturas.Modular(), desligadas, processadas);
+            var semAberturas = PlanejadorComPrevisao.Planejar(
+                PlantasComAberturas.Modular().Select(eixo => new EixoDeParede(eixo.Id, eixo.Inicio, eixo.Fim, eixo.EspessuraCm, eixo.Ordem)),
+                ConfiguracaoPrimeiraFiada.Fabrica(), processadas);
+
+            static string Retrato(PlanoDaPrimeiraFiada plano) => string.Join("\n", plano.Linhas.Select(linha =>
+                string.Join(" ", linha.PrimeiraFiada.Pecas.Concat(linha.SegundaFiadaPrevista.Pecas).Select(peca => $"{peca.Peca.ComprimentoCm}@{peca.InicioNaLinhaCm:F2}"))));
+
+            Assert.Equal(Retrato(semAberturas), Retrato(comAberturasDesligadas));
+            Assert.All(comAberturasDesligadas.Linhas.SelectMany(linha => linha.PrimeiraFiada.Entrada.Segmentos), posicionado => Assert.False(posicionado.Segmento.TemVaos));
+        }
+
         private static IReadOnlySet<string> DecisaoDeQuemPassaPorRegra(No no, IReadOnlyDictionary<string, EixoDeParede> paredes, ConfiguracaoPrimeiraFiada configuracao)
             => Core.PrimeiraFiada.Regras.QuemPassa.DecisaoDeQuemPassa.PorRegra(no, paredes, configuracao.QuemPassa);
     }

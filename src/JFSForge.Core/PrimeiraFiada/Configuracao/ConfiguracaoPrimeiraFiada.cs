@@ -228,6 +228,12 @@ namespace JFSForge.Core.PrimeiraFiada.Configuracao
     public sealed class OpcoesDeAberturas
     {
         /// <summary>
+        /// Considerar portas e janelas na modulação (D17). Desligada, os vãos não chegam aos trechos e o lançamento é o de
+        /// uma parede sem aberturas (o compatibilizador recorta depois do mesmo jeito). Padrão: ligada.
+        /// </summary>
+        public bool ConsiderarNaModulacao { get; set; } = true;
+
+        /// <summary>
         /// Puxar compensadores também para baixo das janelas (não só para dentro das portas): as fiadas ímpares repetem a 1ª
         /// até a altura da janela, onde o recorte os faz sumir. Embaixo da janela eles continuam visíveis.
         /// </summary>
