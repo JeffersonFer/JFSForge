@@ -7,7 +7,7 @@ export type Erros = Record<string, string>;
 
 /**
  * Faixa de um campo pelo caminho. Os campos das linhas de blocos têm a mesma faixa em toda linha e peça, por isso o
- * Core manda uma descrição por nome (ex.: "Linhas.14.Pecas.39.NoTrecho" → CamposDaPeca.NoTrecho).
+ * Core manda uma descrição por nome (ex.: "Linhas.14x39.Pecas.39.NoTrecho" → CamposDaPeca.NoTrecho).
  */
 export function descricaoDoCampo(metadados: MetadadosDaJanela, caminho: Caminho): DescricaoDeCampo | undefined {
   const [raiz, , secao, ...resto] = caminho.map(String);

@@ -89,7 +89,7 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
             {
                 var proximos = new List<Caminho>();
 
-                foreach (var opcao in OpcoesDaAncora(ancora, linha))
+                foreach (var opcao in OpcoesDaAncora(ancora, linha, segmento.AlgumaPontaLivre))
                 {
                     var (inicioDaPeca, _) = opcao.Extensao();
                     var porEstaOpcao = new List<Caminho>();
@@ -158,13 +158,14 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
         /// Peças que podem ficar na âncora: faceando, cada peça permitida faceando o batente; atravessando, cada sobra
         /// permitida deixada por um bloco inteiro que atravessa o batente (o que o recorte faz com um 39).
         /// </summary>
-        private static IEnumerable<OpcaoDeAncora> OpcoesDaAncora(Ancora ancora, LinhaDeBlocos linha)
+        private static IEnumerable<OpcaoDeAncora> OpcoesDaAncora(Ancora ancora, LinhaDeBlocos linha, bool temPontaLivre)
         {
             var tabela = linha.CustoDasPecas;
-            foreach (var peca in linha.Pecas.Where(peca => tabela.Da(peca).NoBatente != null))
+            var pecasDoTrecho = linha.PecasNoTrecho(temPontaLivre);
+            foreach (var peca in pecasDoTrecho.Where(peca => tabela.Da(peca).NoBatente != null))
                 yield return new OpcaoDeAncora(ancora, peca, Atravessa: false, peca.ComprimentoCm, tabela.Da(peca).NoBatente!.Value);
 
-            foreach (var sobra in linha.Pecas.Where(peca => tabela.Da(peca).SobraNoBatente != null))
+            foreach (var sobra in pecasDoTrecho.Where(peca => tabela.Da(peca).SobraNoBatente != null))
             foreach (var queAtravessa in linha.Pecas.Where(peca => peca.Cumpre(PapelPeca.Inteiro) && peca.ComprimentoCm > sobra.ComprimentoCm + linha.JuntaCm))
                 yield return new OpcaoDeAncora(ancora, queAtravessa, Atravessa: true, sobra.ComprimentoCm, tabela.Da(sobra).SobraNoBatente!.Value);
         }

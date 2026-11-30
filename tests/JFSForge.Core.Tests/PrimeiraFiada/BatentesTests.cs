@@ -11,7 +11,7 @@ namespace JFSForge.Core.Tests.PrimeiraFiada
     /// <summary>D17, etapa B: aberturas chegam ao segmento e o PosicaoNoTrecho mede cada batente.</summary>
     public class BatentesTests
     {
-        private static readonly LinhaDeBlocos BlocosDe14 = RegistroDeLinhas.PorId(Linha14.Id)!;
+        private static readonly LinhaDeBlocos BlocosDe14 = RegistroDeLinhas.PorId(Linha14x39.Id)!;
 
         private static Candidato SoInteiros(double comprimento, params VaoNoSegmento[] vaos)
         {
@@ -153,7 +153,7 @@ namespace JFSForge.Core.Tests.PrimeiraFiada
             const string json = """{ "Versao": 1, "Linhas": { "14": { "Pecas": { "39": { "NoTrecho": 3, "NaQuina": 0, "NaPontaLivre": 0 } } } } }""";
 
             var leitura = ConfiguracaoSerializador.DeJson(json);
-            var pecas = leitura.Configuracao.Linhas["14"].Pecas;
+            var pecas = leitura.Configuracao.Linhas["14x39"].Pecas;
 
             Assert.Equal(ConfiguracaoPrimeiraFiada.VersaoAtual, leitura.Configuracao.Versao);
             Assert.Equal(3, pecas[39].NoTrecho);         // ajuste do usuário mantido
@@ -161,7 +161,7 @@ namespace JFSForge.Core.Tests.PrimeiraFiada
             Assert.Null(pecas[4].NoBatente);              // 4 nunca no batente
             Assert.Null(pecas[19].NoBatente);             // 19 nunca inteiro faceando…
             Assert.Equal(0, pecas[19].SobraNoBatente);    // …mas é a sobra boa do recorte
-            Assert.Equal(5, pecas[4].NoVao);
+            Assert.Equal(Core.PrimeiraFiada.Linhas.Linha14x39.CustoDasPecas.Da(4).NoVao, pecas[4].NoVao); // coluna nova da fábrica
         }
 
         // ─── Etapa D: gerador acerta o batente ────────────────────────────────────────────────────────────────────

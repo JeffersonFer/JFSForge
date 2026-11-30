@@ -6,6 +6,7 @@ import {
 } from "../../ui";
 import { formatar, iguais, obter, type Caminho } from "./caminhos";
 import { useJanela } from "./contexto";
+import type { DescricaoDaLinha, MetadadosDaJanela } from "./tipos";
 import { descricaoDoCampo } from "./validacao";
 
 function useValorLigado<T>(caminho: Caminho) {
@@ -129,12 +130,19 @@ export function InterruptorLigado(props: { caminho: Caminho; rotuloAcessivel: st
   return <Interruptor ligado={Boolean(valor)} aoMudar={alterar} rotuloAcessivel={props.rotuloAcessivel} />;
 }
 
-/** Abas "Linha 14 / Linha 19" e a linha escolhida, para as seções que variam por linha de blocos. */
+/** Descrição de uma linha de blocos (nome, inteiro) pelo Id da configuração (ex.: "14x39"). */
+export function descricaoDaLinha(metadados: MetadadosDaJanela, id: string): DescricaoDaLinha | undefined {
+  return metadados.LinhasDeBlocos.find((descricao) => descricao.Id === id);
+}
+
+/** Abas "Linha 14 × 39 / Linha 19 × 39" e a linha escolhida, para as seções que variam por linha de blocos. */
 export function useLinhaDeBlocos(linhas: string[]): [string, ReactNode] {
+  const { metadados } = useJanela();
   const [linha, setLinha] = useState(linhas[0]);
+  const nome = (id: string) => descricaoDaLinha(metadados, id)?.Nome ?? `Linha ${id}`;
   const abas = (
     <Abas
-      abas={linhas.map((valor) => ({ valor, rotulo: `Linha ${valor}` }))}
+      abas={linhas.map((valor) => ({ valor, rotulo: nome(valor) }))}
       atual={linha}
       aoEscolher={setLinha}
       rotuloAcessivel="Linha de blocos"

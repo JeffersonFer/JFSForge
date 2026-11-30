@@ -1,7 +1,7 @@
 namespace JFSForge.Core.PrimeiraFiada.Linhas
 {
     /// <summary>
-    /// Linha de 14 cm (módulo 40).
+    /// Linha 14 × 39: bloco de 14 cm de espessura e 39 cm de comprimento (módulo 40).
     /// A espessura (14) não é meio módulo, por isso existem peças especiais:
     /// canto 34 = 14 + 1 + 19 e T 54 = 19 + 1 + 14 + 1 + 19.
     /// </summary>
@@ -12,15 +12,15 @@ namespace JFSForge.Core.PrimeiraFiada.Linhas
     /// 3. LIMITES — quantas combinações o gerador testa.
     /// Escala de referência: 0 = desejado · 10–30 = aceitável · 50–100 = evitar · 200–300 = quase nunca · 10000 = junta a prumo.
     /// </remarks>
-    public static class Linha14
+    public static class Linha14x39
     {
-        public const string Id = "14";
+        public const string Id = "14x39";
 
         // ═══ 1. PEÇAS ══════════════════════════════════════════════════════════════════
-        // Ordem combinada com o usuário: 39 (alvo) → 34 e 4 (o mínimo possível) → 9 (último caso)
+        // Ordem combinada com o usuário: 39 (alvo) → 34 → 4 (o mínimo possível) → 9 (último caso); D24: 4 e 9 um pouco mais raros
         // → 54 na quina do L (raro) → 19 no trecho (quase nunca, com aviso).
         // 19 é a peça da ponta livre. Na quina do L valem 34, 39 e 54.
-        // 4 e 9: nunca vizinhos (restrição), nunca na ponta livre, empurrados para o meio da parede, evitar ao lado do 54.
+        // 4 e 9: nunca vizinhos (restrição, também nas aberturas: entre dois compensadores sempre um bloco), nunca na ponta livre, empurrados para o meio da parede, evitar ao lado do 54.
         // 9: nunca perpendicular ao 54 do T/cruz; raríssimo encostado na quina do L. O 4 pode ficar na amarração do L.
         // Aberturas (D17): faceando o batente (por fora, inteira) só 39 ou 34 — 54 muito raro, 19, 4 e 9 nunca; sobra do
         // recorte 19, 34 ou 39; dentro do vão os compensadores custam menos (somem no recorte), mas nunca zero.
@@ -48,12 +48,12 @@ namespace JFSForge.Core.PrimeiraFiada.Linhas
             },
             [4] = new()
             {
-                NoTrecho = 10,
+                NoTrecho = 15,             // D24: um pouco mais raro (era 10)
                 NaQuina = null,             // proibido
                 NaPontaLivre = null,        // proibido
                 NoBatente = null,           // nunca faceando o batente
                 SobraNoBatente = null,
-                NoVao = 5,
+                NoVao = 10,                // D24: era 5
                 ForaDoMeioDaParede = 50,
                 AoLadoDo54 = 200,
                 PodeFicarNaAmarracaoDoL = true,
@@ -61,12 +61,12 @@ namespace JFSForge.Core.PrimeiraFiada.Linhas
             },
             [9] = new()
             {
-                NoTrecho = 30,
+                NoTrecho = 40,             // D24: um pouco mais raro (era 30)
                 NaQuina = null,             // proibido
                 NaPontaLivre = null,        // proibido
                 NoBatente = null,           // nunca faceando o batente
                 SobraNoBatente = null,
-                NoVao = 10,
+                NoVao = 15,                // D24: era 10
                 ForaDoMeioDaParede = 50,
                 AoLadoDo54 = 200,
                 EncostadaNaQuina = 250,
@@ -119,7 +119,7 @@ namespace JFSForge.Core.PrimeiraFiada.Linhas
 
         public static LinhaDeBlocos Criar() => new LinhaDeBlocos(
             id: Id,
-            nome: "Linha 14",
+            nome: "Linha 14 × 39",
             espessuraCm: 14,
             moduloCm: 40,
             juntaCm: 1,
@@ -136,6 +136,8 @@ namespace JFSForge.Core.PrimeiraFiada.Linhas
             CustoDasPecas = CustoDasPecas,
             Pesos = Pesos,
             Limites = Limites,
+            // D25: 34 ao lado de 4 vira 39 (34 + 1 + 4 = 39), sempre.
+            Fusoes = new[] { new FusaoDePecas(34, 4, 39) },
         };
     }
 }

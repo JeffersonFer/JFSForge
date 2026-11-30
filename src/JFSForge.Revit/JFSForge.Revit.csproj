@@ -80,6 +80,14 @@
 			<Link>Resources\CompatibilizarBlocos16.png</Link>
 		</None>
 		<!-- Painel Blocos (fonte editável em resources\icons\ribbon\svg) -->
+		<None Include="..\..\resources\icons\ribbon\PrimeiraESegundaFiada32.png">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+			<Link>Resources\PrimeiraESegundaFiada32.png</Link>
+		</None>
+		<None Include="..\..\resources\icons\ribbon\PrimeiraESegundaFiada16.png">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+			<Link>Resources\PrimeiraESegundaFiada16.png</Link>
+		</None>
 		<None Include="..\..\resources\icons\ribbon\PrimeiraFiada32.png">
 			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
 			<Link>Resources\PrimeiraFiada32.png</Link>
@@ -87,6 +95,22 @@
 		<None Include="..\..\resources\icons\ribbon\PrimeiraFiada16.png">
 			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
 			<Link>Resources\PrimeiraFiada16.png</Link>
+		</None>
+		<None Include="..\..\resources\icons\ribbon\PrimeiraFiadaPelaParedeInicial32.png">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+			<Link>Resources\PrimeiraFiadaPelaParedeInicial32.png</Link>
+		</None>
+		<None Include="..\..\resources\icons\ribbon\PrimeiraFiadaPelaParedeInicial16.png">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+			<Link>Resources\PrimeiraFiadaPelaParedeInicial16.png</Link>
+		</None>
+		<None Include="..\..\resources\icons\ribbon\PrimeiraFiadaPelaOrdem32.png">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+			<Link>Resources\PrimeiraFiadaPelaOrdem32.png</Link>
+		</None>
+		<None Include="..\..\resources\icons\ribbon\PrimeiraFiadaPelaOrdem16.png">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+			<Link>Resources\PrimeiraFiadaPelaOrdem16.png</Link>
 		</None>
 		<None Include="..\..\resources\icons\ribbon\SegundaFiada32.png">
 			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
@@ -103,6 +127,22 @@
 		<None Include="..\..\resources\icons\ribbon\Edicao16.png">
 			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
 			<Link>Resources\Edicao16.png</Link>
+		</None>
+		<None Include="..\..\resources\icons\ribbon\EdicaoDeNos32.png">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+			<Link>Resources\EdicaoDeNos32.png</Link>
+		</None>
+		<None Include="..\..\resources\icons\ribbon\EdicaoDeNos16.png">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+			<Link>Resources\EdicaoDeNos16.png</Link>
+		</None>
+		<None Include="..\..\resources\icons\ribbon\EdicaoDeNosEmSequencia32.png">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+			<Link>Resources\EdicaoDeNosEmSequencia32.png</Link>
+		</None>
+		<None Include="..\..\resources\icons\ribbon\EdicaoDeNosEmSequencia16.png">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+			<Link>Resources\EdicaoDeNosEmSequencia16.png</Link>
 		</None>
 		<None Include="..\..\resources\icons\ribbon\CompletarFiadas32.png">
 			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
@@ -167,6 +207,22 @@
 		<None Include="..\..\resources\icons\ribbon\Renumerador16.png">
 			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
 			<Link>Resources\Renumerador16.png</Link>
+		</None>
+		<None Include="..\..\resources\icons\ribbon\Acompanhar32.png">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+			<Link>Resources\Acompanhar32.png</Link>
+		</None>
+		<None Include="..\..\resources\icons\ribbon\Acompanhar16.png">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+			<Link>Resources\Acompanhar16.png</Link>
+		</None>
+		<None Include="..\..\resources\icons\ribbon\QuantitativoPilaretes32.png">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+			<Link>Resources\QuantitativoPilaretes32.png</Link>
+		</None>
+		<None Include="..\..\resources\icons\ribbon\QuantitativoPilaretes16.png">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+			<Link>Resources\QuantitativoPilaretes16.png</Link>
 		</None>
 		<None Include="..\..\resources\icons\ribbon\RenumerarGeral32.png">
 			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>

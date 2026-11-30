@@ -55,7 +55,7 @@ namespace JFSForge.Core.PrimeiraFiada.Regras.Preferencias
 
                 var peca = batente.IndiceDaPeca is { } indice ? candidato.Pecas[indice] : null;
                 var nome = $"batente da {batente.Vao.Tipo.ToString().ToLowerInvariant()} em {batente.PosicaoCm:0.#} cm";
-                var (custo, problema) = AvaliarBatente(batente.Encontro, peca, batente.SobraForaCm, nome, candidato.Segmento.Linha, configuracao);
+                var (custo, problema) = AvaliarBatente(batente.Encontro, peca, batente.SobraForaCm, nome, candidato.Segmento.Linha, configuracao, candidato.Segmento.AlgumaPontaLivre);
 
                 if (custo > 0 || problema != null)
                     yield return new AvaliacaoDoBatente(custo, problema);
@@ -67,7 +67,8 @@ namespace JFSForge.Core.PrimeiraFiada.Regras.Preferencias
         /// o problema (null = dentro da regra). Também usado pela 2ª fiada defasada para saber se a defasagem quebrou o batente.
         /// </summary>
         public static (double custo, string? problema) AvaliarBatente(EncontroComOBatente encontro, PecaDaLinha? peca, double sobraForaCm,
-                                                                      string nomeDoBatente, LinhaDeBlocos linha, ConfiguracaoPrimeiraFiada configuracao)
+                                                                      string nomeDoBatente, LinhaDeBlocos linha, ConfiguracaoPrimeiraFiada configuracao,
+                                                                      bool temPontaLivre = false)
         {
             var tabela = linha.CustoDasPecas;
             var custoRuim = linha.Pesos.PecaRuimNoBatente;
@@ -89,7 +90,7 @@ namespace JFSForge.Core.PrimeiraFiada.Regras.Preferencias
                     if (peca == null)
                         return (0, null);
 
-                    var sobra = PecaParaASobra(sobraForaCm, linha, configuracao);
+                    var sobra = PecaParaASobra(sobraForaCm, linha, configuracao, temPontaLivre);
                     if (sobra == null)
                         return (custoRuim, $"sobra de {sobraForaCm:0.#} cm no {nomeDoBatente} não vira uma peça boa (19, 34 ou 39)");
 
@@ -106,10 +107,10 @@ namespace JFSForge.Core.PrimeiraFiada.Regras.Preferencias
         /// que fica com junta + sobra − peça). Primeiro as que deixam a junta na faixa ideal; senão, na faixa aceita (último
         /// caso, paga "junta fora da faixa ideal"). Entre as possíveis, a de menor custo como sobra. Null se nenhuma serve.
         /// </summary>
-        public static (PecaDaLinha peca, double juntaCm, bool juntaNaFaixaIdeal)? PecaParaASobra(double sobraCm, LinhaDeBlocos linha, ConfiguracaoPrimeiraFiada configuracao)
+        public static (PecaDaLinha peca, double juntaCm, bool juntaNaFaixaIdeal)? PecaParaASobra(double sobraCm, LinhaDeBlocos linha, ConfiguracaoPrimeiraFiada configuracao, bool temPontaLivre = false)
         {
             var opcoes = configuracao.ForaDoModulo;
-            var possiveis = linha.Pecas
+            var possiveis = linha.PecasNoTrecho(temPontaLivre)
                 .Where(peca => linha.CustoDasPecas.Da(peca).SobraNoBatente != null)
                 .Select(peca => (peca, juntaCm: linha.JuntaCm + sobraCm - peca.ComprimentoCm))
                 .Where(item => opcoes.JuntaAceita(item.juntaCm))

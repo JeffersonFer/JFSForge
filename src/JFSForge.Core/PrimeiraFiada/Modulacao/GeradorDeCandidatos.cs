@@ -60,7 +60,7 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
                 return new Resultado(new[] { new Candidato(segmento, Array.Empty<PecaDaLinha>()) }, false);
 
             var blocoInteiro = linha.Principal(PapelPeca.Inteiro)!;
-            var pecasEspeciais = linha.Pecas.Where(peca => !peca.Cumpre(PapelPeca.Inteiro)).ToList();
+            var pecasEspeciais = linha.PecasNoTrecho(segmento.AlgumaPontaLivre).Where(peca => !peca.Cumpre(PapelPeca.Inteiro)).ToList();
             var limitePorPeca = pecasEspeciais.Select(peca => linha.CustoDasPecas.Da(peca.ComprimentoCm).MaximoPorTrecho).ToArray();
             var passoDoInteiro = blocoInteiro.ComprimentoCm + linha.JuntaCm;
 
@@ -174,7 +174,7 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
                     // Só a sobra que nenhuma combinação de peças fecha: menos que o menor passo (menor peça + junta; 5 cm na
                     // linha 14). Assim as juntas nunca fazem o papel de um 4 ou de um 9.
                     var linha = segmento.Linha;
-                    var menorPasso = linha.Pecas.Min(peca => peca.ComprimentoCm) + linha.JuntaCm;
+                    var menorPasso = linha.MenorComprimentoNoTrecho(segmento.AlgumaPontaLivre) + linha.JuntaCm;
                     if (Math.Abs(sobra) >= menorPasso - configuracao.Tolerancias.FechamentoCm)
                         break;
 

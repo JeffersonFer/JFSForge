@@ -1,3 +1,4 @@
+using JFSForge.Core.PrimeiraFiada.Linhas;
 using JFSForge.Core.PrimeiraFiada.Regras;
 using JFSForge.Core.PrimeiraFiada.Regras.Amarracao;
 
@@ -9,6 +10,9 @@ namespace JFSForge.Core.PrimeiraFiada.Configuracao
         public static DescricaoDeCampo De(FaixaValida faixa, bool inteiro = false)
             => new(faixa.Minimo, faixa.Maximo, faixa.Fabrica, faixa.Unidade, faixa.Descricao, inteiro);
     }
+
+    /// <summary>Uma linha de blocos, para a janela: Id (chave nas tabelas), nome e o comprimento do inteiro (que não se desliga).</summary>
+    public sealed record DescricaoDaLinha(string Id, string Nome, int ComprimentoDoInteiroCm);
 
     /// <summary>Uma regra (modulação ou amarração), para a janela listar com ligar/desligar.</summary>
     public sealed record DescricaoDeRegra(string Id, string Nome, string Descricao, string Tipo);
@@ -23,7 +27,8 @@ namespace JFSForge.Core.PrimeiraFiada.Configuracao
         IReadOnlyDictionary<string, DescricaoDeCampo> CamposDaPeca,
         IReadOnlyDictionary<string, DescricaoDeCampo> CamposDosPesos,
         IReadOnlyDictionary<string, DescricaoDeCampo> CamposDosLimites,
-        IReadOnlyList<DescricaoDeRegra> Regras);
+        IReadOnlyList<DescricaoDeRegra> Regras,
+        IReadOnlyList<DescricaoDaLinha> LinhasDeBlocos);
 
     /// <summary>
     /// Faixas, unidades e descrições de todos os campos numéricos e a lista de regras, para a janela de configurações.
@@ -31,7 +36,12 @@ namespace JFSForge.Core.PrimeiraFiada.Configuracao
     /// </summary>
     public static class CamposDaConfiguracao
     {
-        public static MetadadosDaJanela Metadados() => new(Numericos(), DaPeca(), DosPesos(), DosLimites(), Regras());
+        public static MetadadosDaJanela Metadados() => new(Numericos(), DaPeca(), DosPesos(), DosLimites(), Regras(), LinhasDeBlocos());
+
+        public static IReadOnlyList<DescricaoDaLinha> LinhasDeBlocos()
+            => RegistroDeLinhas.Todas
+                .Select(linha => new DescricaoDaLinha(linha.Id, linha.Nome, linha.Principal(PapelPeca.Inteiro)!.ComprimentoCm))
+                .ToList();
 
         public static IReadOnlyDictionary<string, DescricaoDeCampo> Numericos() => new Dictionary<string, DescricaoDeCampo>
         {
@@ -47,6 +57,8 @@ namespace JFSForge.Core.PrimeiraFiada.Configuracao
 
             ["CompletarFiadas.AlturaDoBlocoEspecialCm"] = DescricaoDeCampo.De(OpcoesDeCompletarFiadas.FaixaBlocoEspecial),
             ["CompletarFiadas.MenorBlocoEspecialCm"] = DescricaoDeCampo.De(OpcoesDeCompletarFiadas.FaixaMenorBloco),
+
+            ["Edicao.PausaNaEdicaoDeNosSegundos"] = DescricaoDeCampo.De(OpcoesDaEdicao.FaixaPausaNaEdicaoDeNos),
 
             ["Tolerancias.ParalelismoGraus"] = DescricaoDeCampo.De(Tolerancias.FaixaParalelismo),
             ["Tolerancias.AgrupamentoDeNosCm"] = DescricaoDeCampo.De(Tolerancias.FaixaAgrupamentoDeNos),

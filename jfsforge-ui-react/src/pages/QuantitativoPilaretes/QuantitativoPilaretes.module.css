@@ -1,0 +1,54 @@
+/* Só o que é desta tela; o visual comum vem de src/ui. */
+
+.acoesDaSecao {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* Paleta de amostras clicáveis (cor do grupo). */
+.paleta {
+  display: inline-flex;
+  gap: 6px;
+}
+
+.amostraBotao {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border-radius: 6px;
+  border: 2px solid transparent;
+  cursor: pointer;
+  transition: transform 0.08s ease, box-shadow 0.12s ease;
+}
+
+.amostraBotao:hover {
+  transform: scale(1.1);
+}
+
+.amostraAtiva {
+  border-color: var(--texto-forte);
+  box-shadow: 0 0 0 2px var(--superficie);
+}
+
+.faixas {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: flex-start;
+}
+
+/* Valor fixo (início da faixa), que não se edita. */
+.travado {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 6px;
+  font-variant-numeric: tabular-nums;
+  color: var(--texto-fraco);
+}
+
+.cadeadoMini {
+  font-size: 10px;
+  opacity: 0.7;
+}

@@ -1,0 +1,83 @@
+/* Só o que é desta tela; o visual comum vem de src/ui. */
+
+.cabecalhoDaLinha {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.legenda {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--texto-fraco);
+}
+
+.legendaItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* Célula de contagem: número + setinha de tendência. */
+.contagem {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.numero {
+  font-weight: 600;
+}
+
+.seta {
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.delta {
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.bom {
+  color: var(--destaque);
+}
+
+.ruim {
+  color: var(--erro);
+}
+
+.neutro {
+  color: var(--texto-fraco);
+}
+
+/* Momento (coluna de tempo) em tom suave. */
+.momento {
+  color: var(--texto-fraco);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.momentoAtual {
+  color: var(--texto-forte);
+  font-weight: 600;
+}
+
+/* Linha "módulo sempre em uso" na tabela de blocos. */
+.sempre {
+  color: var(--texto-fraco);
+  font-size: 12px;
+}
+
+.vazio {
+  padding: 18px 4px;
+  text-align: center;
+  color: var(--texto-fraco);
+  font-size: 13px;
+}

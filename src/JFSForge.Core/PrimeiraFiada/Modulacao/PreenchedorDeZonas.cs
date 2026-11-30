@@ -127,7 +127,7 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
             if (jaPreenchidas.TryGetValue(chave, out var guardadas))
                 return guardadas;
 
-            var resultado = comprimento < segmento.Linha.Pecas.Min(peca => peca.ComprimentoCm)
+            var resultado = comprimento < segmento.Linha.MenorComprimentoNoTrecho(segmento.AlgumaPontaLivre)
                 ? SemPeca(comprimento, inicio, fim, comVaos)
                 : ComPecas(comprimento, inicio, fim, vaos, quantas);
 

@@ -9,8 +9,8 @@ namespace JFSForge.Core.Tests.PrimeiraFiada
 {
     public class ModulacaoTests
     {
-        private static readonly LinhaDeBlocos BlocosDe14 = RegistroDeLinhas.PorId(Linha14.Id)!;
-        private static readonly LinhaDeBlocos BlocosDe19 = RegistroDeLinhas.PorId(Linha19.Id)!;
+        private static readonly LinhaDeBlocos BlocosDe14 = RegistroDeLinhas.PorId(Linha14x39.Id)!;
+        private static readonly LinhaDeBlocos BlocosDe19 = RegistroDeLinhas.PorId(Linha19x39.Id)!;
 
         private static ResultadoDaModulacao Modular(LinhaDeBlocos linha, double comprimento, TipoDePonta pontaDoInicio, TipoDePonta pontaDoFim,
                                                     ConfiguracaoPrimeiraFiada? configuracao = null)
@@ -20,6 +20,42 @@ namespace JFSForge.Core.Tests.PrimeiraFiada
 
         private static int[] ComprimentosEscolhidos(ResultadoDaModulacao resultado)
             => resultado.Escolhido!.Candidato.Pecas.Select(peca => peca.ComprimentoCm).ToArray();
+
+        [Fact]
+        public void PecaDesligada_NuncaApareceEntreOsNos()
+        {
+            // 299 fecha normalmente com 34 e/ou 4; desligados (D22), a linha precisa fechar sem eles.
+            var configuracao = ConfiguracaoPrimeiraFiada.Fabrica();
+            var pecas = configuracao.Linhas[Linha14x39.Id].Pecas;
+            pecas[34] = pecas[34] with { UsarEntreOsNos = false };
+            pecas[4] = pecas[4] with { UsarEntreOsNos = false };
+            var linha = configuracao.LinhaPorEspessura(14)!;
+
+            foreach (var (inicio, fim) in new[] { (TipoDePonta.Encontro, TipoDePonta.Encontro), (TipoDePonta.Canto, TipoDePonta.Canto), (TipoDePonta.Livre, TipoDePonta.Encontro) })
+            {
+                var resultado = Modular(linha, 299, inicio, fim, configuracao);
+                Assert.NotNull(resultado.Escolhido);
+                Assert.DoesNotContain(34, ComprimentosEscolhidos(resultado));
+                Assert.DoesNotContain(4, ComprimentosEscolhidos(resultado));
+            }
+        }
+
+        [Fact]
+        public void CompensadoresDesligados_JuntasAbsorvemASobra()
+        {
+            // Sem 4 e 9, a sobra pequena vai para as juntas em vez de virar compensador.
+            var configuracao = ConfiguracaoPrimeiraFiada.Fabrica();
+            var pecas = configuracao.Linhas[Linha14x39.Id].Pecas;
+            pecas[4] = pecas[4] with { UsarEntreOsNos = false };
+            pecas[9] = pecas[9] with { UsarEntreOsNos = false };
+            var linha = configuracao.LinhaPorEspessura(14)!;
+
+            var resultado = Modular(linha, 284, TipoDePonta.Encontro, TipoDePonta.Encontro, configuracao);
+
+            Assert.NotNull(resultado.Escolhido);
+            Assert.DoesNotContain(4, ComprimentosEscolhidos(resultado));
+            Assert.DoesNotContain(9, ComprimentosEscolhidos(resultado));
+        }
 
         [Fact]
         public void SoInteiros_QuandoFechaNoModulo()
@@ -157,7 +193,7 @@ namespace JFSForge.Core.Tests.PrimeiraFiada
         public void NoveNuncaEncostadoNo54DoTOuDaCruz()
         {
             // Pé do T / parede que para na cruz: a ponta encosta no 54. 89 = 39 + 39 + 9 (+2 juntas): o 9 não pode ficar ali.
-            var linha = Core.PrimeiraFiada.Linhas.RegistroDeLinhas.PorId("14")!;
+            var linha = Core.PrimeiraFiada.Linhas.RegistroDeLinhas.PorId(Core.PrimeiraFiada.Linhas.Linha14x39.Id)!;
             foreach (var tipoDoNo in new[] { TipoDeNo.T, TipoDeNo.Cruz })
             {
                 var segmento = new SegmentoDeModulacao(linha, 89, TipoDePonta.Encontro, TipoDePonta.Encontro, "teste",
@@ -175,7 +211,7 @@ namespace JFSForge.Core.Tests.PrimeiraFiada
         [Fact]
         public void NoveEncostadoNaQuinaEhRarissimo_QuatroEhPermitido()
         {
-            var linha = Core.PrimeiraFiada.Linhas.RegistroDeLinhas.PorId("14")!;
+            var linha = Core.PrimeiraFiada.Linhas.RegistroDeLinhas.PorId(Core.PrimeiraFiada.Linhas.Linha14x39.Id)!;
             PecaDaLinha Peca(int comprimento) => linha.PorComprimento(comprimento)!;
             var regra = new Core.PrimeiraFiada.Regras.Preferencias.PecaEncostadaNaQuina();
             var contexto = new ContextoDeAvaliacao(null!, ConfiguracaoPrimeiraFiada.Fabrica());
@@ -195,7 +231,7 @@ namespace JFSForge.Core.Tests.PrimeiraFiada
         public void QuatroPodeFicarNaAmarracaoDoL()
         {
             // Ponta que para num L: o 4 encostado perpendicular ao bloco que entra no nó não é empurrado para o meio.
-            var linha = Core.PrimeiraFiada.Linhas.RegistroDeLinhas.PorId("14")!;
+            var linha = Core.PrimeiraFiada.Linhas.RegistroDeLinhas.PorId(Core.PrimeiraFiada.Linhas.Linha14x39.Id)!;
             var segmento = new SegmentoDeModulacao(linha, 44, TipoDePonta.Encontro, TipoDePonta.Encontro, "teste",
                                                    noDoInicio: TipoDeNo.L, noDoFim: TipoDeNo.L);
             var resultado = AvaliadorDeModulacao.Modular(segmento, ConfiguracaoPrimeiraFiada.Fabrica());

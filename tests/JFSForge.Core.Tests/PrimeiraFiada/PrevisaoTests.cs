@@ -74,7 +74,7 @@ namespace JFSForge.Core.Tests.PrimeiraFiada
         [Fact]
         public void JuntaAPrumo_ContaJuntasAMenosDe3Cm()
         {
-            var blocos = Core.PrimeiraFiada.Linhas.RegistroDeLinhas.PorId("14")!;
+            var blocos = Core.PrimeiraFiada.Linhas.RegistroDeLinhas.PorId(Core.PrimeiraFiada.Linhas.Linha14x39.Id)!;
             var contexto = new ContextoDeAmarracao(blocos, new[] { 39.5, 79.5 }, new[] { 40.5, 99.5 }, ConfiguracaoPrimeiraFiada.Fabrica());
 
             Assert.Equal(1 * blocos.Pesos.JuntaAPrumo, new JuntaAPrumo().Avaliar(contexto).Custo); // uma junta a prumo

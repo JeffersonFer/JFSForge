@@ -90,7 +90,44 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
         public static ResultadoDaModulacao Modular(SegmentoDeModulacao segmento, ConfiguracaoPrimeiraFiada configuracao, bool acertarBatentes = true)
         {
             var geracao = GeradorDeCandidatos.Gerar(segmento, configuracao, acertarBatentes);
-            return Avaliar(segmento, configuracao, geracao.Candidatos, geracao.Truncado);
+            var resultado = Avaliar(segmento, configuracao, geracao.Candidatos, geracao.Truncado);
+
+            // Trecho ficaria vazio com os blocos em uso: libera todos os blocos só para este trecho (fallback) e avisa no fim.
+            if (resultado.Escolhido == null && segmento.ComprimentoCm > configuracao.Tolerancias.FechamentoCm)
+            {
+                var linhaLiberada = segmento.Linha.ComTodosOsBlocosEmUso();
+                if (!ReferenceEquals(linhaLiberada, segmento.Linha))
+                {
+                    var segmentoLiberado = segmento.ComLinha(linhaLiberada);
+                    var geracaoLiberada = GeradorDeCandidatos.Gerar(segmentoLiberado, configuracao, acertarBatentes);
+                    var resultadoLiberado = Avaliar(segmentoLiberado, configuracao, geracaoLiberada.Candidatos, geracaoLiberada.Truncado);
+                    if (resultadoLiberado.Escolhido != null)
+                        return resultadoLiberado.ComAviso($"{segmento.Descricao}: trecho resolvido liberando blocos fora de uso.");
+                }
+            }
+
+            return resultado;
+        }
+
+        /// <summary>
+        /// Tira os repetidos que a fusão criou. Só os fundidos podem repetir (o gerador já não repete): a comparação completa
+        /// só é feita para eles e para os não fundidos com as mesmas peças.
+        /// </summary>
+        private static IReadOnlyList<Candidato> SemRepetidosDaFusao(IReadOnlyList<Candidato> candidatos)
+        {
+            var fundidos = candidatos.Where(candidato => candidato.FoiFundido).ToList();
+            if (fundidos.Count == 0)
+                return candidatos;
+
+            // A chave das peças (texto) só é montada para quem tem a mesma quantidade de peças de algum fundido.
+            var quantidadesDosFundidos = fundidos.Select(candidato => candidato.Quantidade).ToHashSet();
+            var pecasDosFundidos = fundidos.Select(candidato => Candidato.ChaveDasPecas(candidato.Pecas)).ToHashSet();
+            bool PodeSerRepetido(Candidato candidato)
+                => candidato.FoiFundido
+                || (quantidadesDosFundidos.Contains(candidato.Quantidade) && pecasDosFundidos.Contains(Candidato.ChaveDasPecas(candidato.Pecas)));
+
+            var vistos = new HashSet<string>();
+            return candidatos.Where(candidato => !PodeSerRepetido(candidato) || vistos.Add(candidato.Assinatura())).ToList();
         }
 
         /// <summary>Aplica as regras a candidatos já montados (ex.: a 2ª fiada defasada, D18) e escolhe o de menor custo.</summary>
@@ -98,7 +135,9 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
                                                    IReadOnlyList<Candidato> candidatos, bool truncado = false)
         {
             var avisos = new List<string>();
-            var geracao = new GeradorDeCandidatos.Resultado(candidatos, truncado);
+            // D25: a fusão (34 + 4 = 39) faz candidatos diferentes ficarem iguais; repetidos tomariam o lugar de alternativas
+            // entre os melhores (que o planejador usa para a amarração com a 2ª fiada).
+            var geracao = new GeradorDeCandidatos.Resultado(SemRepetidosDaFusao(candidatos), truncado);
 
             if (geracao.Truncado)
                 avisos.Add($"{segmento.Descricao}: limite de {GeradorDeCandidatos.MaximoDeCandidatos} candidatos atingido; a escolha pode não ser a melhor.");

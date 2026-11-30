@@ -142,7 +142,7 @@ já pensada para a amarração das fiadas de cima.
 - A janela de configurações (D9) lista as regras do registro automaticamente: ligar/desligar e ajustar peso.
 - Cada regra testável isoladamente; o relatório mostra, por trecho, quais regras decidiram a escolha.
 - **Revisão com o usuário (1ª rodada)** — organização para manutenção (ver `Regras/LEIA-ME.md`):
-  - A preferência das peças virou **tabela de números no arquivo da linha** (`Linha14.CustoDasPecas`): custo de cada peça
+  - A preferência das peças virou **tabela de números no arquivo da linha** (`Linha14x39.CustoDasPecas`): custo de cada peça
     no trecho, na quina do L e na ponta livre; peça proibida na quina = `null`; aviso; máximo por trecho.
   - Ordem combinada (linha 14): **39** (alvo) → **34 e 4** (o mínimo possível; o 34 também como enchimento) → **9**
     (último caso) → **54 na quina do L** (raro) → **19 no trecho** (quase nunca, com aviso). O **19 é a peça da ponta
@@ -270,7 +270,8 @@ Core/PrimeiraFiada/
 - **Compensadores vão para dentro do vão**, onde somem no recorte — mas sempre com moderação, em qualquer lugar da
   modulação. Janelas também puxam compensadores para baixo delas por padrão (configurável).
 - **Vão perto de um nó** (a distância entre o nó e o batente é menor que um 19 com a junta): ali valem compensadores e
-  combinações deles — portas a 5, 10 ou 15 cm do nó são comuns.
+  combinações deles — portas a 5, 10 ou 15 cm do nó são comuns. *(D24: combinações sim, mas nunca dois compensadores colados —
+  sem bloco entre eles, a sobra vai para as juntas.)*
 - **Ajuste de juntas para acertar o batente**: só na junta ao lado da peça do batente; se passar de 2 cm, distribui
   pelas juntas da zona de fora (como D16). Nos dois casos a parede é pintada (D16). A maioria dos vãos já fecha com a
   modulação; os que não fecham se comportam bem com juntas variáveis.
@@ -297,7 +298,7 @@ Core/PrimeiraFiada/
   **C ✅ regras** — lugares novos da peça `NoBatente` e `NoVao` (colunas na tabela, lidas por
   `CustoDasPecasNoTrecho`); regra `PecaNoBatente` (sobra do recorte vira 19/34/39 se a diferença couber na junta
   ideal; senão `PecaRuimNoBatente` = 500 com aviso, sem eliminar); dentro de vão que corta a fiada e no espaço de vão
-  colado no nó não valem "fora do meio", "ao lado do 54", "compensadores vizinhos" e "encostada na quina"; juntas
+  colado no nó não valem "fora do meio", "ao lado do 54" e "encostada na quina" ("compensadores vizinhos" passou a valer em todo lugar, D24); juntas
   dentro de vão que corta a fiada não contam na amarração; opção `Aberturas.CompensadoresSobJanelas` (padrão ligada);
   formato da configuração 2 (gravações antigas recebem as colunas novas de fábrica). **D ✅ gerador** — `GeradorComVaos`
   soma candidatos ao gerador do trecho inteiro: corta o trecho nos batentes (âncoras) em zonas de fora e de dentro do
@@ -380,6 +381,75 @@ Core/PrimeiraFiada/
   `CoresDaEdicao` (guarda a sobreposição original), `PlanejamentoDasFiadas` (cálculo da 1ª e da 2ª sobre o modelo,
   agora comum aos botões 1ª Fiada, 2ª Fiada e Edição), configuração `Edicao.Fluxo`.
 
+### D21 — 1ª Fiada em três variações: todas juntas, pela parede inicial, pela ordem
+- O botão **1ª Fiada** vira um botão com lista (o último usado fica em cima):
+  - **1ª Fiada** — a de sempre: todas as paredes calculadas juntas, com a otimização de quem passa (D15).
+  - **1ª Fiada pela parede inicial** — seleciona as paredes e clica a **inicial**; a ordem **espalha pelos encontros**:
+    a inicial, as que encostam nela (na ordem dos encontros ao longo dela), as que encostam nessas… (busca em largura,
+    Core `Nos/OrdemPelaParedeInicial`). Grupo que não encosta continua pela parede mais perto das já feitas.
+  - **1ª Fiada pela ordem** — clica as paredes na ordem desejada (como a Edição).
+- Nas duas novas, **cada parede é lançada sozinha, na ordem**, e vira restrição para a próxima (D5): quem passa em
+  cada encontro é decidido pela parede que chegou primeiro. Cores da Edição (azul = esperando, verde = pronta; no fim
+  as fora do módulo ficam vermelhas).
+- Paredes que já têm 1ª fiada: a pergunta Processar/Pular de sempre (D4); as puladas saem da ordem e viram vizinhas.
+- **Relatório no fim, com os blocos já no modelo para conferir**: manter a 1ª; manter e lançar a 2ª prevista (gerada
+  sobre a 1ª lançada, todas juntas, como o botão 2ª Fiada); copiar o relatório (com o cálculo de cada parede); ou
+  **fechar = desfazer tudo**. Tudo num TransactionGroup: um Ctrl+Z desfaz.
+- **Implementado** (falta o teste no Revit): `PrimeiraFiadaPelaParedeInicialCommand`, `PrimeiraFiadaPelaOrdemCommand`,
+  `PrimeiraFiadaEmSequencia` (fluxo comum), `ParedesEmSequencia` (cliques, cores e resumo, comuns também à Edição).
+
+### D22 — Linha = espessura × comprimento; blocos desligados entre os nós
+- A linha de blocos passa a ser identificada por **espessura × comprimento do bloco**: `14x39` (Linha 14 × 39) e
+  `19x39` (Linha 19 × 39), arquivos `Linha14x39` e `Linha19x39`. Prepara a **14 × 29**, que entra como outra linha
+  com a mesma espessura. Formato 4 da configuração: o que foi gravado como `"14"`/`"19"` (tabelas e catálogo) passa
+  para o Id novo na leitura, com os ajustes do usuário.
+- **Blocos em uso** (seção nova em Geral, por linha): cada peça tem `UsarEntreOsNos` (tabela de peças). Desligada, a
+  peça **nunca é colocada entre os nós**: trecho, quina do L, ponta livre, faceando ou sobra no batente, vão. Os
+  geradores usam `LinhaDeBlocos.PecasEntreOsNos`. Continua: a **peça fixa do nó** (54 do T/cruz) e a leitura de blocos
+  já lançados. O **inteiro nunca é desligado** (a validação religa).
+- Sem os compensadores, a sobra que só eles fechariam vai para as juntas (distribuir nas juntas usa a menor peça em
+  uso) ou para a folga, conforme "Fora do módulo".
+- **Em aberto (quando entrar a 14 × 29):** como escolher entre duas linhas da mesma espessura — hoje
+  `RegistroDeLinhas.PorEspessura` pega a primeira registrada.
+
+### D23 — Edição de nós: inverter a amarração entre duas paredes
+- Botão **Edição de Nós** (painel Blocos): clica **duas paredes** e a amarração dos nós entre elas é invertida — no L
+  passa a outra parede; no T troca cabeça por pé (o **54 muda de parede**); na cruz passa o outro par (o mesmo inverso
+  da 2ª fiada, `InversaoDeQuemPassa`). Um par por execução.
+- Que nós (`Nos/NosParaInverter`): se as duas se encontram, os nós entre elas; se não, **os nós de cada uma com a(s)
+  parede(s) que encontra(m) as duas** (a terceira que liga). Continuação, ponta livre e nó irregular não têm amarração.
+- Cada nó, na vez dele: a vista **aproxima o nó**, as paredes dele ficam **azuis**, espera, **todas as paredes do nó**
+  são refeitas e ficam **verdes**, espera. A pausa fica em Configurações › Fiada › Edição (**0 = sem pausa**; fábrica
+  1,5 s). No fim as cores voltam (fora do módulo = vermelho) e o zoom volta ao de antes.
+- Ao refazer (`Existentes/DecisaoComNoInvertido`): o nó alvo fica com o inverso do que está no modelo (sem blocos ali:
+  o inverso da regra); **os outros nós ficam como estão no modelo**, para só o alvo mudar. Se as paredes tinham 2ª
+  fiada, ela é **refeita sobre a 1ª nova**.
+- Resumo no fim (quem passava → quem passa, blocos por nó). Tudo num TransactionGroup: um Ctrl+Z desfaz.
+- **Variação em sequência** (o botão vira lista, como a 1ª Fiada): clica várias paredes até o Esc (ficam azuis); os nós
+  de cada parede com a seguinte (pela mesma regra de duas paredes) e depois os nós entre outras clicadas (ex.: a última
+  fechando com a primeira) são invertidos um atrás do outro, cada nó uma vez (`NosParaInverter.EscolherEmSequencia`).
+- **Implementado** (falta o teste no Revit): `EdicaoDeNosCommand` (fluxo comum), `EdicaoDeNosEmSequenciaCommand`, `EdicaoDeNo`.
+
+### D24 — Compensadores nunca lado a lado, também nas aberturas; 4 e 9 mais raros
+- A regra **Compensadores nunca vizinhos** perdeu as exceções das aberturas (dentro do vão de porta, onde somem no
+  recorte, e no espaço de um vão colado no nó): causavam problemas no teste. Agora vale em todo lugar — precisando de
+  dois ou mais compensadores, eles **alternam com blocos entre eles**; sem como alternar, a sobra vai para as juntas
+  (fora do módulo, pintado).
+- **4 e 9 um pouco mais raros** (tabela da linha 14 × 39 e da 19 × 39): 4 no trecho 10 → 15 e no vão 5 → 10; 9 no
+  trecho 30 → 40 e no vão 10 → 15. Ordem: 39 → 34 → 4 → 9.
+- Formato 5 da configuração: quem tinha os custos de fábrica antigos do 4 e do 9 recebe os novos; custo mudado pelo
+  usuário fica.
+- **Implementado** (falta o teste no Revit): `CompensadoresNuncaVizinhos`, tabelas das linhas, `AjustesDaLinha.AtualizarCustosDosCompensadores`.
+
+### D25 — 34 ao lado de 4 vira um 39
+- Regra do usuário: **sempre que um 34 ficar encostado num 4, os dois viram um 39** (34 + junta de 1 + 4 = 39), em
+  qualquer ordem e em qualquer lugar (trecho, quina, batente, vão, 2ª fiada defasada).
+- A linha declara as fusões (`LinhaDeBlocos.Fusoes`; linha 14 × 39: `FusaoDePecas(34, 4, 39)`) e o próprio
+  `Candidato` as aplica ao ser montado, então vale para todos os geradores. O 39 começa onde a primeira peça começava;
+  se a junta entre as duas não era a nominal, a diferença vai para a junta seguinte e nenhuma outra peça sai do lugar.
+- A fusão deixa candidatos iguais; o avaliador tira os repetidos (`Candidato.Assinatura`), senão eles tomam o lugar
+  das alternativas que o planejador usa para amarrar com a 2ª fiada (apareceu como junta a prumo no teste).
+- **Implementado** (falta o teste no Revit). Blocos já lançados só mudam quando a parede for refeita.
 
 ## Convenções de código
 
@@ -404,7 +474,7 @@ Core/PrimeiraFiada/
 | 8. Versão sempre ligada | pendente |
 
 ### Etapa 1 — o que existe
-- `src/JFSForge.Core/PrimeiraFiada/Linhas/`: `PapelPeca`, `PecaDaLinha`, `LinhaDeBlocos`, `Linha14`, `Linha19`, `RegistroDeLinhas`.
+- `src/JFSForge.Core/PrimeiraFiada/Linhas/`: `PapelPeca`, `PecaDaLinha`, `LinhaDeBlocos`, `Linha14x39`, `Linha19x39`, `RegistroDeLinhas`.
 - `src/JFSForge.Core/PrimeiraFiada/Catalogo/CatalogoDeTipos.cs`: fábrica a partir das linhas; completa peças ausentes.
 - `src/JFSForge.Core/PrimeiraFiada/Configuracao/`: `ConfiguracaoPrimeiraFiada` (+ opções e `Tolerancias` com `FaixaValida`),
   `ConfiguracaoSerializador` (JSON por cima da fábrica, nunca lança exceção, avisa correções).

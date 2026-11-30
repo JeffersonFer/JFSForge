@@ -79,6 +79,10 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
 
         public bool AlgumaPontaLivre => PontaInicio == TipoDePonta.Livre || PontaFim == TipoDePonta.Livre;
 
+        /// <summary>O mesmo segmento com outra linha de blocos (ex.: liberar todos os blocos no fallback de trecho vazio).</summary>
+        public SegmentoDeModulacao ComLinha(LinhaDeBlocos linha)
+            => new(linha, ComprimentoCm, PontaInicio, PontaFim, Descricao, NoDoInicio, NoDoFim, Vaos, NumeroDaFiada);
+
         /// <summary>
         /// A ponta para encostada, perpendicular, no 54 da outra parede: encontro num T (esta é o pé) ou numa cruz
         /// (esta é a que para) — nesses encontros a parede que passa leva o 54 centrado.

@@ -35,6 +35,9 @@ namespace JFSForge.Revit.Services.PrimeiraFiada
         public static double EmUnidadesInternas(double valorEmCentimetros)
             => UnitUtils.ConvertToInternalUnits(valorEmCentimetros, UnitTypeId.Centimeters);
 
+        /// <summary>Id do eixo de uma parede: o ElementId em texto (é como as paredes aparecem no Core).</summary>
+        public static string IdDoEixo(Wall parede) => parede.Id.Value.ToString();
+
         /// <summary>Converte a parede; devolve null (e um aviso) se ela não puder ser usada.</summary>
         public static ParedeLida? Ler(Wall parede, List<string> avisos)
         {
@@ -70,7 +73,7 @@ namespace JFSForge.Revit.Services.PrimeiraFiada
             var fim = linhaDeLocalizacao.GetEndPoint(1) + correcaoAteONucleo;
 
             var eixo = new EixoDeParede(
-                parede.Id.Value.ToString(),
+                IdDoEixo(parede),
                 new Vetor2(EmCentimetros(inicio.X), EmCentimetros(inicio.Y)),
                 new Vetor2(EmCentimetros(fim.X), EmCentimetros(fim.Y)),
                 Math.Round(EmCentimetros(larguraDoNucleo), 2),

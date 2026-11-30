@@ -2,14 +2,14 @@ namespace JFSForge.Core.PrimeiraFiada.Linhas
 {
     /// <summary>
     /// Uma linha (família) de blocos: espessura, módulo, junta e as peças disponíveis (a altura da fiada fica na configuração).
-    /// Cada linha é declarada num arquivo próprio (ex.: <see cref="Linha14"/>) e registrada em <see cref="RegistroDeLinhas"/> (D14).
+    /// Cada linha é declarada num arquivo próprio (ex.: <see cref="Linha14x39"/>) e registrada em <see cref="RegistroDeLinhas"/> (D14).
     /// </summary>
     /// <remarks>
     /// Todas as medidas em centímetros. Os comprimentos das peças são nominais (sem a junta).
     /// </remarks>
     public sealed class LinhaDeBlocos
     {
-        /// <summary>Identificador estável usado em configurações gravadas (ex.: "14"). Não mudar depois de publicado.</summary>
+        /// <summary>Identificador estável usado em configurações gravadas (ex.: "14x39"). Não mudar depois de publicado.</summary>
         public string Id { get; }
 
         public string Nome { get; }
@@ -33,6 +33,12 @@ namespace JFSForge.Core.PrimeiraFiada.Linhas
 
         /// <summary>Limites do gerador de candidatos (quantas combinações testar).</summary>
         public LimitesDoGerador Limites { get; init; } = new();
+
+        /// <summary>
+        /// Pares de peças que, lado a lado, viram uma peça só (D25; linha 14 × 39: 34 + 4 = 39, porque 34 + 1 + 4 = 39).
+        /// Aplicadas em todo candidato (<see cref="Modulacao.Candidato"/>), em qualquer ordem do par.
+        /// </summary>
+        public IReadOnlyList<FusaoDePecas> Fusoes { get; init; } = Array.Empty<FusaoDePecas>();
 
         /// <summary>Regras que só valem para esta linha (somadas às regras gerais).</summary>
         public IReadOnlyList<Regras.IRegraDeModulacao> RegrasProprias { get; }
@@ -82,6 +88,52 @@ namespace JFSForge.Core.PrimeiraFiada.Linhas
         /// <summary>Peças que cumprem o papel, da maior para a menor (vazio se a linha não tem esse papel).</summary>
         public IReadOnlyList<PecaDaLinha> ComPapel(PapelPeca papel) => Pecas.Where(peca => peca.Cumpre(papel)).ToList();
 
+        /// <summary>
+        /// Peças que podem ser colocadas entre os nós (D22): todas menos as desligadas na configuração (o inteiro sempre entra).
+        /// É o que os geradores usam; a peça fixa do nó (54 do T) e a leitura de blocos existentes usam <see cref="Pecas"/>.
+        /// </summary>
+        /// <remarks>Calculada uma vez: a linha não muda depois de criada (os ajustes criam outra, em <see cref="ComAjustes"/>).</remarks>
+        public IReadOnlyList<PecaDaLinha> PecasEntreOsNos
+            => pecasEntreOsNos ??= Pecas.Where(peca => peca.Cumpre(PapelPeca.Inteiro) || CustoDasPecas.Da(peca).UsarEntreOsNos).ToList();
+
+        private IReadOnlyList<PecaDaLinha>? pecasEntreOsNos;
+
+        /// <summary>
+        /// Peças que podem ser colocadas nas pontas soltas (trechos com extremidade livre): todas menos as desligadas na
+        /// configuração para esse lugar (o inteiro sempre entra). Independente de <see cref="PecasEntreOsNos"/>.
+        /// </summary>
+        public IReadOnlyList<PecaDaLinha> PecasNasPontasSoltas
+            => pecasNasPontasSoltas ??= Pecas.Where(peca => peca.Cumpre(PapelPeca.Inteiro) || CustoDasPecas.Da(peca).UsarNasPontasSoltas).ToList();
+
+        private IReadOnlyList<PecaDaLinha>? pecasNasPontasSoltas;
+
+        /// <summary>Peças permitidas num trecho conforme o tipo: com extremidade livre usa as pontas soltas; entre dois nós usa as de entre os nós.</summary>
+        public IReadOnlyList<PecaDaLinha> PecasNoTrecho(bool temPontaLivre) => temPontaLivre ? PecasNasPontasSoltas : PecasEntreOsNos;
+
+        /// <summary>Menor peça que pode ser colocada entre os nós (o menor passo que uma combinação de peças fecha).</summary>
+        public int MenorComprimentoEntreOsNosCm => PecasEntreOsNos[^1].ComprimentoCm;
+
+        /// <summary>Menor peça que pode ser colocada no trecho, conforme o tipo (com extremidade livre ou entre dois nós).</summary>
+        public int MenorComprimentoNoTrecho(bool temPontaLivre) => PecasNoTrecho(temPontaLivre)[^1].ComprimentoCm;
+
+        /// <summary>
+        /// A mesma linha com todas as peças em uso (entre os nós e nas pontas soltas). Usada no fallback de trecho vazio:
+        /// quando os blocos em uso não fecham o trecho, libera todos só para ele. Se já estão todos em uso, devolve ela mesma.
+        /// </summary>
+        public LinhaDeBlocos ComTodosOsBlocosEmUso()
+            => PecasEntreOsNos.Count == Pecas.Count && PecasNasPontasSoltas.Count == Pecas.Count
+                ? this
+                : ComAjustes(CustoDasPecas.ComTodosEmUso(), Pesos, Limites);
+
+        /// <summary>A peça em que as duas viram quando encostadas (D25), ou null se a linha não as funde.</summary>
+        public PecaDaLinha? PecaFundida(int primeiroCm, int segundoCm)
+        {
+            foreach (var fusao in Fusoes)
+                if (fusao.Junta(primeiroCm, segundoCm))
+                    return PorComprimento(fusao.Resultado);
+            return null;
+        }
+
         public bool Tem(PapelPeca papel) => Pecas.Any(peca => peca.Cumpre(papel));
 
         /// <summary>Maior peça com o papel, ou null se a linha não tem esse papel.</summary>
@@ -96,6 +148,7 @@ namespace JFSForge.Core.PrimeiraFiada.Linhas
                 CustoDasPecas = custoDasPecas,
                 Pesos = pesos,
                 Limites = limites,
+                Fusoes = Fusoes,
             };
 
         public override string ToString() => $"Linha {Id} ({EspessuraCm} cm)";

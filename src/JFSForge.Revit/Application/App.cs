@@ -29,27 +29,57 @@ public class App : IExternalApplication
                 "Exibe as notas da versão atual do JFS Forge",
                 "NotasDaVersao32.png", "NotasDaVersao16.png");
 
-            CreateButton(application, "JFS-Alvenaria", "Paredes", "AgruparParedesButton",
+            CreateButton(application, "JFS-Alvenaria", "Grupos", "AgruparParedesButton",
                 "Agrupar\nElementos", "JFSForge.Revit.Commands.AgruparParedesCommand",
                 "Agrupa elementos de alvenaria estrutural relacionados a uma parede",
                 "AgruparParedes32.png", "AgruparParedes16.png");
 
-            // Painel Blocos, na ordem do trabalho: 1ª → 2ª → completar → limpar → compatibilizar; configurar por último.
+            // Placeholder: a edição de grupos será desenvolvida depois (botão sem lógica, só o tooltip).
+            CreateButton(application, "JFS-Alvenaria", "Grupos", "EditarGrupoButton",
+                "Edição", "JFSForge.Revit.Commands.EditarGrupoCommand",
+                "Editar Grupo",
+                "Edicao32.png", "Edicao16.png");
+
+            // Painel Blocos, na ordem do trabalho: 1ª+2ª → 1ª → 2ª → completar → limpar → compatibilizar; configurar por último.
             // Ícones: fonte editável em resources\icons\ribbon\svg.
-            CreateButton(application, "JFS-Alvenaria", "Blocos", "PrimeiraFiadaButton",
-                "1ª Fiada", "JFSForge.Revit.Commands.PrimeiraFiadaCommand",
-                "Calcula a 1ª fiada das paredes estruturais selecionadas, mostra o relatório e lança os blocos",
-                "PrimeiraFiada32.png", "PrimeiraFiada16.png");
+            // 1ª + 2ª juntas, três variações (D21) num botão com lista; o último usado fica em cima. A 2ª é a definitiva defasada.
+            // Ordem: parede inicial (mais eficiente) → pela ordem → todas juntas.
+            CreateSplitButton(application, "JFS-Alvenaria", "Blocos", "PrimeiraESegundaFiadaSplit", "1ª + 2ª Fiada",
+                ("PrimeiraESegundaFiadaPelaParedeInicialButton", "1ª + 2ª pela\nparede inicial", "JFSForge.Revit.Commands.PrimeiraESegundaFiadaPelaParedeInicialCommand",
+                    "Lança a 1ª parede por parede a partir da inicial e, em seguida, a 2ª definitiva defasada. Lançamento direto, sem relatório",
+                    "PrimeiraFiadaPelaParedeInicial32.png", "PrimeiraFiadaPelaParedeInicial16.png"),
+                ("PrimeiraESegundaFiadaPelaOrdemButton", "1ª + 2ª\npela ordem", "JFSForge.Revit.Commands.PrimeiraESegundaFiadaPelaOrdemCommand",
+                    "Clica as paredes na ordem; lança a 1ª parede por parede e, em seguida, a 2ª definitiva defasada. Lançamento direto, sem relatório",
+                    "PrimeiraFiadaPelaOrdem32.png", "PrimeiraFiadaPelaOrdem16.png"),
+                ("PrimeiraESegundaFiadaButton", "1ª + 2ª\nFiada", "JFSForge.Revit.Commands.PrimeiraESegundaFiadaCommand",
+                    "Lança a 1ª fiada (todas as paredes juntas, com relatório) e, em seguida, a 2ª definitiva defasada sobre ela",
+                    "PrimeiraESegundaFiada32.png", "PrimeiraESegundaFiada16.png"));
+
+            // 1ª Fiada com três variações (D21) num botão com lista; o último usado fica em cima.
+            // Ordem: parede inicial (mais eficiente) → pela ordem → todas juntas.
+            CreateSplitButton(application, "JFS-Alvenaria", "Blocos", "PrimeiraFiadaSplit", "1ª Fiada",
+                ("PrimeiraFiadaPelaParedeInicialButton", "1ª Fiada pela\nparede inicial", "JFSForge.Revit.Commands.PrimeiraFiadaPelaParedeInicialCommand",
+                    "Seleciona as paredes e clica a inicial: a modulação começa nela e espalha pelos encontros, parede por parede",
+                    "PrimeiraFiadaPelaParedeInicial32.png", "PrimeiraFiadaPelaParedeInicial16.png"),
+                ("PrimeiraFiadaPelaOrdemButton", "1ª Fiada\npela ordem", "JFSForge.Revit.Commands.PrimeiraFiadaPelaOrdemCommand",
+                    "Clica as paredes na ordem em que devem ser moduladas: cada uma segue os blocos das anteriores",
+                    "PrimeiraFiadaPelaOrdem32.png", "PrimeiraFiadaPelaOrdem16.png"),
+                ("PrimeiraFiadaButton", "1ª Fiada", "JFSForge.Revit.Commands.PrimeiraFiadaCommand",
+                    "Calcula a 1ª fiada das paredes estruturais selecionadas, todas juntas, mostra o relatório e lança os blocos",
+                    "PrimeiraFiada32.png", "PrimeiraFiada16.png"));
 
             CreateButton(application, "JFS-Alvenaria", "Blocos", "SegundaFiadaButton",
                 "2ª Fiada", "JFSForge.Revit.Commands.SegundaFiadaCommand",
                 "Gera a 2ª fiada das paredes selecionadas sobre a 1ª fiada que já está no modelo",
                 "SegundaFiada32.png", "SegundaFiada16.png");
 
-            CreateButton(application, "JFS-Alvenaria", "Blocos", "EdicaoButton",
-                "Edição", "JFSForge.Revit.Commands.EdicaoCommand",
-                "Refaz a 1ª e/ou a 2ª fiada parede por parede, na ordem dos cliques (azul = escolhida, verde = pronta)",
-                "Edicao32.png", "Edicao16.png");
+            CreateSplitButton(application, "JFS-Alvenaria", "Blocos", "EdicaoDeNosSplit", "Edição de Nós",
+                ("EdicaoDeNosButton", "Edição\nde Nós", "JFSForge.Revit.Commands.EdicaoDeNosCommand",
+                    "Clique duas paredes: a amarração dos nós entre elas é invertida (no T e na cruz o 54 troca de parede) e as paredes são refeitas. Se não se encontram, inverte os nós de cada uma com a parede que liga as duas",
+                    "EdicaoDeNos32.png", "EdicaoDeNos16.png"),
+                ("EdicaoDeNosEmSequenciaButton", "Edição de Nós\nem sequência", "JFSForge.Revit.Commands.EdicaoDeNosEmSequenciaCommand",
+                    "Clique várias paredes, Esc termina: os nós entre cada parede e a seguinte (e os que fecham entre as clicadas) são invertidos um atrás do outro",
+                    "EdicaoDeNosEmSequencia32.png", "EdicaoDeNosEmSequencia16.png"));
 
             CreateButton(application, "JFS-Alvenaria", "Blocos", "CompletarFiadasButton",
                 "Completar\nFiadas", "JFSForge.Revit.Commands.CompletarFiadasCommand",
@@ -65,6 +95,11 @@ public class App : IExternalApplication
                 "Compatibilizar", "JFSForge.Revit.Commands.CompatibilizadorBlocos",
                 "Verifica aberturas nas paredes e compatibiliza os blocos que ficam parcialmente atravessados",
                 "CompatibilizarBlocos32.png", "CompatibilizarBlocos16.png");
+
+            CreateButton(application, "JFS-Alvenaria", "Blocos", "AcompanharButton",
+                "Acompanhar", "JFSForge.Revit.Commands.AcompanharCommand",
+                "Acompanha o quantitativo de blocos do modelo ao longo do tempo e liga/desliga os blocos em uso (entre nós e pontas soltas)",
+                "Acompanhar32.png", "Acompanhar16.png");
 
             CreateButton(application, "JFS-Alvenaria", "Blocos", "ConfigurarPrimeiraFiadaButton",
                 "Configurar", "JFSForge.Revit.Commands.ConfigurarPrimeiraFiadaCommand",
@@ -90,6 +125,11 @@ public class App : IExternalApplication
                 "Pilarete\nAlvest", "JFSForge.Revit.Commands.GrautearPeloCadCommand",
                 "Lê os blocos do Alvest importados no projeto e cria os grautes verticais nos septos correspondentes",
                 "GrautearPeloCad32.png", "GrautearPeloCad16.png");
+
+            CreateButton(application, "JFS-Alvenaria", "Aço", "QuantitativoPilaretesButton",
+                "Quantitativo\nPilaretes", "JFSForge.Revit.Commands.QuantitativoPilaretesCommand",
+                "Quantitativo de aço dos pilaretes — real (MINIMO) e simulado por bitola, com cores e filtros por grupo",
+                "QuantitativoPilaretes32.png", "QuantitativoPilaretes16.png");
 
             CreateButton(application, "JFS-Alvenaria", "Renumerar Aço Horizontal", "RenumerarGeralButton",
                 "Renumerar\nGeral", "JFSForge.Revit.Commands.RenumerarGeralCommand",
@@ -122,8 +162,8 @@ public class App : IExternalApplication
                 "ElevationMarkerCleaner32.png", "ElevationMarkerCleaner16.png");
 
             CreateButton(application, "JFS-Alvenaria", "Elevações", "RenumeradorButton",
-                "Renumerador", "JFSForge.Revit.Commands.RenumeradorCommand",
-                "Abre a tela do Renumerador",
+                "Renumerar\nElevações", "JFSForge.Revit.Commands.RenumeradorCommand",
+                "Renumera as elevações selecionadas em ordem, pelo prefixo e número inicial escolhidos",
                 "Renumerador32.png", "Renumerador16.png");
 
             CreateButton(application, "JFS-Alvenaria", "Filtros DWG", "AtivarFiltrosDWGButton",
@@ -215,6 +255,31 @@ public class App : IExternalApplication
             buttonData.Image = LoadImage(smallImageFile);
 
         panel.AddItem(buttonData);
+    }
+
+    /// <summary>Botão com lista (split button): cada item é um comando; o último usado fica em cima.</summary>
+    private static void CreateSplitButton(
+        UIControlledApplication application,
+        string tabName,
+        string panelName,
+        string splitName,
+        string splitText,
+        params (string Name, string Text, string CommandClassName, string ToolTip, string LargeImageFile, string SmallImageFile)[] items)
+    {
+        var panel = GetOrCreatePanel(application, tabName, panelName);
+        var splitButton = (SplitButton)panel.AddItem(new SplitButtonData(splitName, splitText));
+        splitButton.IsSynchronizedWithCurrentItem = true;
+
+        foreach (var item in items)
+        {
+            var buttonData = new PushButtonData(item.Name, item.Text, Assembly.GetExecutingAssembly().Location, item.CommandClassName)
+            {
+                ToolTip = item.ToolTip,
+                LargeImage = LoadImage(item.LargeImageFile),
+                Image = LoadImage(item.SmallImageFile),
+            };
+            splitButton.AddPushButton(buttonData);
+        }
     }
 
     private static RibbonPanel GetOrCreatePanel(UIControlledApplication application, string tabName, string panelName)

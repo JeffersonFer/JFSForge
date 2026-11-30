@@ -94,6 +94,7 @@ namespace JFSForge.Revit.Commands
             texto += "\n\nPara desfazer tudo: Ctrl+Z (uma vez).";
             TaskDialog.Show(Titulo, texto);
 
+            RevisorDeSubstituicoes.Revisar(documentoDaInterface, paredes, configuracao, configuracao.AlturaDaFiadaCm);
             return Result.Succeeded;
         }
 

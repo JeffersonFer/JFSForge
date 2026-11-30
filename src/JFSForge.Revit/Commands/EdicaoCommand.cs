@@ -1,11 +1,8 @@
 using Autodesk.Revit.Attributes;
 using Autodesk.Revit.DB;
 using Autodesk.Revit.UI;
-using Autodesk.Revit.UI.Selection;
 using JFSForge.Core.PrimeiraFiada.Configuracao;
-using JFSForge.Core.PrimeiraFiada.Modulacao;
 using JFSForge.Revit.Application;
-using JFSForge.Revit.Domain.SelectionFilters;
 using JFSForge.Revit.Services.PrimeiraFiada;
 
 namespace JFSForge.Revit.Commands
@@ -48,18 +45,18 @@ namespace JFSForge.Revit.Commands
             {
                 if (fluxo == FluxoDaEdicao.SelecionarTudoAntes)
                 {
-                    var escolhidas = EscolherTodas(documentoDaInterface, cores);
+                    var escolhidas = ParedesEmSequencia.EscolherEmOrdem(documentoDaInterface, cores, Titulo);
                     fiadas = escolhidas.Count == 0 ? null : PerguntarFiadas($"{escolhidas.Count} parede(s) escolhida(s), processadas na ordem dos cliques.");
                     if (fiadas != null)
                         foreach (var parede in escolhidas)
-                            resultados.Add(ProcessarEPintar(documentoDaInterface, parede, configuracao, fiadas.Value, cores));
+                            resultados.Add(ParedesEmSequencia.ProcessarEPintar(documentoDaInterface, parede, configuracao, fiadas.Value, cores));
                 }
                 else
                 {
                     fiadas = PerguntarFiadas("Cada parede clicada é processada na hora. Esc termina.");
                     if (fiadas != null)
-                        while (Clicar(documentoDaInterface, $"Edição ({Descricao(fiadas.Value)}): clique a próxima parede — Esc termina") is { } parede)
-                            resultados.Add(ProcessarEPintar(documentoDaInterface, parede, configuracao, fiadas.Value, cores));
+                        while (ParedesEmSequencia.Clicar(documentoDaInterface, $"Edição ({Descricao(fiadas.Value)}): clique a próxima parede — Esc termina") is { } parede)
+                            resultados.Add(ParedesEmSequencia.ProcessarEPintar(documentoDaInterface, parede, configuracao, fiadas.Value, cores));
                 }
 
                 if (fiadas == null || resultados.Count == 0)
@@ -68,7 +65,7 @@ namespace JFSForge.Revit.Commands
                     return Result.Cancelled;
                 }
 
-                RestaurarCores(documento, cores, resultados, fiadas.Value);
+                ParedesEmSequencia.RestaurarCores(documento, cores, resultados, primeiraFoiRefeita: fiadas != FiadasDaEdicao.Segunda);
                 grupo.Assimilate();
             }
             catch (Exception erro)
@@ -81,72 +78,6 @@ namespace JFSForge.Revit.Commands
 
             MostrarResumo(resultados, fiadas.Value, cores, configuracaoCarregada.Avisos);
             return Result.Succeeded;
-        }
-
-        /// <summary>Fluxo "selecionar tudo antes": cliques até o Esc, cada parede fica azul. Clicar de novo a mesma não repete.</summary>
-        private static List<Wall> EscolherTodas(UIDocument documentoDaInterface, CoresDaEdicao cores)
-        {
-            var escolhidas = new List<Wall>();
-            while (Clicar(documentoDaInterface, $"Edição: clique as paredes na ordem em que devem ser feitas ({escolhidas.Count} até agora) — Esc termina") is { } parede)
-            {
-                if (escolhidas.Any(escolhida => escolhida.Id == parede.Id))
-                    continue;
-
-                escolhidas.Add(parede);
-                Pintar(documentoDaInterface, "Edição: marcar parede", () => cores.MarcarComoPendente(parede));
-            }
-
-            return escolhidas;
-        }
-
-        private static ResultadoDaEdicaoDaParede ProcessarEPintar(UIDocument documentoDaInterface, Wall parede, ConfiguracaoPrimeiraFiada configuracao,
-                                                                  FiadasDaEdicao fiadas, CoresDaEdicao cores)
-        {
-            var resultado = EdicaoDeParede.Processar(documentoDaInterface.Document, parede, configuracao, fiadas);
-            if (resultado.Erro == null)
-                Pintar(documentoDaInterface, "Edição: parede pronta", () => cores.MarcarComoProcessada(parede));
-            return resultado;
-        }
-
-        /// <summary>Uma parede estrutural clicada, ou null no Esc.</summary>
-        private static Wall? Clicar(UIDocument documentoDaInterface, string pedido)
-        {
-            try
-            {
-                var referencia = documentoDaInterface.Selection.PickObject(ObjectType.Element, new ParedeEstruturalFilter(), pedido);
-                return documentoDaInterface.Document.GetElement(referencia) as Wall;
-            }
-            catch (Autodesk.Revit.Exceptions.OperationCanceledException)
-            {
-                return null;
-            }
-        }
-
-        private static void Pintar(UIDocument documentoDaInterface, string nome, Action pintura)
-        {
-            using (var transacao = new Transaction(documentoDaInterface.Document, nome))
-            {
-                transacao.Start();
-                pintura();
-                transacao.Commit();
-            }
-
-            documentoDaInterface.RefreshActiveView();
-        }
-
-        /// <summary>
-        /// Cores de antes de volta; fora do módulo = vermelho. Quando a 1ª foi refeita, a parede que agora fecha perde o nosso
-        /// vermelho; com a 2ª sozinha, não (pode estar vermelha pela 1ª).
-        /// </summary>
-        private static void RestaurarCores(Document documento, CoresDaEdicao cores, List<ResultadoDaEdicaoDaParede> resultados, FiadasDaEdicao fiadas)
-        {
-            var foraDoModulo = resultados.Where(resultado => resultado.ForaDoModulo).Select(resultado => resultado.Parede.Id).ToHashSet();
-            var refeitas = resultados.Where(resultado => resultado.Erro == null).Select(resultado => resultado.Parede.Id).ToHashSet();
-
-            using var transacao = new Transaction(documento, "Edição: cores");
-            transacao.Start();
-            cores.Restaurar(foraDoModulo, id => fiadas != FiadasDaEdicao.Segunda && refeitas.Contains(id));
-            transacao.Commit();
         }
 
         private static FiadasDaEdicao? PerguntarFiadas(string explicacao)
@@ -196,7 +127,7 @@ namespace JFSForge.Revit.Commands
                 texto += $"\n{comErro} parede(s) com problema — ver detalhes.";
             texto += "\n\nPara desfazer tudo: Ctrl+Z (uma vez).";
 
-            var linhas = resultados.Select((resultado, indice) => $"{indice + 1}. Parede {resultado.ParedeId}: {DescricaoDaParede(resultado, fiadas)}");
+            var linhas = resultados.Select((resultado, indice) => $"{indice + 1}. Parede {resultado.ParedeId}: {ParedesEmSequencia.DescricaoDaParede(resultado, fiadas)}");
             var detalhes = string.Join("\n", linhas);
             var avisos = avisosDaConfiguracao.ToList();
             if (avisos.Count > 0)
@@ -209,27 +140,6 @@ namespace JFSForge.Revit.Commands
                 ExpandedContent = detalhes,
             };
             janela.Show();
-        }
-
-        private static string DescricaoDaParede(ResultadoDaEdicaoDaParede resultado, FiadasDaEdicao fiadas)
-        {
-            var partes = new List<string>();
-            if (fiadas != FiadasDaEdicao.Segunda && (resultado.BlocosNaPrimeira > 0 || resultado.Erro == null))
-                partes.Add($"1ª {resultado.BlocosNaPrimeira} blocos{DescricaoDasJuntas(resultado.JuntasVariaveisNaPrimeira)}");
-            if (fiadas != FiadasDaEdicao.Primeira && resultado.Erro == null)
-                partes.Add($"2ª {resultado.BlocosNaSegunda} blocos{DescricaoDasJuntas(resultado.JuntasVariaveisNaSegunda)}");
-            if (resultado.Erro != null)
-                partes.Add("⚠ " + resultado.Erro);
-            partes.AddRange(resultado.Avisos);
-            return string.Join("; ", partes);
-        }
-
-        private static string DescricaoDasJuntas(List<TrechoComJuntaVariavel> trechos)
-        {
-            if (trechos.Count == 0)
-                return "";
-            var juntas = trechos.Select(trecho => trecho.JuntaRealCm).ToList();
-            return $" (juntas variáveis de {juntas.Min():0.##} a {juntas.Max():0.##} cm)";
         }
     }
 }

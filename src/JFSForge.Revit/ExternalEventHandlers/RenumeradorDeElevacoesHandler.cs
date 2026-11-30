@@ -54,104 +54,118 @@ namespace JFSForge.Revit.ExternalEventHandlers
         private void ExecutarProcessamento(UIApplication app)
         {
             var doc = app.ActiveUIDocument.Document;
+            var vistaAtiva = app.ActiveUIDocument.ActiveView;
             var horizontais = new List<(ViewSection ViewSection, double CoordinateX, double CoordinateY)>();
             var verticais = new List<(ViewSection ViewSection, double CoordinateX, double CoordinateY)>();
-            var total = _referenciasSelecionadas.Count;
 
-            using (Transaction transaction = new Transaction(doc, "Renumeração de elevações"))
+            using var transaction = new Transaction(doc, "Renumeração de elevações");
+            try
             {
-                try
+                transaction.Start();
+
+                foreach (var reference in _referenciasSelecionadas)
                 {
-                    transaction.Start();
+                    if (doc.GetElement(reference) is not ElevationMarker elevationMarker)
+                        continue;
 
-                    int processadas = 0;
-                    foreach (var reference in _referenciasSelecionadas)
+                    var caixa = elevationMarker.get_BoundingBox(vistaAtiva);
+                    var centro = (caixa.Min + caixa.Max) / 2;
+                    var coordenadaX = Math.Round(centro.X, 1);
+                    var coordenadaY = Math.Round(centro.Y, 1);
+
+                    var indiceElevacao = -1;
+                    ViewSection? viewSection = null;
+                    for (int i = 0; i < 4; i++)
                     {
-                        var element = doc.GetElement(reference);
-                        processadas++;
-
-                        if (element is not ElevationMarker elevationMarker)
-                            continue;
-
-                        var box = elevationMarker.get_BoundingBox(app.ActiveUIDocument.ActiveView);
-                        var pointLocation = (box.Min + box.Max) / 2;
-                        var coordenadaX = Math.Round(pointLocation.X, 1);
-                        var coordenadaY = Math.Round(pointLocation.Y, 1);
-
-                        var indiceElevacao = 0;
-                        ViewSection? viewSection = null;
-
-                        for (int i = 0; i < 4; i++)
+                        var viewSectionId = elevationMarker.GetViewId(i);
+                        if (viewSectionId != null && viewSectionId != ElementId.InvalidElementId)
                         {
-                            var viewSectionId = elevationMarker.GetViewId(i);
-
-                            if (viewSectionId != null && viewSectionId != ElementId.InvalidElementId)
-                            {
-                                viewSection = doc.GetElement(viewSectionId) as ViewSection;
-                                indiceElevacao = i;
-                            }
-                        }
-
-                        if (viewSection == null)
-                            continue;
-
-                        if (indiceElevacao == 1 || indiceElevacao == 3)
-                        {
-                            horizontais.Add((viewSection, coordenadaX, coordenadaY));
-                        }
-                        else if (indiceElevacao == 0 || indiceElevacao == 2)
-                        {
-                            verticais.Add((viewSection, coordenadaX, coordenadaY));
+                            viewSection = doc.GetElement(viewSectionId) as ViewSection;
+                            indiceElevacao = i;
                         }
                     }
 
-                    int renumTemp = 0;
-                    foreach (var item in horizontais)
-                    {
-                        item.ViewSection.Name = $"{renumTemp}";
-                        renumTemp++;
-                    }
-                    foreach (var item in verticais)
-                    {
-                        item.ViewSection.Name = $"{renumTemp}";
-                        renumTemp++;
-                    }
+                    if (viewSection == null)
+                        continue;
 
-                    OrdenarPorPosicao(horizontais, ehHorizontal: true);
-                    OrdenarPorPosicao(verticais, ehHorizontal: false);
-
-                    int valorAtual = int.Parse(ValorInicial);
-
-                    foreach (var item in horizontais)
-                    {
-                        item.ViewSection.Name = $"{Prefixo}{valorAtual}";
-                        valorAtual++;
-                    }
-
-                    foreach (var item in verticais)
-                    {
-                        item.ViewSection.Name = $"{Prefixo}{valorAtual}";
-                        valorAtual++;
-                    }
-
-                    transaction.Commit();
-
-                    var totalRenumerado = horizontais.Count + verticais.Count;
-
-                    Janela?.EnviarMensagemParaReact(new
-                    {
-                        tipo = "concluido",
-                        totalRenumerado
-                    });
-
-                    Janela?.Dispatcher.Invoke(() => Janela.Activate());
+                    if (indiceElevacao == 1 || indiceElevacao == 3)
+                        horizontais.Add((viewSection, coordenadaX, coordenadaY));
+                    else
+                        verticais.Add((viewSection, coordenadaX, coordenadaY));
                 }
-                catch (Exception e)
+
+                OrdenarPorPosicao(horizontais, ehHorizontal: true);
+                OrdenarPorPosicao(verticais, ehHorizontal: false);
+                var naOrdem = horizontais.Concat(verticais).Select(item => item.ViewSection).ToList();
+
+                if (naOrdem.Count == 0)
                 {
                     transaction.RollBack();
-                    TaskDialog.Show("Erro na renumeração", $"Erro: {e.Message}");
+                    EnviarErro("Nenhuma elevação válida na seleção.");
+                    return;
+                }
+
+                if (NomeFinalJaExiste(doc, naOrdem, out var nomeEmUso))
+                {
+                    transaction.RollBack();
+                    EnviarErro($"O nome \"{nomeEmUso}\" já existe em outra vista fora da seleção. Troque o prefixo ou o número inicial.");
+                    return;
+                }
+
+                // Passo 1 — nomes temporários únicos: liberam os nomes finais mesmo que a seleção já use algum deles
+                // (evita o "nome em uso" quando as elevações já têm nomes como 1, 2, 3 — era o que travava a tela).
+                var tempId = Guid.NewGuid().ToString("N").Substring(0, 8);
+                for (int i = 0; i < naOrdem.Count; i++)
+                    naOrdem[i].Name = $"__JFS_TMP_{tempId}_{i}";
+
+                // Passo 2 — nomes finais, na ordem (horizontais e depois verticais).
+                int valorAtual = int.Parse(ValorInicial);
+                foreach (var viewSection in naOrdem)
+                    viewSection.Name = $"{Prefixo}{valorAtual++}";
+
+                transaction.Commit();
+
+                Janela?.EnviarMensagemParaReact(new { tipo = "concluido", totalRenumerado = naOrdem.Count });
+                Janela?.Dispatcher.Invoke(() => Janela.Activate());
+            }
+            catch (Exception e)
+            {
+                if (transaction.HasStarted())
+                    transaction.RollBack();
+                EnviarErro($"Erro ao renumerar: {e.Message}");
+            }
+        }
+
+        /// <summary>Avisa a interface React de uma falha, para a tela sair do estado "Renumerando…".</summary>
+        private void EnviarErro(string mensagem)
+        {
+            Janela?.EnviarMensagemParaReact(new { tipo = "erro", mensagem });
+            Janela?.Dispatcher.Invoke(() => Janela.Activate());
+        }
+
+        /// <summary>True se algum nome final (prefixo + número) já pertence a uma vista fora da seleção (o Revit exige nome único).</summary>
+        private bool NomeFinalJaExiste(Document doc, List<ViewSection> aRenumerar, out string nomeEmUso)
+        {
+            var daSelecao = new HashSet<ElementId>(aRenumerar.Select(viewSection => viewSection.Id));
+            var nomesExistentes = new FilteredElementCollector(doc)
+                .OfClass(typeof(View)).Cast<View>()
+                .Where(vista => !daSelecao.Contains(vista.Id))
+                .Select(vista => vista.Name)
+                .ToHashSet();
+
+            var valor = int.Parse(ValorInicial);
+            foreach (var _ in aRenumerar)
+            {
+                var nome = $"{Prefixo}{valor++}";
+                if (nomesExistentes.Contains(nome))
+                {
+                    nomeEmUso = nome;
+                    return true;
                 }
             }
+
+            nomeEmUso = string.Empty;
+            return false;
         }
 
         private void OrdenarPorPosicao(List<(ViewSection ViewSection, double CoordinateX, double CoordinateY)> elementos, bool ehHorizontal)

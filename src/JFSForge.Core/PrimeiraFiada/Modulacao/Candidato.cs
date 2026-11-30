@@ -66,12 +66,56 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
                           IReadOnlyList<double> larguraDasJuntas, double acrescimoNaPontaDoInicioCm, double acrescimoNaPontaDoFimCm)
         {
             Segmento = segmento;
-            Pecas = pecas;
             FolgaInicioCm = folgaInicioCm;
             FolgaFimCm = folgaFimCm;
-            LarguraDasJuntas = larguraDasJuntas;
             AcrescimoNaPontaDoInicioCm = acrescimoNaPontaDoInicioCm;
-            AcrescimoNaPontaDoFimCm = acrescimoNaPontaDoFimCm;
+            (Pecas, LarguraDasJuntas, AcrescimoNaPontaDoFimCm) = Fundir(segmento.Linha, pecas, larguraDasJuntas, acrescimoNaPontaDoFimCm, out var foiFundido);
+            FoiFundido = foiFundido;
+        }
+
+        /// <summary>
+        /// D25: pares que a linha manda fundir (linha 14 × 39: 34 ao lado de 4) viram uma peça só (39), em qualquer ordem.
+        /// A peça nova começa onde a primeira começava; se a junta entre as duas não era a nominal, a diferença vai para a
+        /// junta seguinte (ou a anterior, ou a ponta do fim), e nenhuma outra peça sai do lugar.
+        /// </summary>
+        private static (IReadOnlyList<PecaDaLinha> pecas, IReadOnlyList<double> juntas, double acrescimoNaPontaDoFim) Fundir(
+            LinhaDeBlocos linha, IReadOnlyList<PecaDaLinha> pecas, IReadOnlyList<double> larguraDasJuntas, double acrescimoNaPontaDoFim, out bool foiFundido)
+        {
+            // As listas só são copiadas na primeira fusão: a maioria dos candidatos não tem par para fundir.
+            List<PecaDaLinha>? novasPecas = null;
+            List<double>? novasJuntas = null;
+            var atuais = pecas;
+
+            for (var indice = 0; linha.Fusoes.Count > 0 && indice + 1 < atuais.Count; indice++)
+            {
+                var resultado = linha.PecaFundida(atuais[indice].ComprimentoCm, atuais[indice + 1].ComprimentoCm);
+                if (resultado == null)
+                    continue;
+
+                novasPecas ??= pecas.ToList();
+                novasJuntas ??= larguraDasJuntas.ToList();
+                atuais = novasPecas;
+
+                var diferenca = novasJuntas[indice] - linha.JuntaCm;
+                novasPecas[indice] = resultado;
+                novasPecas.RemoveAt(indice + 1);
+                novasJuntas.RemoveAt(indice);
+
+                if (Math.Abs(diferenca) > 1e-9)
+                {
+                    if (indice < novasJuntas.Count)
+                        novasJuntas[indice] += diferenca;
+                    else if (indice > 0)
+                        novasJuntas[indice - 1] += diferenca;
+                    else
+                        acrescimoNaPontaDoFim += diferenca;
+                }
+
+                indice--; // a peça nova pode fundir de novo com a seguinte
+            }
+
+            foiFundido = novasPecas != null;
+            return (novasPecas ?? pecas, novasJuntas ?? larguraDasJuntas, acrescimoNaPontaDoFim);
         }
 
         /// <summary>
@@ -86,6 +130,20 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
 
             return new Candidato(segmento, pecas, 0, 0, larguraDasJuntas, acrescimoNaPontaDoInicioCm, acrescimoNaPontaDoFimCm);
         }
+
+        /// <summary>Teve um par fundido (D25): pode ter ficado igual a outro candidato.</summary>
+        public bool FoiFundido { get; }
+
+        /// <summary>Texto que identifica o candidato (peças, juntas, folgas e pontas): dois candidatos com a mesma assinatura são iguais.</summary>
+        public string Assinatura()
+            => ChaveDasPecas(Pecas) + "|" +
+               string.Join(",", LarguraDasJuntas.Select(Medida)) + "|" +
+               string.Join(",", new[] { FolgaInicioCm, FolgaFimCm, AcrescimoNaPontaDoInicioCm, AcrescimoNaPontaDoFimCm }.Select(Medida));
+
+        /// <summary>Comprimentos das peças em texto, na ordem (ex.: "39,39,19").</summary>
+        public static string ChaveDasPecas(IEnumerable<PecaDaLinha> pecas) => string.Join(",", pecas.Select(peca => peca.ComprimentoCm));
+
+        private static string Medida(double valor) => valor.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
 
         public int Quantidade => Pecas.Count;
 

@@ -9,7 +9,8 @@ import styles from "./Renumerador.module.css";
 type MensagemDoRevit =
   | { tipo: "selecaoConcluida"; quantidade: number }
   | { tipo: "selecaoCancelada" }
-  | { tipo: "concluido"; totalRenumerado: number };
+  | { tipo: "concluido"; totalRenumerado: number }
+  | { tipo: "erro"; mensagem: string };
 
 /** Janela → Revit. */
 type MensagemParaORevit = { tipo: "selecionar" } | { tipo: "processar"; prefixo: string; valorInicial: string };
@@ -39,6 +40,10 @@ export function Renumerador() {
         setRenumerando(false);
         setQuantidadeSelecionada(0);
         setNotificacao({ tom: "sucesso", titulo: `${mensagem.totalRenumerado} elevação(ões) renumerada(s)` });
+      } else if (mensagem.tipo === "erro") {
+        setRenumerando(false);
+        setSelecionando(false);
+        setNotificacao({ tom: "erro", titulo: "Não foi possível renumerar", detalhes: [mensagem.mensagem] });
       }
     };
 

@@ -24,7 +24,7 @@ namespace JFSForge.Core.PrimeiraFiada.Linhas
     /// Custo 0 = peça desejada; quanto maior, mais rara. Custo null num lugar = peça proibida ali.
     /// </summary>
     /// <remarks>
-    /// Cada linha de blocos preenche uma dessas por peça, no arquivo da linha (ex.: <see cref="Linha14"/>).
+    /// Cada linha de blocos preenche uma dessas por peça, no arquivo da linha (ex.: <see cref="Linha14x39"/>).
     /// Valores que não dependem da peça (por peça usada, por cm de folga, amarração) ficam em <see cref="PesosDaLinha"/>.
     /// </remarks>
     public sealed record CustoDaPeca
@@ -80,6 +80,19 @@ namespace JFSForge.Core.PrimeiraFiada.Linhas
 
         // ── Permissões ──────────────────────────────────────────────────────────────────
 
+        /// <summary>
+        /// false = a peça nunca é colocada entre os nós (trecho, quina do L, ponta livre, batente, vão): o usuário a desligou
+        /// para esta linha (D22). A peça fixa de um nó (54 do T/cruz) continua. O inteiro nunca é desligado.
+        /// </summary>
+        public bool UsarEntreOsNos { get; init; } = true;
+
+        /// <summary>
+        /// false = a peça nunca é colocada nas pontas soltas (trechos com extremidade livre, sem nó na ponta): o usuário a
+        /// desligou para esta linha. Independente de <see cref="UsarEntreOsNos"/>. O inteiro nunca é desligado.
+        /// Ainda não consumido pelo gerador: a semântica do filtro na modulação será confirmada antes de ligá-lo.
+        /// </summary>
+        public bool UsarNasPontasSoltas { get; init; } = true;
+
         /// <summary>false = nunca na ponta que para encostada, perpendicular, no 54 de um T ou de uma cruz.</summary>
         public bool PodeEncostarNo54Perpendicular { get; init; } = true;
 
@@ -122,6 +135,10 @@ namespace JFSForge.Core.PrimeiraFiada.Linhas
         /// <summary>Cópia da tabela (comprimento → custo), para a configuração editar sem mexer na de fábrica.</summary>
         public Dictionary<int, CustoDaPeca> Copiar()
             => custoPorComprimento.ToDictionary(item => item.Key, item => item.Value with { });
+
+        /// <summary>A mesma tabela com todas as peças em uso (entre os nós e nas pontas soltas), para o fallback de trecho vazio.</summary>
+        public TabelaDeCustoDasPecas ComTodosEmUso()
+            => new(custoPorComprimento.ToDictionary(item => item.Key, item => item.Value with { UsarEntreOsNos = true, UsarNasPontasSoltas = true }));
 
         /// <summary>Custo da peça; peça fora da tabela custa zero no trecho e na ponta livre e não pode ser quina.</summary>
         public CustoDaPeca Da(int comprimentoCm)

@@ -35,6 +35,11 @@ namespace JFSForge.Revit.Services.PrimeiraFiada
 
         public List<string> Avisos { get; } = new();
 
+        /// <summary>Cálculo da 1ª fiada desta parede e as paredes lidas para ele (para o relatório detalhado); null se não refez a 1ª.</summary>
+        public PlanoDaPrimeiraFiada? PlanoDaPrimeira { get; set; }
+
+        public ParedesDoComando? ParedesDaPrimeira { get; set; }
+
         /// <summary>Motivo de a parede não ter sido processada (ou de a 2ª não ter sido feita); null se deu tudo certo.</summary>
         public string? Erro { get; set; }
     }
@@ -46,12 +51,14 @@ namespace JFSForge.Revit.Services.PrimeiraFiada
     /// </summary>
     internal static class EdicaoDeParede
     {
-        public static ResultadoDaEdicaoDaParede Processar(Document documento, Wall parede, ConfiguracaoPrimeiraFiada configuracao, FiadasDaEdicao fiadas)
+        /// <param name="avisarSegundaAntiga">Refazendo só a 1ª, avisar que a 2ª que já existia ficou (false quando o comando vai refazer a 2ª depois).</param>
+        public static ResultadoDaEdicaoDaParede Processar(Document documento, Wall parede, ConfiguracaoPrimeiraFiada configuracao, FiadasDaEdicao fiadas,
+                                                         bool avisarSegundaAntiga = true)
         {
             var resultado = new ResultadoDaEdicaoDaParede(parede);
             try
             {
-                if (fiadas != FiadasDaEdicao.Segunda && !RefazerPrimeira(documento, parede, configuracao, resultado, avisarSegundaAntiga: fiadas == FiadasDaEdicao.Primeira))
+                if (fiadas != FiadasDaEdicao.Segunda && !RefazerPrimeira(documento, parede, configuracao, resultado, avisarSegundaAntiga: avisarSegundaAntiga && fiadas == FiadasDaEdicao.Primeira))
                     return resultado;
 
                 if (fiadas != FiadasDaEdicao.Primeira)
@@ -71,24 +78,21 @@ namespace JFSForge.Revit.Services.PrimeiraFiada
             if (paredes == null)
                 return false;
 
-            var ids = paredes.IdsProcessados;
             var primeiraFiada = paredes.BlocosDaFiada(1);
             var plano = PlanejamentoDasFiadas.PlanejarPrimeira(paredes, primeiraFiada);
+            resultado.PlanoDaPrimeira = plano;
+            resultado.ParedesDaPrimeira = paredes;
+            var segundaAntiga = avisarSegundaAntiga && paredes.BlocosDaFiada(2).DasParedes(paredes.IdsProcessados).Any();
 
-            resultado.JuntasVariaveisNaPrimeira.AddRange(PlanejamentoDasFiadas.SoDasProcessadas(plano.JuntasVariaveisPorParede(), ids).SelectMany(item => item.Value));
-            if (plano.Linhas.Any(linha => linha.Linha.Paredes.Any(ids.Contains) && !linha.PrimeiraFiada.Completa))
-                resultado.Avisos.Add("1ª fiada: a linha não fechou nem com juntas variáveis; lançadas só as partes que fecharam.");
-            if (avisarSegundaAntiga && paredes.BlocosDaFiada(2).DasParedes(ids).Any())
+            var relancada = RelancamentoDasFiadas.Primeira(documento, paredes, plano, primeiraFiada, "Edição: 1ª fiada");
+            resultado.JuntasVariaveisNaPrimeira.AddRange(relancada.JuntasVariaveisPorParede.SelectMany(item => item.Value));
+            if (relancada.LinhaIncompleta)
+                resultado.Avisos.Add(RelancamentoDasFiadas.AvisoDeLinhaIncompleta("1ª fiada"));
+            if (segundaAntiga)
                 resultado.Avisos.Add("a 2ª fiada que já existia foi mantida: refaça a 2ª se a 1ª mudou.");
 
-            using var transacao = new Transaction(documento, "Edição: 1ª fiada");
-            transacao.Start();
-            paredes.Apagar(primeiraFiada.DasParedes(ids));
-            var lancamento = LancadorDeBlocos.Lancar(documento, plano, paredes.ProcessadasPorId, configuracao, incluirSegundaFiadaPrevista: false);
-            transacao.Commit();
-
-            resultado.BlocosNaPrimeira = lancamento.BlocosNaPrimeiraFiada;
-            resultado.Avisos.AddRange(lancamento.Avisos);
+            resultado.BlocosNaPrimeira = relancada.Lancamento.BlocosNaPrimeiraFiada;
+            resultado.Avisos.AddRange(relancada.Lancamento.Avisos);
             return true;
         }
 
@@ -99,28 +103,20 @@ namespace JFSForge.Revit.Services.PrimeiraFiada
             if (paredes == null)
                 return;
 
-            var ids = paredes.IdsProcessados;
             var primeiraFiada = paredes.BlocosDaFiada(1);
-            if (!primeiraFiada.DasParedes(ids).Any())
+            if (!primeiraFiada.DasParedes(paredes.IdsProcessados).Any())
             {
                 resultado.Erro = "não tem 1ª fiada para gerar a 2ª (escolha 1ª ou 1ª + 2ª).";
                 return;
             }
 
-            var segundaFiada = paredes.BlocosDaFiada(2);
-            var plano = PlanejamentoDasFiadas.PlanejarSegunda(paredes, primeiraFiada);
-            resultado.JuntasVariaveisNaSegunda.AddRange(PlanejamentoDasFiadas.SoDasProcessadas(plano.JuntasVariaveisPorParede(), ids).SelectMany(item => item.Value));
-            if (plano.Linhas.Any(linha => linha.Linha.Paredes.Any(ids.Contains) && !linha.SegundaFiada.Completa))
-                resultado.Avisos.Add("2ª fiada: a linha não fechou nem com juntas variáveis; lançadas só as partes que fecharam.");
+            var relancada = RelancamentoDasFiadas.Segunda(documento, paredes, primeiraFiada, "Edição: 2ª fiada");
+            resultado.JuntasVariaveisNaSegunda.AddRange(relancada.JuntasVariaveisPorParede.SelectMany(item => item.Value));
+            if (relancada.LinhaIncompleta)
+                resultado.Avisos.Add(RelancamentoDasFiadas.AvisoDeLinhaIncompleta("2ª fiada"));
 
-            using var transacao = new Transaction(documento, "Edição: 2ª fiada");
-            transacao.Start();
-            paredes.Apagar(segundaFiada.DasParedes(ids));
-            var lancamento = LancadorDeBlocos.LancarSegundaFiada(documento, plano.Linhas.Select(linha => linha.SegundaFiada), paredes.ProcessadasPorId, configuracao);
-            transacao.Commit();
-
-            resultado.BlocosNaSegunda = lancamento.BlocosNaSegundaFiada;
-            resultado.Avisos.AddRange(lancamento.Avisos);
+            resultado.BlocosNaSegunda = relancada.Lancamento.BlocosNaSegundaFiada;
+            resultado.Avisos.AddRange(relancada.Lancamento.Avisos);
         }
 
         private static ParedesDoComando? Ler(Document documento, Wall parede, ConfiguracaoPrimeiraFiada configuracao, ResultadoDaEdicaoDaParede resultado)

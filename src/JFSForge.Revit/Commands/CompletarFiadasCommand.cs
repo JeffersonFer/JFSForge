@@ -56,7 +56,7 @@ namespace JFSForge.Revit.Commands
             var grupos = AgrupamentoPorAltura.Agrupar(alturas, configuracao, juntaCm);
 
             // Janela de cards: o usuário escolhe onde entra a fiada especial de cada altura.
-            var escolhas = PerguntarNaJanela(documento, paredes, grupos, configuracao.AlturaDaFiadaCm);
+            var escolhas = PerguntarNaJanela(documento, paredes, grupos, configuracao.AlturaDaFiadaCm, commandData.Application.MainWindowHandle);
             if (escolhas == null || grupos.Count == 0)
                 return Result.Cancelled;
 
@@ -127,10 +127,10 @@ namespace JFSForge.Revit.Commands
         }
 
         /// <summary>Abre a janela de cards (modal) e devolve a fiada especial escolhida por card, ou null se cancelou.</summary>
-        private static Dictionary<string, int?>? PerguntarNaJanela(Document documento, ParedesDoComando paredes, IReadOnlyList<GrupoDeAltura> grupos, double alturaDaFiadaCm)
+        private static Dictionary<string, int?>? PerguntarNaJanela(Document documento, ParedesDoComando paredes, IReadOnlyList<GrupoDeAltura> grupos, double alturaDaFiadaCm, IntPtr donoHandle)
         {
             Dictionary<string, int?>? escolhas = null;
-            var janela = new ReactWindow("index.html#/completar-fiadas", largura: 960, altura: 760, tamanhoFixo: false);
+            var janela = new ReactWindow("index.html#/completar-fiadas", largura: 960, altura: 760, tamanhoFixo: false, donoHandle: donoHandle);
             var processadasPorId = paredes.ProcessadasPorId;
 
             janela.MensagemRecebida += mensagemJson =>

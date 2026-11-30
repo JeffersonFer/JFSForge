@@ -142,13 +142,20 @@
 }
 
 .tituloDoGrupo {
-  margin: 0 0 6px;
+  margin: 0 0 8px;
   padding: 0 12px;
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--texto-fraco);
+  letter-spacing: 0.1em;
+  color: var(--texto);
+}
+
+/* Separador entre os grupos da navegação (Geral · Avançado…). */
+.grupoDeNavegacao + .grupoDeNavegacao {
+  margin-top: 4px;
+  padding-top: 18px;
+  border-top: 1px solid var(--borda);
 }
 
 .tituloAvancado {
@@ -176,6 +183,54 @@
 .item:hover {
   background: var(--superficie-hover);
   color: var(--texto-forte);
+}
+
+/* Seção travada (fase ainda não liberada). */
+.itemBloqueado,
+.itemBloqueado:hover {
+  background: transparent;
+  color: var(--texto-fraco);
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.cadeado {
+  margin-left: auto;
+  font-size: 10px;
+  opacity: 0.8;
+}
+
+/* Balão de ajuda ("Comece por aqui") logo abaixo do item (dentro da coluna, para não ser cortado). */
+.balao {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 10px;
+  white-space: nowrap;
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: var(--destaque);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.28);
+  z-index: 5;
+  pointer-events: none;
+  animation: balaoPulsa 1.5s ease-in-out infinite;
+}
+
+.balao::before {
+  content: "";
+  position: absolute;
+  top: -5px;
+  left: 16px;
+  border: 5px solid transparent;
+  border-bottom-color: var(--destaque);
+  border-top: 0;
+}
+
+@keyframes balaoPulsa {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(2px); }
 }
 
 .itemAtivo,

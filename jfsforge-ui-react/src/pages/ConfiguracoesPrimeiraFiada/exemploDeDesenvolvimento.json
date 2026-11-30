@@ -1,7 +1,7 @@
 {
   "tipo": "carregar",
   "configuracao": {
-    "Versao": 3,
+    "Versao": 5,
     "AlturaDaFiadaCm": 20.0,
     "QuemPassa": {
       "CantoL": "Horizontal",
@@ -34,7 +34,11 @@
       "MenorBlocoEspecialCm": 5.0
     },
     "Edicao": {
-      "Fluxo": "SelecionarTudoAntes"
+      "Fluxo": "SelecionarTudoAntes",
+      "PausaNaEdicaoDeNosSegundos": 0.1
+    },
+    "Substituicoes": {
+      "Revisar": true
     },
     "Tolerancias": {
       "ParalelismoGraus": 0.5,
@@ -46,7 +50,7 @@
     },
     "Catalogo": {
       "Tipos": {
-        "14": {
+        "14x39": {
           "54": "TBL14X54",
           "39": "TBL14X39",
           "34": "TBL14X34",
@@ -54,7 +58,7 @@
           "9": "TBL9X19",
           "4": "TBL4X19"
         },
-        "19": {
+        "19x39": {
           "39": "TBL19X39",
           "19": "TBL19X19",
           "9": "TBL19X9X19",
@@ -63,7 +67,7 @@
       }
     },
     "Linhas": {
-      "14": {
+      "14x39": {
         "Pecas": {
           "39": {
             "NoTrecho": 0.0,
@@ -75,6 +79,8 @@
             "ForaDoMeioDaParede": 0.0,
             "AoLadoDo54": 0.0,
             "EncostadaNaQuina": 0.0,
+            "UsarEntreOsNos": true,
+            "UsarNasPontasSoltas": true,
             "PodeEncostarNo54Perpendicular": true,
             "PodeFicarNaAmarracaoDoL": false,
             "AvisarNoTrecho": false,
@@ -90,28 +96,15 @@
             "ForaDoMeioDaParede": 0.0,
             "AoLadoDo54": 0.0,
             "EncostadaNaQuina": 0.0,
+            "UsarEntreOsNos": true,
+            "UsarNasPontasSoltas": true,
             "PodeEncostarNo54Perpendicular": true,
             "PodeFicarNaAmarracaoDoL": false,
             "AvisarNoTrecho": false,
             "MaximoPorTrecho": 4
           },
           "4": {
-            "NoTrecho": 10.0,
-            "NaQuina": null,
-            "NaPontaLivre": null,
-            "NoBatente": null,
-            "SobraNoBatente": null,
-            "NoVao": 5.0,
-            "ForaDoMeioDaParede": 50.0,
-            "AoLadoDo54": 200.0,
-            "EncostadaNaQuina": 0.0,
-            "PodeEncostarNo54Perpendicular": true,
-            "PodeFicarNaAmarracaoDoL": true,
-            "AvisarNoTrecho": false,
-            "MaximoPorTrecho": 4
-          },
-          "9": {
-            "NoTrecho": 30.0,
+            "NoTrecho": 15.0,
             "NaQuina": null,
             "NaPontaLivre": null,
             "NoBatente": null,
@@ -119,7 +112,26 @@
             "NoVao": 10.0,
             "ForaDoMeioDaParede": 50.0,
             "AoLadoDo54": 200.0,
+            "EncostadaNaQuina": 0.0,
+            "UsarEntreOsNos": true,
+            "UsarNasPontasSoltas": true,
+            "PodeEncostarNo54Perpendicular": true,
+            "PodeFicarNaAmarracaoDoL": true,
+            "AvisarNoTrecho": false,
+            "MaximoPorTrecho": 4
+          },
+          "9": {
+            "NoTrecho": 40.0,
+            "NaQuina": null,
+            "NaPontaLivre": null,
+            "NoBatente": null,
+            "SobraNoBatente": null,
+            "NoVao": 15.0,
+            "ForaDoMeioDaParede": 50.0,
+            "AoLadoDo54": 200.0,
             "EncostadaNaQuina": 250.0,
+            "UsarEntreOsNos": true,
+            "UsarNasPontasSoltas": true,
             "PodeEncostarNo54Perpendicular": false,
             "PodeFicarNaAmarracaoDoL": false,
             "AvisarNoTrecho": false,
@@ -135,6 +147,8 @@
             "ForaDoMeioDaParede": 0.0,
             "AoLadoDo54": 0.0,
             "EncostadaNaQuina": 0.0,
+            "UsarEntreOsNos": true,
+            "UsarNasPontasSoltas": true,
             "PodeEncostarNo54Perpendicular": true,
             "PodeFicarNaAmarracaoDoL": false,
             "AvisarNoTrecho": false,
@@ -150,6 +164,8 @@
             "ForaDoMeioDaParede": 0.0,
             "AoLadoDo54": 0.0,
             "EncostadaNaQuina": 0.0,
+            "UsarEntreOsNos": true,
+            "UsarNasPontasSoltas": true,
             "PodeEncostarNo54Perpendicular": true,
             "PodeFicarNaAmarracaoDoL": false,
             "AvisarNoTrecho": true,
@@ -175,7 +191,7 @@
           "DefasagemDaSegundaFiadaCm": 20.0
         }
       },
-      "19": {
+      "19x39": {
         "Pecas": {
           "39": {
             "NoTrecho": 0.0,
@@ -187,6 +203,8 @@
             "ForaDoMeioDaParede": 0.0,
             "AoLadoDo54": 0.0,
             "EncostadaNaQuina": 0.0,
+            "UsarEntreOsNos": true,
+            "UsarNasPontasSoltas": true,
             "PodeEncostarNo54Perpendicular": true,
             "PodeFicarNaAmarracaoDoL": false,
             "AvisarNoTrecho": false,
@@ -202,13 +220,32 @@
             "ForaDoMeioDaParede": 0.0,
             "AoLadoDo54": 0.0,
             "EncostadaNaQuina": 0.0,
+            "UsarEntreOsNos": true,
+            "UsarNasPontasSoltas": true,
             "PodeEncostarNo54Perpendicular": true,
             "PodeFicarNaAmarracaoDoL": false,
             "AvisarNoTrecho": false,
             "MaximoPorTrecho": 2
           },
           "9": {
-            "NoTrecho": 30.0,
+            "NoTrecho": 40.0,
+            "NaQuina": null,
+            "NaPontaLivre": null,
+            "NoBatente": null,
+            "SobraNoBatente": null,
+            "NoVao": 15.0,
+            "ForaDoMeioDaParede": 50.0,
+            "AoLadoDo54": 200.0,
+            "EncostadaNaQuina": 250.0,
+            "UsarEntreOsNos": true,
+            "UsarNasPontasSoltas": true,
+            "PodeEncostarNo54Perpendicular": false,
+            "PodeFicarNaAmarracaoDoL": false,
+            "AvisarNoTrecho": false,
+            "MaximoPorTrecho": 2
+          },
+          "4": {
+            "NoTrecho": 15.0,
             "NaQuina": null,
             "NaPontaLivre": null,
             "NoBatente": null,
@@ -216,22 +253,9 @@
             "NoVao": 10.0,
             "ForaDoMeioDaParede": 50.0,
             "AoLadoDo54": 200.0,
-            "EncostadaNaQuina": 250.0,
-            "PodeEncostarNo54Perpendicular": false,
-            "PodeFicarNaAmarracaoDoL": false,
-            "AvisarNoTrecho": false,
-            "MaximoPorTrecho": 2
-          },
-          "4": {
-            "NoTrecho": 10.0,
-            "NaQuina": null,
-            "NaPontaLivre": null,
-            "NoBatente": null,
-            "SobraNoBatente": null,
-            "NoVao": 5.0,
-            "ForaDoMeioDaParede": 50.0,
-            "AoLadoDo54": 200.0,
             "EncostadaNaQuina": 0.0,
+            "UsarEntreOsNos": true,
+            "UsarNasPontasSoltas": true,
             "PodeEncostarNo54Perpendicular": true,
             "PodeFicarNaAmarracaoDoL": true,
             "AvisarNoTrecho": false,
@@ -261,7 +285,7 @@
     "Regras": {}
   },
   "fabrica": {
-    "Versao": 3,
+    "Versao": 5,
     "AlturaDaFiadaCm": 20.0,
     "QuemPassa": {
       "CantoL": "Horizontal",
@@ -294,7 +318,11 @@
       "MenorBlocoEspecialCm": 5.0
     },
     "Edicao": {
-      "Fluxo": "SelecionarTudoAntes"
+      "Fluxo": "SelecionarTudoAntes",
+      "PausaNaEdicaoDeNosSegundos": 0.1
+    },
+    "Substituicoes": {
+      "Revisar": true
     },
     "Tolerancias": {
       "ParalelismoGraus": 0.5,
@@ -306,7 +334,7 @@
     },
     "Catalogo": {
       "Tipos": {
-        "14": {
+        "14x39": {
           "54": "TBL14X54",
           "39": "TBL14X39",
           "34": "TBL14X34",
@@ -314,7 +342,7 @@
           "9": "TBL9X19",
           "4": "TBL4X19"
         },
-        "19": {
+        "19x39": {
           "39": "TBL19X39",
           "19": "TBL19X19",
           "9": "TBL19X9X19",
@@ -323,7 +351,7 @@
       }
     },
     "Linhas": {
-      "14": {
+      "14x39": {
         "Pecas": {
           "39": {
             "NoTrecho": 0.0,
@@ -335,6 +363,8 @@
             "ForaDoMeioDaParede": 0.0,
             "AoLadoDo54": 0.0,
             "EncostadaNaQuina": 0.0,
+            "UsarEntreOsNos": true,
+            "UsarNasPontasSoltas": true,
             "PodeEncostarNo54Perpendicular": true,
             "PodeFicarNaAmarracaoDoL": false,
             "AvisarNoTrecho": false,
@@ -350,28 +380,15 @@
             "ForaDoMeioDaParede": 0.0,
             "AoLadoDo54": 0.0,
             "EncostadaNaQuina": 0.0,
+            "UsarEntreOsNos": true,
+            "UsarNasPontasSoltas": true,
             "PodeEncostarNo54Perpendicular": true,
             "PodeFicarNaAmarracaoDoL": false,
             "AvisarNoTrecho": false,
             "MaximoPorTrecho": 4
           },
           "4": {
-            "NoTrecho": 10.0,
-            "NaQuina": null,
-            "NaPontaLivre": null,
-            "NoBatente": null,
-            "SobraNoBatente": null,
-            "NoVao": 5.0,
-            "ForaDoMeioDaParede": 50.0,
-            "AoLadoDo54": 200.0,
-            "EncostadaNaQuina": 0.0,
-            "PodeEncostarNo54Perpendicular": true,
-            "PodeFicarNaAmarracaoDoL": true,
-            "AvisarNoTrecho": false,
-            "MaximoPorTrecho": 4
-          },
-          "9": {
-            "NoTrecho": 30.0,
+            "NoTrecho": 15.0,
             "NaQuina": null,
             "NaPontaLivre": null,
             "NoBatente": null,
@@ -379,7 +396,26 @@
             "NoVao": 10.0,
             "ForaDoMeioDaParede": 50.0,
             "AoLadoDo54": 200.0,
+            "EncostadaNaQuina": 0.0,
+            "UsarEntreOsNos": true,
+            "UsarNasPontasSoltas": true,
+            "PodeEncostarNo54Perpendicular": true,
+            "PodeFicarNaAmarracaoDoL": true,
+            "AvisarNoTrecho": false,
+            "MaximoPorTrecho": 4
+          },
+          "9": {
+            "NoTrecho": 40.0,
+            "NaQuina": null,
+            "NaPontaLivre": null,
+            "NoBatente": null,
+            "SobraNoBatente": null,
+            "NoVao": 15.0,
+            "ForaDoMeioDaParede": 50.0,
+            "AoLadoDo54": 200.0,
             "EncostadaNaQuina": 250.0,
+            "UsarEntreOsNos": true,
+            "UsarNasPontasSoltas": true,
             "PodeEncostarNo54Perpendicular": false,
             "PodeFicarNaAmarracaoDoL": false,
             "AvisarNoTrecho": false,
@@ -395,6 +431,8 @@
             "ForaDoMeioDaParede": 0.0,
             "AoLadoDo54": 0.0,
             "EncostadaNaQuina": 0.0,
+            "UsarEntreOsNos": true,
+            "UsarNasPontasSoltas": true,
             "PodeEncostarNo54Perpendicular": true,
             "PodeFicarNaAmarracaoDoL": false,
             "AvisarNoTrecho": false,
@@ -410,6 +448,8 @@
             "ForaDoMeioDaParede": 0.0,
             "AoLadoDo54": 0.0,
             "EncostadaNaQuina": 0.0,
+            "UsarEntreOsNos": true,
+            "UsarNasPontasSoltas": true,
             "PodeEncostarNo54Perpendicular": true,
             "PodeFicarNaAmarracaoDoL": false,
             "AvisarNoTrecho": true,
@@ -435,7 +475,7 @@
           "DefasagemDaSegundaFiadaCm": 20.0
         }
       },
-      "19": {
+      "19x39": {
         "Pecas": {
           "39": {
             "NoTrecho": 0.0,
@@ -447,6 +487,8 @@
             "ForaDoMeioDaParede": 0.0,
             "AoLadoDo54": 0.0,
             "EncostadaNaQuina": 0.0,
+            "UsarEntreOsNos": true,
+            "UsarNasPontasSoltas": true,
             "PodeEncostarNo54Perpendicular": true,
             "PodeFicarNaAmarracaoDoL": false,
             "AvisarNoTrecho": false,
@@ -462,13 +504,32 @@
             "ForaDoMeioDaParede": 0.0,
             "AoLadoDo54": 0.0,
             "EncostadaNaQuina": 0.0,
+            "UsarEntreOsNos": true,
+            "UsarNasPontasSoltas": true,
             "PodeEncostarNo54Perpendicular": true,
             "PodeFicarNaAmarracaoDoL": false,
             "AvisarNoTrecho": false,
             "MaximoPorTrecho": 2
           },
           "9": {
-            "NoTrecho": 30.0,
+            "NoTrecho": 40.0,
+            "NaQuina": null,
+            "NaPontaLivre": null,
+            "NoBatente": null,
+            "SobraNoBatente": null,
+            "NoVao": 15.0,
+            "ForaDoMeioDaParede": 50.0,
+            "AoLadoDo54": 200.0,
+            "EncostadaNaQuina": 250.0,
+            "UsarEntreOsNos": true,
+            "UsarNasPontasSoltas": true,
+            "PodeEncostarNo54Perpendicular": false,
+            "PodeFicarNaAmarracaoDoL": false,
+            "AvisarNoTrecho": false,
+            "MaximoPorTrecho": 2
+          },
+          "4": {
+            "NoTrecho": 15.0,
             "NaQuina": null,
             "NaPontaLivre": null,
             "NoBatente": null,
@@ -476,22 +537,9 @@
             "NoVao": 10.0,
             "ForaDoMeioDaParede": 50.0,
             "AoLadoDo54": 200.0,
-            "EncostadaNaQuina": 250.0,
-            "PodeEncostarNo54Perpendicular": false,
-            "PodeFicarNaAmarracaoDoL": false,
-            "AvisarNoTrecho": false,
-            "MaximoPorTrecho": 2
-          },
-          "4": {
-            "NoTrecho": 10.0,
-            "NaQuina": null,
-            "NaPontaLivre": null,
-            "NoBatente": null,
-            "SobraNoBatente": null,
-            "NoVao": 5.0,
-            "ForaDoMeioDaParede": 50.0,
-            "AoLadoDo54": 200.0,
             "EncostadaNaQuina": 0.0,
+            "UsarEntreOsNos": true,
+            "UsarNasPontasSoltas": true,
             "PodeEncostarNo54Perpendicular": true,
             "PodeFicarNaAmarracaoDoL": true,
             "AvisarNoTrecho": false,
@@ -596,6 +644,14 @@
         "Fabrica": 5.0,
         "Unidade": "cm",
         "Descricao": "Menor bloco de ajuste no topo; sobra menor fica sem bloco (erro no card).",
+        "Inteiro": false
+      },
+      "Edicao.PausaNaEdicaoDeNosSegundos": {
+        "Minimo": 0.0,
+        "Maximo": 10.0,
+        "Fabrica": 0.1,
+        "Unidade": "s",
+        "Descricao": "Edição de nós: quanto tempo a vista fica parada em cada nó, antes e depois de inverter (0 = sem pausa).",
         "Inteiro": false
       },
       "Tolerancias.ParalelismoGraus": {
@@ -861,7 +917,7 @@
       {
         "Id": "compensadores-separados",
         "Nome": "Compensadores nunca vizinhos",
-        "Descricao": "Dois compensadores (4 ou 9) lado a lado eliminam o candidato.",
+        "Descricao": "Dois compensadores (4 ou 9) lado a lado eliminam o candidato, também nas aberturas: entre dois compensadores sempre há um bloco.",
         "Tipo": "Restricao"
       },
       {
@@ -947,6 +1003,18 @@
         "Nome": "Amarração menor que meio bloco",
         "Descricao": "Junta da fiada de cima entre a amarração fraca e meio módulo de uma junta da fiada de baixo.",
         "Tipo": "Amarracao"
+      }
+    ],
+    "LinhasDeBlocos": [
+      {
+        "Id": "14x39",
+        "Nome": "Linha 14 × 39",
+        "ComprimentoDoInteiroCm": 39
+      },
+      {
+        "Id": "19x39",
+        "Nome": "Linha 19 × 39",
+        "ComprimentoDoInteiroCm": 39
       }
     ]
   },

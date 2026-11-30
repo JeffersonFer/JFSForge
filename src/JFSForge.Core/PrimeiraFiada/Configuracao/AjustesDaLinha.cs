@@ -4,7 +4,7 @@ namespace JFSForge.Core.PrimeiraFiada.Configuracao
 {
     /// <summary>
     /// Ajustes avançados de uma linha de blocos, editáveis na janela de configurações: tabela de peças, pesos e limites.
-    /// O padrão de fábrica é o que está no arquivo da linha (ex.: <see cref="Linha14"/>); a configuração guarda uma cópia.
+    /// O padrão de fábrica é o que está no arquivo da linha (ex.: <see cref="Linha14x39"/>); a configuração guarda uma cópia.
     /// </summary>
     public sealed class AjustesDaLinha
     {
@@ -48,6 +48,34 @@ namespace JFSForge.Core.PrimeiraFiada.Configuracao
                     Pecas[comprimento] = custo with { NoBatente = custoDeFabrica.NoBatente, SobraNoBatente = custoDeFabrica.SobraNoBatente, NoVao = custoDeFabrica.NoVao };
         }
 
+        /// <summary>Custos de fábrica do 4 e do 9 antes do formato 5 (D24): (no trecho, no vão).</summary>
+        private static readonly IReadOnlyDictionary<int, (double noTrecho, double noVao)> CustosAntigosDosCompensadores =
+            new Dictionary<int, (double, double)> { [4] = (10, 5), [9] = (30, 10) };
+
+        /// <summary>
+        /// Formato 5 (D24): 4 e 9 ficaram mais raros. Custo ainda igual ao de fábrica antigo passa para o novo; custo que o
+        /// usuário mudou fica.
+        /// </summary>
+        public void AtualizarCustosDosCompensadores(LinhaDeBlocos linhaDeFabrica)
+        {
+            if (Pecas == null)
+                return;
+
+            foreach (var (comprimento, (noTrechoAntigo, noVaoAntigo)) in CustosAntigosDosCompensadores)
+            {
+                if (linhaDeFabrica.PorComprimento(comprimento) == null || !Pecas.TryGetValue(comprimento, out var custo) || custo == null)
+                    continue;
+
+                var novo = linhaDeFabrica.CustoDasPecas.Da(comprimento);
+
+                Pecas[comprimento] = custo with
+                {
+                    NoTrecho = custo.NoTrecho == noTrechoAntigo ? novo.NoTrecho : custo.NoTrecho,
+                    NoVao = custo.NoVao == noVaoAntigo ? novo.NoVao : custo.NoVao,
+                };
+            }
+        }
+
         public void Validar(LinhaDeBlocos linhaDeFabrica, List<string> correcoes)
         {
             Pecas ??= new();
@@ -74,6 +102,9 @@ namespace JFSForge.Core.PrimeiraFiada.Configuracao
                     AoLadoDo54 = FaixaCusto.Ajustar(custo.AoLadoDo54),
                     EncostadaNaQuina = FaixaCusto.Ajustar(custo.EncostadaNaQuina),
                     MaximoPorTrecho = (int)FaixaMaximoPorTrecho.Ajustar(custo.MaximoPorTrecho),
+                    // O inteiro nunca é desligado (D22): sem ele não há modulação.
+                    UsarEntreOsNos = custo.UsarEntreOsNos || linhaDeFabrica.PorComprimento(comprimento)?.Cumpre(PapelPeca.Inteiro) == true,
+                    UsarNasPontasSoltas = custo.UsarNasPontasSoltas || linhaDeFabrica.PorComprimento(comprimento)?.Cumpre(PapelPeca.Inteiro) == true,
                 };
 
                 if (corrigido != custo)

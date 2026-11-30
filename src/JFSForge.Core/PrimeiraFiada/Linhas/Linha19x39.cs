@@ -1,17 +1,17 @@
 namespace JFSForge.Core.PrimeiraFiada.Linhas
 {
     /// <summary>
-    /// Linha de 19 cm (módulo 40).
+    /// Linha 19 × 39: bloco de 19 cm de espessura e 39 cm de comprimento (módulo 40).
     /// A espessura (19) é meio módulo, então o bloco inteiro já resolve o canto (39 = 19 + 1 + 19).
     /// </summary>
     /// <remarks>
-    /// Mesmas três seções da <see cref="Linha14"/> (peças, pesos, limites).
+    /// Mesmas três seções da <see cref="Linha14x39"/> (peças, pesos, limites).
     /// PROVISÓRIA: ainda não revisada com o usuário (a revisão começou pela linha 14); 4 e 9 seguem as regras da linha 14.
     /// Peça de T ainda a definir. Nomes dos tipos herdados do LHAlvenaria — confirmar no template.
     /// </remarks>
-    public static class Linha19
+    public static class Linha19x39
     {
-        public const string Id = "19";
+        public const string Id = "19x39";
 
         // ═══ 1. PEÇAS ══════════════════════════════════════════════════════════════════
 
@@ -37,12 +37,12 @@ namespace JFSForge.Core.PrimeiraFiada.Linhas
             },
             [9] = new()
             {
-                NoTrecho = 30,
+                NoTrecho = 40,             // D24: um pouco mais raro (era 30)
                 NaQuina = null,             // proibido
                 NaPontaLivre = null,        // proibido
                 NoBatente = null,           // nunca faceando o batente
                 SobraNoBatente = null,
-                NoVao = 10,
+                NoVao = 15,                // D24: era 10
                 ForaDoMeioDaParede = 50,
                 AoLadoDo54 = 200,
                 EncostadaNaQuina = 250,
@@ -50,12 +50,12 @@ namespace JFSForge.Core.PrimeiraFiada.Linhas
             },
             [4] = new()
             {
-                NoTrecho = 10,
+                NoTrecho = 15,             // D24: um pouco mais raro (era 10)
                 NaQuina = null,             // proibido
                 NaPontaLivre = null,        // proibido
                 NoBatente = null,           // nunca faceando o batente
                 SobraNoBatente = null,
-                NoVao = 5,
+                NoVao = 10,                // D24: era 5
                 ForaDoMeioDaParede = 50,
                 AoLadoDo54 = 200,
                 PodeFicarNaAmarracaoDoL = true,
@@ -73,7 +73,7 @@ namespace JFSForge.Core.PrimeiraFiada.Linhas
 
         public static LinhaDeBlocos Criar() => new LinhaDeBlocos(
             id: Id,
-            nome: "Linha 19",
+            nome: "Linha 19 × 39",
             espessuraCm: 19,
             moduloCm: 40,
             juntaCm: 1,

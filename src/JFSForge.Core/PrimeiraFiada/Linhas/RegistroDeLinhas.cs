@@ -2,14 +2,14 @@ namespace JFSForge.Core.PrimeiraFiada.Linhas
 {
     /// <summary>
     /// Lista das linhas de blocos conhecidas pelo plugin.
-    /// Para acrescentar uma linha: criar o arquivo dela (como <see cref="Linha14"/>) e incluir uma linha em <see cref="Todas"/>.
+    /// Para acrescentar uma linha: criar o arquivo dela (como <see cref="Linha14x39"/>) e incluir uma linha em <see cref="Todas"/>.
     /// </summary>
     public static class RegistroDeLinhas
     {
         public static IReadOnlyList<LinhaDeBlocos> Todas { get; } = new[]
         {
-            Linha14.Criar(),
-            Linha19.Criar(),
+            Linha14x39.Criar(),
+            Linha19x39.Criar(),
         };
 
         public static LinhaDeBlocos? PorId(string id)

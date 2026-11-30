@@ -6,6 +6,10 @@ export type ItemDeNavegacao<T extends string> = {
   titulo: string;
   /** erro: a seção tem valor inválido · alterado: a seção difere do padrão. */
   marca?: "erro" | "alterado";
+  /** Trava a seção (fase ainda não liberada): o item fica apagado e com cadeado, sem abrir. */
+  bloqueado?: boolean;
+  /** Balão de ajuda ao lado do item (ex.: "Comece por aqui"). */
+  balao?: string;
 };
 
 export type GrupoDeNavegacao<T extends string> = {
@@ -71,13 +75,16 @@ export function JanelaDeConfiguracao<T extends string>(props: Props<T>) {
                 <button
                   key={item.id}
                   type="button"
-                  className={`${styles.item} ${item.id === props.itemAtual ? styles.itemAtivo : ""}`}
+                  disabled={item.bloqueado}
+                  className={`${styles.item} ${item.id === props.itemAtual ? styles.itemAtivo : ""} ${item.bloqueado ? styles.itemBloqueado : ""}`}
                   aria-current={item.id === props.itemAtual ? "page" : undefined}
-                  onClick={() => props.aoEscolher?.(item.id)}
+                  onClick={() => !item.bloqueado && props.aoEscolher?.(item.id)}
                 >
                   <span>{item.titulo}</span>
+                  {item.bloqueado && <span className={styles.cadeado} aria-hidden>🔒</span>}
                   {item.marca === "erro" && <span className={styles.marcaErro} title="Há valores inválidos nesta seção">!</span>}
                   {item.marca === "alterado" && <span className={styles.marcaAlterado} title={props.legendaDoAlterado} />}
+                  {item.balao && <span className={styles.balao} role="status">{item.balao}</span>}
                 </button>
               ))}
             </div>

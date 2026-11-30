@@ -1,11 +1,16 @@
 import type { ReactNode } from "react";
 import styles from "./Grupo.module.css";
 
-/** Cartão que agrupa campos relacionados, com título e descrição opcionais. Os campos ficam separados por linhas. */
-export function Grupo(props: { titulo?: string; descricao?: string; children: ReactNode }) {
+/** Cartão que agrupa campos relacionados, com título, descrição e selo opcionais. Os campos ficam separados por linhas. */
+export function Grupo(props: { titulo?: string; descricao?: string; selo?: ReactNode; children: ReactNode }) {
   return (
     <section className={styles.grupo}>
-      {props.titulo && <h3 className={styles.titulo}>{props.titulo}</h3>}
+      {(props.titulo || props.selo) && (
+        <div className={styles.tituloLinha}>
+          {props.titulo && <h3 className={styles.titulo}>{props.titulo}</h3>}
+          {props.selo}
+        </div>
+      )}
       {props.descricao && <p className={styles.descricao}>{props.descricao}</p>}
       <div className={styles.corpo}>{props.children}</div>
     </section>

@@ -22,6 +22,10 @@ export type CustoDaPeca = {
   PodeFicarNaAmarracaoDoL: boolean;
   AvisarNoTrecho: boolean;
   MaximoPorTrecho: number;
+  /** false = desligada: nunca colocada entre os nós (D22). O inteiro nunca é desligado. */
+  UsarEntreOsNos: boolean;
+  /** false = desligada: nunca colocada nas pontas soltas (extremidade livre). O inteiro nunca é desligado. */
+  UsarNasPontasSoltas: boolean;
 };
 
 export type PesosDaLinha = {
@@ -68,7 +72,8 @@ export type Configuracao = {
   Aberturas: { ConsiderarNaModulacao: boolean; CompensadoresSobJanelas: boolean };
   SegundaFiada: { Direcao: DirecaoDaDefasagem };
   CompletarFiadas: { AlturaDoBlocoEspecialCm: number; MenorBlocoEspecialCm: number };
-  Edicao: { Fluxo: FluxoDaEdicao };
+  Edicao: { Fluxo: FluxoDaEdicao; PausaNaEdicaoDeNosSegundos: number };
+  Substituicoes: { Revisar: boolean };
   Tolerancias: {
     ParalelismoGraus: number;
     FechamentoCm: number;
@@ -85,6 +90,9 @@ export type Configuracao = {
 export type DescricaoDeCampo = { Minimo: number; Maximo: number; Fabrica: number; Unidade: string; Descricao: string; Inteiro: boolean };
 export type DescricaoDeRegra = { Id: string; Nome: string; Descricao: string; Tipo: "Restricao" | "Preferencia" | "Amarracao" };
 
+/** Uma linha de blocos (Id = chave em Linhas e no catálogo, ex.: "14x39"). */
+export type DescricaoDaLinha = { Id: string; Nome: string; ComprimentoDoInteiroCm: number };
+
 /** Faixas de todos os campos e lista de regras (CamposDaConfiguracao.Metadados no Core). */
 export type MetadadosDaJanela = {
   Campos: Record<string, DescricaoDeCampo>;
@@ -92,6 +100,7 @@ export type MetadadosDaJanela = {
   CamposDosPesos: Record<string, DescricaoDeCampo>;
   CamposDosLimites: Record<string, DescricaoDeCampo>;
   Regras: DescricaoDeRegra[];
+  LinhasDeBlocos: DescricaoDaLinha[];
 };
 
 export type Origem = "Projeto" | "MeuPadrao" | "Fabrica";

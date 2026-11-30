@@ -30,7 +30,8 @@ namespace JFSForge.Revit.Commands
 
             try
             {
-                var janela = new ReactWindow("index.html#/configuracoes-primeira-fiada", largura: 1080, altura: 760, tamanhoFixo: false);
+                var janela = new ReactWindow("index.html#/configuracoes-primeira-fiada", largura: 1080, altura: 760, tamanhoFixo: false,
+                    donoHandle: commandData.Application.MainWindowHandle);
                 janela.MensagemRecebida += mensagemJson => ProcessarMensagem(janela, documento, mensagemJson);
                 janela.ShowDialog();
                 return Result.Succeeded;

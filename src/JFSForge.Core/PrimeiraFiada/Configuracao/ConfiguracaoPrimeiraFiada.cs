@@ -16,9 +16,11 @@ namespace JFSForge.Core.PrimeiraFiada.Configuracao
         /// <summary>Versão do formato gravado.</summary>
         /// <remarks>
         /// 2: colunas do batente e do vão na tabela de peças (D17). 3: "faceando" separado de "sobra no batente" (19 nunca
-        /// inteiro). Gravações anteriores ao 3 recebem as colunas das aberturas de fábrica.
+        /// inteiro). Gravações anteriores ao 3 recebem as colunas das aberturas de fábrica. 4: linhas identificadas por espessura ×
+        /// comprimento ("14" → "14x39", "19" → "19x39"; D22), nas tabelas e no catálogo. 5: 4 e 9 mais raros (D24): quem tinha
+        /// os custos de fábrica antigos recebe os novos.
         /// </remarks>
-        public const int VersaoAtual = 3;
+        public const int VersaoAtual = 5;
 
         public int Versao { get; set; } = VersaoAtual;
 
@@ -42,13 +44,15 @@ namespace JFSForge.Core.PrimeiraFiada.Configuracao
 
         public OpcoesDaEdicao Edicao { get; set; } = new();
 
+        public OpcoesDeSubstituicoes Substituicoes { get; set; } = new();
+
         public Tolerancias Tolerancias { get; set; } = new();
 
         public CatalogoDeTipos Catalogo { get; set; } = CatalogoDeTipos.Fabrica();
 
         /// <summary>
         /// Avançado: tabela de peças, pesos e limites de cada linha de blocos (Id da linha → ajustes).
-        /// Fábrica = arquivo de cada linha (Linhas/Linha14.cs etc.).
+        /// Fábrica = arquivo de cada linha (Linhas/Linha14x39.cs etc.).
         /// </summary>
         public Dictionary<string, AjustesDaLinha> Linhas { get; set; } = AjustesDeFabrica();
 
@@ -95,9 +99,10 @@ namespace JFSForge.Core.PrimeiraFiada.Configuracao
             Edicao ??= new OpcoesDaEdicao();
             Tolerancias ??= new Tolerancias();
             Catalogo ??= CatalogoDeTipos.Fabrica();
-            Catalogo.CompletarComFabrica();
             Regras ??= new();
             Linhas ??= new();
+            RenomearLinhasAntigas(); // sempre: os Ids antigos nunca voltam a existir
+            Catalogo.CompletarComFabrica();
 
             foreach (var linhaDeFabrica in RegistroDeLinhas.Todas)
             {
@@ -105,6 +110,8 @@ namespace JFSForge.Core.PrimeiraFiada.Configuracao
                     Linhas[linhaDeFabrica.Id] = ajustes = AjustesDaLinha.DeFabrica(linhaDeFabrica);
                 else if (Versao < 3)
                     ajustes.CompletarColunasDasAberturas(linhaDeFabrica);
+                if (Versao < 5)
+                    ajustes.AtualizarCustosDosCompensadores(linhaDeFabrica);
                 ajustes.Validar(linhaDeFabrica, correcoes);
             }
 
@@ -121,6 +128,7 @@ namespace JFSForge.Core.PrimeiraFiada.Configuracao
             Otimizacao.Limiar = Ajustar(Otimizacao.Limiar, OpcoesDeOtimizacao.FaixaLimiar, "Limiar da otimização", correcoes);
             CompletarFiadas.AlturaDoBlocoEspecialCm = Ajustar(CompletarFiadas.AlturaDoBlocoEspecialCm, OpcoesDeCompletarFiadas.FaixaBlocoEspecial, "Bloco especial", correcoes);
             CompletarFiadas.MenorBlocoEspecialCm = Ajustar(CompletarFiadas.MenorBlocoEspecialCm, OpcoesDeCompletarFiadas.FaixaMenorBloco, "Menor bloco de ajuste", correcoes);
+            Edicao.PausaNaEdicaoDeNosSegundos = Ajustar(Edicao.PausaNaEdicaoDeNosSegundos, OpcoesDaEdicao.FaixaPausaNaEdicaoDeNos, "Pausa na edição de nós", correcoes);
             Tolerancias.Validar(correcoes);
 
             foreach (var par in Regras.ToList())
@@ -135,6 +143,29 @@ namespace JFSForge.Core.PrimeiraFiada.Configuracao
             }
 
             return correcoes;
+        }
+
+        /// <summary>Ids das linhas antes do formato 4 (só a espessura) → Id atual (espessura × comprimento).</summary>
+        private static readonly IReadOnlyDictionary<string, string> IdsAntigosDasLinhas = new Dictionary<string, string>
+        {
+            ["14"] = Linha14x39.Id,
+            ["19"] = Linha19x39.Id,
+        };
+
+        /// <summary>
+        /// Formato 4 (D22): o que foi gravado (ou colado sem versão) com o Id antigo passa para o Id novo, por cima do de fábrica que a leitura já
+        /// pôs lá (a leitura parte da fábrica e preenche por cima, então as duas chaves aparecem).
+        /// </summary>
+        private void RenomearLinhasAntigas()
+        {
+            foreach (var (idAntigo, idNovo) in IdsAntigosDasLinhas)
+            {
+                if (Linhas.Remove(idAntigo, out var ajustes) && ajustes != null)
+                    Linhas[idNovo] = ajustes;
+
+                if (Catalogo.Tipos != null && Catalogo.Tipos.Remove(idAntigo, out var tipos) && tipos != null)
+                    Catalogo.Tipos[idNovo] = tipos;
+            }
         }
 
         internal static double Ajustar(double valor, FaixaValida faixa, string nome, List<string> correcoes)
@@ -216,6 +247,16 @@ namespace JFSForge.Core.PrimeiraFiada.Configuracao
         public double Limiar { get; set; } = FaixaLimiar.Fabrica;
     }
 
+    /// <summary>
+    /// Revisão de substituições de peças após lançar/editar (Fase 5): pares vizinhos 34+19 → 54 e 39+19 → 54+4, revisados
+    /// caso a caso com zoom. Ligada por padrão; o usuário pode desligar.
+    /// </summary>
+    public sealed class OpcoesDeSubstituicoes
+    {
+        /// <summary>Ligada: ao fim do lançamento/edição, se houver casos, pergunta se quer revisar e dá zoom caso a caso.</summary>
+        public bool Revisar { get; set; } = true;
+    }
+
     /// <summary>Completar fiadas até o topo da parede (D19).</summary>
     public sealed class OpcoesDeCompletarFiadas
     {
@@ -246,6 +287,12 @@ namespace JFSForge.Core.PrimeiraFiada.Configuracao
     public sealed class OpcoesDaEdicao
     {
         public FluxoDaEdicao Fluxo { get; set; } = FluxoDaEdicao.SelecionarTudoAntes;
+
+        public static readonly FaixaValida FaixaPausaNaEdicaoDeNos =
+            new(0, 10, 0.1, "s", "Edição de nós: quanto tempo a vista fica parada em cada nó, antes e depois de inverter (0 = sem pausa).");
+
+        /// <summary>Edição de nós (D23): pausa em cada nó para o usuário ver a troca; 0 = sem pausa.</summary>
+        public double PausaNaEdicaoDeNosSegundos { get; set; } = FaixaPausaNaEdicaoDeNos.Fabrica;
     }
 
     /// <summary>Para que lado a 2ª fiada é defasada (D18): o algoritmo testa os dois e fica com o melhor.</summary>

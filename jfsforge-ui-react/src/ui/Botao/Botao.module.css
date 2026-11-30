@@ -47,6 +47,12 @@
 }
 
 .botao:disabled {
-  opacity: 0.45;
+  opacity: 0.55;
   cursor: not-allowed;
+}
+
+/* Primário desabilitado não deve parecer a ação ativa: fundo neutro em vez do destaque. */
+.primario:disabled {
+  background: var(--superficie-hover);
+  color: var(--texto-fraco) !important;
 }

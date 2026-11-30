@@ -122,6 +122,26 @@ namespace JFSForge.Revit.Services.PrimeiraFiada
         /// Tipos de bloco do projeto, pelo nome. Prefere os que têm Comentário de tipo "Bloco";
         /// usa os demais tipos de Modelo genérico só se o nome não existir entre eles.
         /// </summary>
+        /// <summary>Tipos de bloco do projeto (nome do tipo → FamilySymbol), para quem precisa lançar blocos fora do fluxo padrão.</summary>
+        internal static Dictionary<string, FamilySymbol> TiposDeBloco(Document documento) => TiposDeBlocoDoProjeto(documento);
+
+        /// <summary>Lança um bloco num ponto (unidades internas), girado pelo ângulo da linha (rad). Ativa o tipo se preciso.</summary>
+        internal static FamilyInstance Colocar(Document documento, FamilySymbol tipo, XYZ ponto, double anguloRad)
+        {
+            if (!tipo.IsActive)
+                tipo.Activate();
+
+            var bloco = documento.Create.NewFamilyInstance(ponto, tipo, StructuralType.NonStructural);
+
+            if (Math.Abs(anguloRad) > 1e-9)
+            {
+                var eixoDeGiro = Line.CreateBound(ponto, ponto + XYZ.BasisZ);
+                ElementTransformUtils.RotateElement(documento, bloco.Id, eixoDeGiro, anguloRad);
+            }
+
+            return bloco;
+        }
+
         private static Dictionary<string, FamilySymbol> TiposDeBlocoDoProjeto(Document documento)
         {
             var tiposDeModeloGenerico = new FilteredElementCollector(documento)

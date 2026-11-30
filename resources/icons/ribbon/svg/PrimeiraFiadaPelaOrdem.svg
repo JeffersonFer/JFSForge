@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- 1ª fiada pela ordem: blocos feitos um depois do outro (1, 2, 3) -->
+  <g fill="#13E8AF" stroke="#06533F" stroke-width="1.5" stroke-linejoin="round">
+    <rect x="2.5" y="20.5" width="8" height="7" rx="1"/>
+    <rect x="11.5" y="20.5" width="9" height="7" rx="1"/>
+    <rect x="21.5" y="20.5" width="8" height="7" rx="1" fill="#9EDCF5"/>
+  </g>
+  <path d="M1 29.75h30" stroke="#06533F" stroke-width="1.5" stroke-linecap="round"/>
+  <g font-family="Segoe UI, Arial, sans-serif" font-weight="700" font-size="11" text-anchor="middle" fill="#0B5C78">
+    <text x="6.5" y="16">1</text>
+    <text x="16" y="16">2</text>
+    <text x="25.5" y="16">3</text>
+  </g>
+</svg>

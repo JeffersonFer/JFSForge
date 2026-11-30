@@ -50,7 +50,7 @@ namespace JFSForge.Core.Tests.PrimeiraFiada
         [Fact]
         public void Linha14_TemPecasEspeciaisDeCantoEDeT()
         {
-            var linha = RegistroDeLinhas.PorId(Linha14.Id)!;
+            var linha = RegistroDeLinhas.PorId(Linha14x39.Id)!;
 
             Assert.Equal(34, linha.Principal(PapelPeca.Canto)!.ComprimentoCm);
             Assert.Equal(54, linha.Principal(PapelPeca.T)!.ComprimentoCm);
@@ -60,7 +60,7 @@ namespace JFSForge.Core.Tests.PrimeiraFiada
         [Fact]
         public void Linha14_PecaDeTCobreAEspessuraComMeioBlocoDeCadaLado()
         {
-            var linha = RegistroDeLinhas.PorId(Linha14.Id)!;
+            var linha = RegistroDeLinhas.PorId(Linha14x39.Id)!;
             var meio = linha.Principal(PapelPeca.Meio)!.ComprimentoCm;
 
             Assert.Equal(meio + linha.JuntaCm + linha.EspessuraCm + linha.JuntaCm + meio,
@@ -70,7 +70,7 @@ namespace JFSForge.Core.Tests.PrimeiraFiada
         [Fact]
         public void Linha19_UsaOInteiroComoCantoENaoTemPecaDeT()
         {
-            var linha = RegistroDeLinhas.PorId(Linha19.Id)!;
+            var linha = RegistroDeLinhas.PorId(Linha19x39.Id)!;
             var inteiro = linha.Principal(PapelPeca.Inteiro)!;
 
             Assert.Same(inteiro, linha.Principal(PapelPeca.Canto));
@@ -78,10 +78,10 @@ namespace JFSForge.Core.Tests.PrimeiraFiada
         }
 
         [Theory]
-        [InlineData(14.0, "14")]
-        [InlineData(14.3, "14")]
-        [InlineData(19.0, "19")]
-        [InlineData(18.6, "19")]
+        [InlineData(14.0, "14x39")]
+        [InlineData(14.3, "14x39")]
+        [InlineData(19.0, "19x39")]
+        [InlineData(18.6, "19x39")]
         public void PorEspessura_EncontraALinhaDentroDaTolerancia(double espessura, string esperado)
         {
             Assert.Equal(esperado, RegistroDeLinhas.PorEspessura(espessura, 0.5)?.Id);

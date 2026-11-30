@@ -53,11 +53,14 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
             var restricoes = RegistroDeRegras.Ativas(segmento.Linha, configuracao).Where(regra => regra.Regra.Tipo == TipoDeRegra.Restricao).ToList();
             var contexto = new ContextoDeAvaliacao(segmento, configuracao);
 
+            // A 1ª deslocada original (antes de tirar peças da borda): usada para garantir a defasagem se nada fechar.
+            var fixasOriginais = fixas.ToList();
+
             for (var rodada = 0; rodada < RodadasNaBorda; rodada++)
             {
                 var candidato = Preencher(fixas, segmento, preenchedor, junta);
                 if (candidato == null)
-                    return null;
+                    return MontarDefasagemGarantida(fixasOriginais, segmento);
 
                 if (!restricoes.Any(restricao => restricao.Regra.Avaliar(candidato, contexto).Elimina))
                     return candidato;
@@ -73,7 +76,36 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
                     fixas.RemoveAt(indice);
             }
 
-            return Preencher(fixas, segmento, preenchedor, junta);
+            var ultima = Preencher(fixas, segmento, preenchedor, junta);
+            if (ultima != null && !restricoes.Any(restricao => restricao.Regra.Avaliar(ultima, contexto).Elimina))
+                return ultima;
+
+            // Defasagem sempre (princípio do usuário): se nada fecha dentro do módulo, mantém a 1ª deslocada e joga a sobra
+            // de cada ponta para a junta, junto dos nós (o trecho fica pintado), em vez de desistir e modular do zero.
+            return MontarDefasagemGarantida(fixasOriginais, segmento) ?? ultima;
+        }
+
+        /// <summary>
+        /// A 1ª deslocada com o ajuste todo nas pontas, junto dos nós: as peças deslocadas ficam onde estão e a sobra de
+        /// cada ponta vira junta variável. Garante a defasagem quando nenhuma modulação fecha dentro do módulo.
+        /// Null só quando não há peça deslocada (trecho menor que uma peça — não há o que defasar).
+        /// </summary>
+        private static Candidato? MontarDefasagemGarantida(IReadOnlyList<(double inicio, PecaDaLinha peca)> fixas, SegmentoDeModulacao segmento)
+        {
+            if (fixas.Count == 0)
+                return null;
+
+            static double Fim((double inicio, PecaDaLinha peca) peca) => peca.inicio + peca.peca.ComprimentoCm;
+
+            var pecas = fixas.Select(peca => peca.peca).ToList();
+            var juntas = new List<double>();
+            for (var indice = 1; indice < fixas.Count; indice++)
+                juntas.Add(fixas[indice].inicio - Fim(fixas[indice - 1]));
+
+            var acrescimoInicio = Math.Max(0, fixas[0].inicio);
+            var acrescimoFim = Math.Max(0, segmento.ComprimentoCm - Fim(fixas[^1]));
+
+            return Candidato.ComJuntas(segmento, pecas, juntas, acrescimoInicio, acrescimoFim);
         }
 
         /// <summary>Quantas vezes tirar as peças da borda das zonas quando uma restrição elimina o trecho.</summary>
@@ -187,7 +219,7 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
                 var extensoes = fixas.Select(peca => (peca.inicio, peca.inicio + peca.peca.ComprimentoCm)).ToList();
                 var medida = MedicaoDeBatentes.Medir(extensoes, batente, segmento.ComprimentoCm, linha);
                 var peca = medida.IndiceDaPeca is { } indice ? fixas[indice].peca : null;
-                var (_, problema) = PecaNoBatente.AvaliarBatente(medida.Encontro, peca, medida.SobraForaCm, "batente", linha, configuracao);
+                var (_, problema) = PecaNoBatente.AvaliarBatente(medida.Encontro, peca, medida.SobraForaCm, "batente", linha, configuracao, segmento.AlgumaPontaLivre);
 
                 if (problema != null)
                     fixas.RemoveAll(fixa => fixa.inicio < batente.PosicaoCm + linha.ModuloCm

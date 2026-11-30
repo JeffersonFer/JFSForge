@@ -78,7 +78,7 @@ Regras/
   Restricoes/               eliminam o candidato
     PecaPermitidaNoLugar.cs       quina e ponta livre (tabela: null = proibida)
     NuncaEncostadaNo54.cs         9 nunca perpendicular ao 54 do T/cruz
-    CompensadoresNuncaVizinhos.cs 4 e 9 nunca lado a lado
+    CompensadoresNuncaVizinhos.cs 4 e 9 nunca lado a lado (também nas aberturas, D24)
     MedidasDoTrecho.cs            folga só na ponta livre; não passar do comprimento
   Preferencias/             somam custo; vence o menor
     CustoDasPecasNoTrecho.cs      custo de cada peça pelo lugar (a regra principal)

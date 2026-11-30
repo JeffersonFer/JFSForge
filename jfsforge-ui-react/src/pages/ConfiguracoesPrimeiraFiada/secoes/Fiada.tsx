@@ -4,7 +4,7 @@ import { CampoEscolha, CampoNumerico } from "../camposLigados";
 export function SecaoFiada() {
   return (
     <>
-      <CabecalhoDeSecao titulo="Fiada" descricao="Medidas verticais, como a 2ª fiada é tirada da 1ª e o comando Edição." />
+      <CabecalhoDeSecao titulo="Fiada" descricao="Medidas verticais, como a 2ª fiada é tirada da 1ª e os comandos de edição." />
       <Grupo>
         <CampoNumerico caminho={["AlturaDaFiadaCm"]} rotulo="Altura da fiada" ajuda="Bloco + junta horizontal. A 2ª fiada é lançada esta altura acima da base da parede." />
       </Grupo>
@@ -32,6 +32,11 @@ export function SecaoFiada() {
             { valor: "SelecionarTudoAntes", rotulo: "Selecionar tudo antes", detalhe: "Clica todas as paredes (ficam azuis), escolhe a fiada e o plugin processa na ordem dos cliques." },
             { valor: "ProcessarACadaClique", rotulo: "Processar a cada clique", detalhe: "Escolhe a fiada primeiro; cada parede clicada é processada na hora. Esc termina." },
           ]}
+        />
+        <CampoNumerico
+          caminho={["Edicao", "PausaNaEdicaoDeNosSegundos"]}
+          rotulo="Pausa na edição de nós"
+          ajuda="O comando Edição de nós aproxima a vista de cada nó e espera este tempo antes e depois de inverter a amarração, para dar tempo de ver a troca. 0 = sem pausa."
         />
       </Grupo>
     </>
