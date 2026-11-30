@@ -35,7 +35,8 @@ namespace JFSForge.Revit.Commands
                 _handler = new AplicadorDeTagsHandler();
                 _aplicadorExternalEvent = ExternalEvent.Create(_handler);
 
-                _janelaAberta = new ReactWindow("index.html#/aplicador-de-tags", largura: 900, altura: 500, tamanhoFixo: true);
+                _janelaAberta = new ReactWindow("index.html#/aplicador-de-tags", largura: 900, altura: 560, tamanhoFixo: true,
+                    donoHandle: commandData.Application.MainWindowHandle);
                 _handler.Janela = _janelaAberta;
 
                 _janelaAberta.MensagemRecebida += (mensagemJson) =>

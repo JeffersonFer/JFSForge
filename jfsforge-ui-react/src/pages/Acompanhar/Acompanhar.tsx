@@ -1,0 +1,242 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  Abas, Botao, Celula, DialogoDeConfirmacao, Grupo, Interruptor, JanelaDeConfiguracao, Notificacao, Selo, Tabela,
+  TituloDeColuna, TituloDeLinha, type Aba, type DadosDaNotificacao, type EstadoDoRodape,
+} from "../../ui";
+import styles from "./Acompanhar.module.css";
+
+/* ---------------------------------------------------------------------------
+ * Janela "Acompanhar" (modeless). Os dados vêm do Revit: os interruptores de
+ * blocos em uso (gravados na configuração do projeto) e o histórico de
+ * quantitativo (gravado no projeto via Extensible Storage).
+ * ------------------------------------------------------------------------- */
+
+type Peca = { comprimento: number; modulo: boolean; entreNos: boolean; pontasSoltas: boolean };
+type LinhaData = { id: string; rotulo: string; pecas: Peca[] };
+/** contagens[idDaLinha][comprimento] = quantidade. */
+type Registro = { momento: string; data: string; contagens: Record<string, Record<string, number>> };
+
+type MensagemDoRevit =
+  | { tipo: "estado"; linhas: LinhaData[]; historico: Registro[] }
+  | { tipo: "erro"; mensagem: string };
+
+type MensagemParaORevit =
+  | { tipo: "carregar" }
+  | { tipo: "atualizar" }
+  | { tipo: "limpar" }
+  | { tipo: "alternarUso"; linha: string; comprimento: number; campo: "entreNos" | "pontasSoltas"; ligado: boolean };
+
+const enviarParaORevit = (mensagem: MensagemParaORevit) => window.chrome?.webview?.postMessage(mensagem);
+
+/** Tendência de uma peça entre dois instantâneos, já com a cor certa (simétrica). */
+function tendencia(ehModulo: boolean, atual: number, anterior: number | undefined) {
+  if (anterior === undefined) return null;
+  const delta = atual - anterior;
+  if (delta === 0) return { seta: "—", classe: styles.neutro };
+  const subiu = delta > 0;
+  // Módulo subir é bom (economia); peça especial subir é ruim. Simétrico.
+  const bom = ehModulo ? subiu : !subiu;
+  return { seta: subiu ? "↑" : "↓", classe: bom ? styles.bom : styles.ruim };
+}
+
+export function Acompanhar() {
+  const [linhas, setLinhas] = useState<LinhaData[]>([]);
+  const [historico, setHistorico] = useState<Registro[]>([]);
+  const [linhaAtual, setLinhaAtual] = useState<string>("");
+  const [carregando, setCarregando] = useState(true);
+  const [atualizando, setAtualizando] = useState(false);
+  const [confirmandoLimpar, setConfirmandoLimpar] = useState(false);
+  const [notificacao, setNotificacao] = useState<DadosDaNotificacao | null>(null);
+
+  useEffect(() => {
+    const aoReceber = (evento: MessageEvent) => {
+      const mensagem = evento.data as MensagemDoRevit;
+      if (mensagem.tipo === "estado") {
+        setCarregando(false);
+        setAtualizando(false);
+        setLinhas(mensagem.linhas);
+        setHistorico(mensagem.historico);
+        setLinhaAtual((atual) => atual || mensagem.linhas[0]?.id || "");
+      } else if (mensagem.tipo === "erro") {
+        setCarregando(false);
+        setAtualizando(false);
+        setNotificacao({ tom: "erro", titulo: "Não foi possível acompanhar", detalhes: [mensagem.mensagem] });
+      }
+    };
+
+    window.chrome?.webview?.addEventListener("message", aoReceber);
+    enviarParaORevit({ tipo: "carregar" });
+    return () => window.chrome?.webview?.removeEventListener("message", aoReceber);
+  }, []);
+
+  const fecharNotificacao = useCallback(() => setNotificacao(null), []);
+
+  const linha = linhas.find((item) => item.id === linhaAtual) ?? linhas[0];
+  const pecas = linha?.pecas ?? [];
+  const especiais = pecas.filter((peca) => !peca.modulo);
+  const abas: Aba<string>[] = linhas.map((item) => ({ valor: item.id, rotulo: item.rotulo }));
+
+  // Mais recente em cima; a seta compara com o instantâneo anterior.
+  const linhasDaTabela = useMemo(
+    () => historico.map((atual, indice) => ({ atual, anterior: historico[indice - 1] })).reverse(),
+    [historico],
+  );
+
+  const contagem = (registro: Registro, comprimento: number): number | undefined =>
+    registro.contagens[linhaAtual]?.[String(comprimento)];
+
+  const alternar = (peca: Peca, campo: "entreNos" | "pontasSoltas", ligado: boolean) => {
+    // Otimista: atualiza já; o Revit confirma reenviando o estado.
+    setLinhas((antes) =>
+      antes.map((item) =>
+        item.id !== linhaAtual ? item
+          : { ...item, pecas: item.pecas.map((p) => (p.comprimento === peca.comprimento ? { ...p, [campo]: ligado } : p)) }));
+    enviarParaORevit({ tipo: "alternarUso", linha: linhaAtual, comprimento: peca.comprimento, campo, ligado });
+  };
+
+  const atualizar = () => {
+    setAtualizando(true);
+    enviarParaORevit({ tipo: "atualizar" });
+  };
+
+  const limparHistorico = () => {
+    setConfirmandoLimpar(false);
+    setHistorico([]); // otimista; o Revit confirma reenviando o estado
+    enviarParaORevit({ tipo: "limpar" });
+  };
+
+  const estado: EstadoDoRodape =
+    carregando ? { tom: "naoSalvo", texto: "Carregando…" }
+    : historico.length === 0 ? { tom: "naoSalvo", texto: "Clique em Atualizar para registrar o primeiro quantitativo" }
+    : { tom: "salvo", texto: `${historico.length} registro(s) · último às ${historico[historico.length - 1].momento}` };
+
+  return (
+    <JanelaDeConfiguracao
+      titulo="Acompanhar blocos"
+      subtitulo="JFS Forge · Alvenaria estrutural"
+      selo={<Selo tom="neutro">modelo inteiro</Selo>}
+      estado={estado}
+      acoes={
+        <>
+          {historico.length > 0 && (
+            <Botao variante="texto" disabled={carregando || atualizando} onClick={() => setConfirmandoLimpar(true)}>
+              Limpar histórico
+            </Botao>
+          )}
+          <Botao variante="primario" disabled={carregando || atualizando} onClick={atualizar}>
+            {atualizando ? "Atualizando…" : "Atualizar"}
+          </Botao>
+        </>
+      }
+      sobreposicao={
+        notificacao ? <Notificacao notificacao={notificacao} aoFechar={fecharNotificacao} />
+        : confirmandoLimpar ? (
+          <DialogoDeConfirmacao
+            titulo="Limpar histórico?"
+            texto="Todos os registros de quantitativo deste projeto serão apagados. Os blocos em uso não mudam."
+            rotuloDeConfirmar="Limpar"
+            aoConfirmar={limparHistorico}
+            aoCancelar={() => setConfirmandoLimpar(false)}
+          />
+        ) : null
+      }
+    >
+      {linhas.length > 1 && (
+        <div className={styles.cabecalhoDaLinha}>
+          <Abas abas={abas} atual={linhaAtual} aoEscolher={setLinhaAtual} rotuloAcessivel="Linha de blocos" />
+        </div>
+      )}
+
+      <Grupo
+        titulo="Blocos em uso"
+        descricao="Desligue as peças que não devem aparecer. Vale também nas configurações das fiadas."
+      >
+        {pecas.length === 0 ? (
+          <p className={styles.vazio}>{carregando ? "Carregando…" : "Sem linhas de blocos."}</p>
+        ) : (
+          <Tabela>
+            <thead>
+              <tr>
+                <TituloDeColuna>Peça</TituloDeColuna>
+                <TituloDeColuna centro ajuda="Pode aparecer nos trechos entre dois nós.">Entre nós</TituloDeColuna>
+                <TituloDeColuna centro ajuda="Pode aparecer nas pontas soltas (parede sem nó na extremidade).">Pontas soltas</TituloDeColuna>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <TituloDeLinha>{pecas[0].comprimento}</TituloDeLinha>
+                <Celula centro><span className={styles.sempre}>módulo · sempre</span></Celula>
+                <Celula centro><span className={styles.sempre}>sempre</span></Celula>
+              </tr>
+              {especiais.map((peca) => (
+                <tr key={peca.comprimento}>
+                  <TituloDeLinha>{peca.comprimento}</TituloDeLinha>
+                  <Celula centro>
+                    <Interruptor
+                      ligado={peca.entreNos}
+                      aoMudar={(ligado) => alternar(peca, "entreNos", ligado)}
+                      rotuloAcessivel={`Peça ${peca.comprimento} entre nós`}
+                    />
+                  </Celula>
+                  <Celula centro>
+                    <Interruptor
+                      ligado={peca.pontasSoltas}
+                      aoMudar={(ligado) => alternar(peca, "pontasSoltas", ligado)}
+                      rotuloAcessivel={`Peça ${peca.comprimento} em pontas soltas`}
+                    />
+                  </Celula>
+                </tr>
+              ))}
+            </tbody>
+          </Tabela>
+        )}
+      </Grupo>
+
+      <Grupo
+        titulo="Quantitativo"
+        selo={
+          <span className={styles.legenda}>
+            <span className={styles.legendaItem}><span className={styles.bom}>↑</span> módulo cresceu (economia)</span>
+            <span className={styles.legendaItem}><span className={styles.ruim}>↑</span> especial cresceu</span>
+          </span>
+        }
+      >
+        {historico.length === 0 ? (
+          <p className={styles.vazio}>Nenhum registro ainda.</p>
+        ) : (
+          <Tabela>
+            <thead>
+              <tr>
+                <TituloDeColuna>Momento</TituloDeColuna>
+                {pecas.map((peca) => (
+                  <TituloDeColuna key={peca.comprimento} centro ajuda={peca.modulo ? "Módulo (inteiro)" : "Peça especial"}>
+                    {peca.comprimento}
+                  </TituloDeColuna>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {linhasDaTabela.map(({ atual, anterior }) => (
+                <tr key={atual.data}>
+                  <TituloDeLinha><span className={styles.momento} title={atual.data}>{atual.momento}</span></TituloDeLinha>
+                  {pecas.map((peca) => {
+                    const valor = contagem(atual, peca.comprimento) ?? 0;
+                    const t = tendencia(peca.modulo, valor, anterior && contagem(anterior, peca.comprimento));
+                    return (
+                      <Celula key={peca.comprimento} centro>
+                        <span className={styles.contagem}>
+                          <span className={styles.numero}>{valor}</span>
+                          {t && <span className={`${styles.seta} ${t.classe}`}>{t.seta}</span>}
+                        </span>
+                      </Celula>
+                    );
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </Tabela>
+        )}
+      </Grupo>
+    </JanelaDeConfiguracao>
+  );
+}

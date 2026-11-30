@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- Limpar parede: os blocos da parede e um X vermelho -->
+  <g fill="#0C9E77" stroke="#06533F" stroke-width="1.5" stroke-linejoin="round">
+    <rect x="2.5" y="20.5" width="10" height="7" rx="1"/>
+    <rect x="13.5" y="20.5" width="8" height="7" rx="1"/>
+    <rect x="2.5" y="12.5" width="5" height="7" rx="1"/>
+    <rect x="8.5" y="12.5" width="10" height="7" rx="1"/>
+    <rect x="2.5" y="4.5" width="10" height="7" rx="1"/>
+    <rect x="13.5" y="4.5" width="10" height="7" rx="1"/>
+  </g>
+  <circle cx="23.5" cy="23.5" r="7" fill="#FF6B5A" stroke="#FFFFFF" stroke-width="1.5"/>
+  <path d="M20.5 20.5l6 6M26.5 20.5l-6 6" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/>
+</svg>

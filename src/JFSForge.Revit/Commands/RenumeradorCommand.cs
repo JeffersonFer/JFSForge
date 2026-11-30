@@ -35,7 +35,9 @@ namespace JFSForge.Revit.Commands
                 _handler = new RenumeradorDeElevacoesHandler();
                 _renumeradorExternalEvent = ExternalEvent.Create(_handler);
 
-                _janelaAberta = new ReactWindow("index.html#/renumerador", largura: 500, altura: 500, tamanhoFixo: true);
+                // Altura medida para o conteúdo caber sem rolagem (cabeçalho + 2 grupos + rodapé).
+                _janelaAberta = new ReactWindow("index.html#/renumerador", largura: 640, altura: 715, tamanhoFixo: true,
+                    donoHandle: commandData.Application.MainWindowHandle);
                 _handler.Janela = _janelaAberta;
 
                 _janelaAberta.MensagemRecebida += (mensagemJson) =>

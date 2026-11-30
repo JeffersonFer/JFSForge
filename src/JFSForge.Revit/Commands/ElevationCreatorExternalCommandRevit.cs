@@ -30,7 +30,6 @@ namespace JFSForge.Revit.Commands
             _doc = _uidoc.Document;
             double conversor = 30.48;
             int scale = 50;
-            int inclinedWalls = 0;
 
             IList<Reference> wallReferences = new List<Reference>();
             IList<Element> structuralWallsElements = new List<Element>();
@@ -152,37 +151,43 @@ namespace JFSForge.Revit.Commands
 
                         XYZ instancePoint = curveMidPoint - wallOrientation * offset;
 
-                        //Vector normalizado com ponto inicial no instancePoint e final no curveMidPoint
-                        XYZ elevationDirectionVector = (instancePoint - curveMidPoint).Normalize();
+                        //Vetor horizontal normalizado do meio da parede até o ponto do marcador
+                        XYZ elevationDirectionVector = new XYZ(instancePoint.X - curveMidPoint.X, instancePoint.Y - curveMidPoint.Y, 0).Normalize();
 
-                        int elevationIndex = -1;
-
-                        if (elevationDirectionVector.Y == 1)
+                        // Escolhe o índice do marcador cujo eixo (±X/±Y) está mais próximo da direção desejada.
+                        // Paredes inclinadas usam esse índice e depois o marcador é girado pelo ângulo restante.
+                        int elevationIndex;
+                        XYZ indexAxis;
+                        if (Math.Abs(elevationDirectionVector.X) >= Math.Abs(elevationDirectionVector.Y))
                         {
-                            elevationIndex = 3;
-                        }
-                        else if (elevationDirectionVector.Y == -1)
-                        {
-                            elevationIndex = 1;
-                        }
-                        else if (elevationDirectionVector.X == -1)
-                        {
-                            elevationIndex = 2;
-                        }
-                        else if (elevationDirectionVector.X == 1)
-                        {
-                            elevationIndex = 0;
+                            elevationIndex = elevationDirectionVector.X > 0 ? 0 : 2;
+                            indexAxis = elevationDirectionVector.X > 0 ? XYZ.BasisX : -XYZ.BasisX;
                         }
                         else
                         {
-                            inclinedWalls += 1;
+                            elevationIndex = elevationDirectionVector.Y > 0 ? 3 : 1;
+                            indexAxis = elevationDirectionVector.Y > 0 ? XYZ.BasisY : -XYZ.BasisY;
                         }
-                        if (elevationIndex != -1)
+
+                        // Ângulo (anti-horário, em torno de Z) entre o eixo do índice e a direção desejada: fica entre -45° e 45°
+                        double rotationAngle = indexAxis.AngleOnPlaneTo(elevationDirectionVector, XYZ.BasisZ);
+                        if (rotationAngle > Math.PI)
+                        {
+                            rotationAngle -= 2 * Math.PI;
+                        }
+
                         {
                             //instanciando o ElevationMarker no ponto
                             ElevationMarker elevationMarker = ElevationMarker.CreateElevationMarker(_doc, viewFamilyType.Id, instancePoint, scale);
                             //intancia a elevação na ElevationMarker
                             ViewSection viewSection = elevationMarker.CreateElevation(_doc, _uidoc.ActiveView.Id, elevationIndex);
+
+                            // Parede inclinada: gira o marcador (e a elevação junto) em torno do seu ponto
+                            if (Math.Abs(rotationAngle) > 1e-6)
+                            {
+                                Line rotationAxis = Line.CreateBound(instancePoint, instancePoint + XYZ.BasisZ);
+                                ElementTransformUtils.RotateElement(_doc, elevationMarker.Id, rotationAxis, rotationAngle);
+                            }
                             //Setar a farOffset
                             Autodesk.Revit.DB.Parameter farOffsetParam = viewSection.get_Parameter(BuiltInParameter.VIEWER_BOUND_OFFSET_FAR);
                             farOffsetParam.Set(width.AsDouble() + (0.5 / conversor));
@@ -218,10 +223,6 @@ namespace JFSForge.Revit.Commands
                     return Result.Failed;
                 }
 
-            }
-            if (inclinedWalls > 0)
-            {
-                TaskDialog.Show("AVISO", $"Há {inclinedWalls} paredes inclinadas, é necessário inserir as elevações manualmente.");
             }
             if (viewSections0.Count > 0)
             {

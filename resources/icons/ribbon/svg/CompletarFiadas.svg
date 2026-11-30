@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- Completar fiadas: fiadas alternadas subindo até o topo (seta), a de cima ainda em contorno -->
+  <g fill="#13E8AF" stroke="#06533F" stroke-width="1.5" stroke-linejoin="round">
+    <rect x="2.5" y="23.5" width="9" height="6" rx="1"/>
+    <rect x="12.5" y="23.5" width="9" height="6" rx="1"/>
+    <rect x="2.5" y="16.5" width="4" height="6" rx="1"/>
+    <rect x="7.5" y="16.5" width="9" height="6" rx="1"/>
+    <rect x="17.5" y="16.5" width="4" height="6" rx="1"/>
+    <rect x="2.5" y="9.5" width="9" height="6" rx="1"/>
+    <rect x="12.5" y="9.5" width="9" height="6" rx="1"/>
+  </g>
+  <rect x="2.5" y="2.5" width="19" height="6" rx="1" fill="none" stroke="#0C9E77" stroke-width="1" stroke-dasharray="2 1.5"/>
+  <path d="M27 29V5" stroke="#2BB8E8" stroke-width="2" stroke-linecap="round"/>
+  <path d="M23.5 8.5L27 4.5l3.5 4" fill="none" stroke="#2BB8E8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

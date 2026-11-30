@@ -78,6 +78,10 @@ namespace JFSForge.Revit.Domain
         public static bool IsBloco(Element element)
             => ObterTipo(element) == TipoElementoAlvenaria.Bloco;
 
+        /// <summary>O tipo de família é de bloco (Comentário de tipo "Bloco").</summary>
+        public static bool IsTipoDeBloco(FamilySymbol tipo)
+            => tipo.get_Parameter(BuiltInParameter.ALL_MODEL_TYPE_COMMENTS)?.AsString() == _mapaCriterios[TipoElementoAlvenaria.Bloco].typeComments;
+
         public static bool IsGrauteHorizontal(Element element)
             => ObterTipo(element) == TipoElementoAlvenaria.GrauteHorizontal;
 

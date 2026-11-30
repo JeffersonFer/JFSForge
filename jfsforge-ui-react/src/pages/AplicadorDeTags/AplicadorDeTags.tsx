@@ -1,75 +1,112 @@
-import { useState } from "react";
-import { Card } from "../../components/Card/Card";
-import { Switch } from "../../components/Switch/Switch";
-import { Button } from "../../components/Button/Button";
+import { useCallback, useEffect, useState } from "react";
+import {
+  Botao, Campo, Grupo, Interruptor, JanelaDeConfiguracao, Notificacao, Selo,
+  type DadosDaNotificacao, type EstadoDoRodape,
+} from "../../ui";
 import styles from "./AplicadorDeTags.module.css";
 
 const TIPOS_DE_TAG = [
-  { chave: "tagJanela", label: "Janela" },
-  { chave: "tagPorta", label: "Porta" },
-  { chave: "tagBarraHorizontal", label: "Aço Horizontal" },
-  { chave: "tagViga", label: "Viga" },
-  { chave: "tagPilar", label: "Pilar" },
+  { chave: "tagJanela", rotulo: "Janela" },
+  { chave: "tagPorta", rotulo: "Porta" },
+  { chave: "tagBarraHorizontal", rotulo: "Aço horizontal" },
+  { chave: "tagViga", rotulo: "Viga" },
+  { chave: "tagPilar", rotulo: "Pilar" },
 ] as const;
 
-type ChaveTipoDeTag = (typeof TIPOS_DE_TAG)[number]["chave"];
+type ChaveDoTipoDeTag = (typeof TIPOS_DE_TAG)[number]["chave"];
 
 const TIPOS_DE_VISTA = [
-  { chave: "elevacoes", label: "Elevações" },
-  { chave: "cortes", label: "Cortes" },
-  { chave: "plantas", label: "Plantas" },
-];
+  { chave: "elevacoes", rotulo: "Elevações" },
+  { chave: "cortes", rotulo: "Cortes" },
+  { chave: "plantas", rotulo: "Plantas" },
+] as const;
 
+/** Janela → Revit (o Revit lê os campos tagJanela, tagPorta… direto da mensagem). */
+type MensagemParaORevit = { tipo: "aplicar-tags"; tipoDeVista: string; apenasVistaAtiva: boolean } & Record<ChaveDoTipoDeTag, boolean>;
+
+/** Revit → janela. */
+type MensagemDoRevit = { tipo: "concluido" };
+
+const enviarParaORevit = (mensagem: MensagemParaORevit) => window.chrome?.webview?.postMessage(mensagem);
+
+/** Aplicador de tags: escolher os tipos de tag e aplicar na vista ativa ou em todas as vistas de um tipo. */
 export function AplicadorDeTags() {
-  const [tiposAtivos, setTiposAtivos] = useState<Record<ChaveTipoDeTag, boolean>>({
+  const [ativos, setAtivos] = useState<Record<ChaveDoTipoDeTag, boolean>>({
     tagJanela: false,
     tagPorta: false,
     tagBarraHorizontal: false,
     tagViga: false,
     tagPilar: false,
   });
+  const [aplicando, setAplicando] = useState<string | null>(null);
+  const [notificacao, setNotificacao] = useState<DadosDaNotificacao | null>(null);
 
-  const algumTipoAtivo = Object.values(tiposAtivos).some((ativo) => ativo);
+  useEffect(() => {
+    const aoReceber = (evento: MessageEvent) => {
+      if ((evento.data as MensagemDoRevit).tipo === "concluido") {
+        setAplicando(null);
+        setNotificacao({ tom: "sucesso", titulo: "Tags aplicadas" });
+      }
+    };
 
-  const alternarTipo = (chave: ChaveTipoDeTag) => {
-    setTiposAtivos((anterior) => ({
-      ...anterior,
-      [chave]: !anterior[chave],
-    }));
-  };
+    window.chrome?.webview?.addEventListener("message", aoReceber);
+    return () => window.chrome?.webview?.removeEventListener("message", aoReceber);
+  }, []);
 
-  const aplicarTags = (tipoDeVista: string, apenasVistaAtiva: boolean) => {
-    window.chrome?.webview?.postMessage({
-      tipo: "aplicar-tags",
-      tipoDeVista,
-      apenasVistaAtiva,
-      ...tiposAtivos,
-    });
+  const fecharNotificacao = useCallback(() => setNotificacao(null), []);
+
+  const quantidadeAtiva = Object.values(ativos).filter(Boolean).length;
+  const estado: EstadoDoRodape = aplicando
+    ? { tom: "naoSalvo", texto: `Aplicando tags em ${aplicando}…` }
+    : quantidadeAtiva === 0
+      ? { tom: "naoSalvo", texto: "Ligue ao menos um tipo de tag" }
+      : { tom: "salvo", texto: `${quantidadeAtiva} tipo(s) de tag escolhido(s)` };
+
+  const aplicar = (tipoDeVista: string, rotulo: string, apenasVistaAtiva: boolean) => {
+    setNotificacao(null);
+    setAplicando(apenasVistaAtiva ? "a vista ativa" : `todas as ${rotulo.toLowerCase()}`);
+    enviarParaORevit({ tipo: "aplicar-tags", tipoDeVista, apenasVistaAtiva, ...ativos });
   };
 
   return (
-    <div className={styles.container}>
-      <Card titulo="Tipos de Tag">
-        {TIPOS_DE_TAG.map(({ chave, label }) => (
-          <Switch
-            key={chave}
-            label={label}
-            ativo={tiposAtivos[chave]}
-            onToggle={() => alternarTipo(chave)}
-          />
-        ))}
-      </Card>
+    <JanelaDeConfiguracao
+      titulo="Aplicador de tags"
+      subtitulo="JFS Forge · Alvenaria estrutural"
+      selo={<Selo tom={quantidadeAtiva > 0 ? "destaque" : "neutro"}>{quantidadeAtiva} tipo(s) de tag</Selo>}
+      estado={estado}
+      acoes={
+        <Botao variante="texto" disabled={quantidadeAtiva === 0}
+          onClick={() => setAtivos({ tagJanela: false, tagPorta: false, tagBarraHorizontal: false, tagViga: false, tagPilar: false })}>
+          Desligar todas
+        </Botao>
+      }
+      sobreposicao={notificacao && <Notificacao notificacao={notificacao} aoFechar={fecharNotificacao} />}
+    >
+      <div className={styles.colunas}>
+        <Grupo titulo="1. Tipos de tag">
+          {TIPOS_DE_TAG.map(({ chave, rotulo }) => (
+            <Campo key={chave} rotulo={rotulo}>
+              <Interruptor ligado={ativos[chave]} rotuloAcessivel={`Tag de ${rotulo}`}
+                aoMudar={(ligado) => setAtivos((anteriores) => ({ ...anteriores, [chave]: ligado }))} />
+            </Campo>
+          ))}
+        </Grupo>
 
-      {TIPOS_DE_VISTA.map(({ chave, label }) => (
-        <Card key={chave} titulo={label}>
-          <Button onClick={() => aplicarTags(chave, true)} disabled={!algumTipoAtivo}>
-            Vista Ativa
-          </Button>
-          <Button onClick={() => aplicarTags(chave, false)} disabled={!algumTipoAtivo}>
-            Todas as Vistas
-          </Button>
-        </Card>
-      ))}
-    </div>
+        <Grupo titulo="2. Aplicar em">
+          {TIPOS_DE_VISTA.map(({ chave, rotulo }) => (
+            <Campo key={chave} rotulo={rotulo}>
+              <div className={styles.botoes}>
+                <Botao variante="secundario" disabled={quantidadeAtiva === 0 || aplicando != null} onClick={() => aplicar(chave, rotulo, true)}>
+                  Vista ativa
+                </Botao>
+                <Botao variante="secundario" disabled={quantidadeAtiva === 0 || aplicando != null} onClick={() => aplicar(chave, rotulo, false)}>
+                  Todas
+                </Botao>
+              </div>
+            </Campo>
+          ))}
+        </Grupo>
+      </div>
+    </JanelaDeConfiguracao>
   );
 }

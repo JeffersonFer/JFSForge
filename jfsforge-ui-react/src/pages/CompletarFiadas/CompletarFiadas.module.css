@@ -1,0 +1,12 @@
+/* Só o que é desta janela; o visual comum vem de src/ui. */
+
+.valor {
+  font-weight: 600;
+  color: var(--texto-forte);
+  font-variant-numeric: tabular-nums;
+}
+
+.lista {
+  margin: 0;
+  padding-left: 16px;
+}

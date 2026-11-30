@@ -1,0 +1,70 @@
+.grupo {
+  border: 1px solid var(--borda);
+  border-radius: var(--raio-grande);
+  background: var(--superficie);
+  overflow: hidden;
+}
+
+.titulo,
+.tituloDeBloco {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--texto-fraco);
+}
+
+.titulo {
+  padding: 14px 20px 0;
+}
+
+.tituloLinha {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-right: 20px;
+}
+
+.tituloDeBloco {
+  margin: 4px 0 -8px;
+}
+
+.descricao {
+  margin: 0;
+  padding: 8px 20px 4px;
+  font-size: 12px;
+  color: var(--texto-fraco);
+}
+
+.corpo {
+  display: flex;
+  flex-direction: column;
+}
+
+/* O primeiro campo do grupo não tem linha em cima. */
+.corpo > :first-child {
+  border-top: none;
+}
+
+.cabecalhoDeSecao {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.tituloDeSecao {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+  color: var(--texto-forte);
+}
+
+.descricaoDeSecao {
+  margin: 0;
+  max-width: 64ch;
+  color: var(--texto);
+}

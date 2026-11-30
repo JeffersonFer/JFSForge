@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- 1ª fiada pela parede inicial: começa num bloco (azul) e espalha para os dois lados -->
+  <g fill="#13E8AF" stroke="#06533F" stroke-width="1.5" stroke-linejoin="round">
+    <rect x="2.5" y="20.5" width="8" height="7" rx="1"/>
+    <rect x="11.5" y="20.5" width="9" height="7" rx="1" fill="#2BB8E8"/>
+    <rect x="21.5" y="20.5" width="8" height="7" rx="1"/>
+  </g>
+  <path d="M1 29.75h30" stroke="#06533F" stroke-width="1.5" stroke-linecap="round"/>
+  <circle cx="16" cy="11" r="3.2" fill="#2BB8E8" stroke="#0B5C78" stroke-width="1.5"/>
+  <g fill="none" stroke="#2BB8E8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M11 11H4M7 7.5L3.5 11 7 14.5"/>
+    <path d="M21 11h7M25 7.5l3.5 3.5-3.5 3.5"/>
+  </g>
+</svg>

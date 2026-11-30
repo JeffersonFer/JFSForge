@@ -26,7 +26,8 @@ namespace JFSForge.Revit.Commands
                  "Novidades:\n" +
                  "• Barra Entre Blocos: cria uma barra de aço horizontal selecionando a parede e dois blocos das pontas\n" +
                  "• A barra cobre todos os blocos do trecho, fica centralizada e marca as canaletas dos blocos que não estão em grupo\n" +
-                 "• Ao final, você escolhe se a barra recebe dobras nas pontas"
+                 "• Ao final, você escolhe se a barra recebe dobras nas pontas" +
+                 "\n\nEsta versão é válida até 31/12/2027."
             );
 
             return Result.Succeeded;

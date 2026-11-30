@@ -1,0 +1,60 @@
+/*
+ * Estilos só desta janela. O visual comum (cores, campos, tabelas, layout) está em src/ui; mexa lá para mudar todas as
+ * janelas de uma vez.
+ */
+
+/* ── Regras: multiplicador + interruptor ── */
+
+.controlesDaRegra {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.botaoTracejado {
+  height: 30px;
+  min-width: 68px;
+  padding: 0 10px;
+  border: 1px dashed var(--borda-forte);
+  border-radius: var(--raio);
+  background: transparent;
+  color: var(--texto);
+  cursor: pointer;
+}
+
+.botaoTracejado:hover {
+  color: var(--texto-forte);
+  border-color: var(--destaque-borda);
+}
+
+/* ── Tabela de peças: custo com botão de proibir ── */
+
+.custoComProibir {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.proibida {
+  height: 30px;
+  width: 84px;
+  border: 1px dashed var(--borda-forte);
+  border-radius: var(--raio);
+  background: transparent;
+  color: var(--texto-fraco);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+
+.proibida:hover {
+  color: var(--texto-forte);
+  border-color: var(--destaque-borda);
+}
+
+/* Proibida aqui, mas na fábrica é permitida. */
+.proibidaAlterada {
+  background: var(--destaque-suave);
+  border-color: var(--destaque-borda);
+}

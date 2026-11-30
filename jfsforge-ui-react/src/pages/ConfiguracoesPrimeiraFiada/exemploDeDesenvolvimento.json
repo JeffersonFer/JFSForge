@@ -1,0 +1,1022 @@
+{
+  "tipo": "carregar",
+  "configuracao": {
+    "Versao": 5,
+    "AlturaDaFiadaCm": 20.0,
+    "QuemPassa": {
+      "CantoL": "Horizontal",
+      "T": "Cabeca",
+      "Cruz": "Horizontal",
+      "Obliquo": "MaisProximaDaHorizontal",
+      "Desempate": "MaisAntiga"
+    },
+    "ForaDoModulo": {
+      "Comportamento": "DistribuirNasJuntas",
+      "FolgaMaximaCm": 3.0,
+      "JuntaMinimaIdealCm": 0.5,
+      "JuntaMaximaIdealCm": 2.0,
+      "JuntaMinimaAceitaCm": 0.3,
+      "JuntaMaximaAceitaCm": 4.0
+    },
+    "Otimizacao": {
+      "Modo": "ComLimiar",
+      "Limiar": 100.0
+    },
+    "Aberturas": {
+      "ConsiderarNaModulacao": true,
+      "CompensadoresSobJanelas": true
+    },
+    "SegundaFiada": {
+      "Direcao": "PorTrecho"
+    },
+    "CompletarFiadas": {
+      "AlturaDoBlocoEspecialCm": 11.0,
+      "MenorBlocoEspecialCm": 5.0
+    },
+    "Edicao": {
+      "Fluxo": "SelecionarTudoAntes",
+      "PausaNaEdicaoDeNosSegundos": 0.1
+    },
+    "Substituicoes": {
+      "Revisar": true
+    },
+    "Tolerancias": {
+      "ParalelismoGraus": 0.5,
+      "FechamentoCm": 0.2,
+      "AgrupamentoDeNosCm": 3.0,
+      "PontaQuaseEncostadaCm": 3.0,
+      "MargemDeVizinhasCm": 100.0,
+      "EspessuraDoNucleoCm": 0.5
+    },
+    "Catalogo": {
+      "Tipos": {
+        "14x39": {
+          "54": "TBL14X54",
+          "39": "TBL14X39",
+          "34": "TBL14X34",
+          "19": "TBL14X19",
+          "9": "TBL9X19",
+          "4": "TBL4X19"
+        },
+        "19x39": {
+          "39": "TBL19X39",
+          "19": "TBL19X19",
+          "9": "TBL19X9X19",
+          "4": "TBL19X4X19"
+        }
+      }
+    },
+    "Linhas": {
+      "14x39": {
+        "Pecas": {
+          "39": {
+            "NoTrecho": 0.0,
+            "NaQuina": 0.0,
+            "NaPontaLivre": 0.0,
+            "NoBatente": 0.0,
+            "SobraNoBatente": 0.0,
+            "NoVao": 0.0,
+            "ForaDoMeioDaParede": 0.0,
+            "AoLadoDo54": 0.0,
+            "EncostadaNaQuina": 0.0,
+            "UsarEntreOsNos": true,
+            "UsarNasPontasSoltas": true,
+            "PodeEncostarNo54Perpendicular": true,
+            "PodeFicarNaAmarracaoDoL": false,
+            "AvisarNoTrecho": false,
+            "MaximoPorTrecho": 2
+          },
+          "34": {
+            "NoTrecho": 10.0,
+            "NaQuina": 0.0,
+            "NaPontaLivre": 10.0,
+            "NoBatente": 0.0,
+            "SobraNoBatente": 0.0,
+            "NoVao": 5.0,
+            "ForaDoMeioDaParede": 0.0,
+            "AoLadoDo54": 0.0,
+            "EncostadaNaQuina": 0.0,
+            "UsarEntreOsNos": true,
+            "UsarNasPontasSoltas": true,
+            "PodeEncostarNo54Perpendicular": true,
+            "PodeFicarNaAmarracaoDoL": false,
+            "AvisarNoTrecho": false,
+            "MaximoPorTrecho": 4
+          },
+          "4": {
+            "NoTrecho": 15.0,
+            "NaQuina": null,
+            "NaPontaLivre": null,
+            "NoBatente": null,
+            "SobraNoBatente": null,
+            "NoVao": 10.0,
+            "ForaDoMeioDaParede": 50.0,
+            "AoLadoDo54": 200.0,
+            "EncostadaNaQuina": 0.0,
+            "UsarEntreOsNos": true,
+            "UsarNasPontasSoltas": true,
+            "PodeEncostarNo54Perpendicular": true,
+            "PodeFicarNaAmarracaoDoL": true,
+            "AvisarNoTrecho": false,
+            "MaximoPorTrecho": 4
+          },
+          "9": {
+            "NoTrecho": 40.0,
+            "NaQuina": null,
+            "NaPontaLivre": null,
+            "NoBatente": null,
+            "SobraNoBatente": null,
+            "NoVao": 15.0,
+            "ForaDoMeioDaParede": 50.0,
+            "AoLadoDo54": 200.0,
+            "EncostadaNaQuina": 250.0,
+            "UsarEntreOsNos": true,
+            "UsarNasPontasSoltas": true,
+            "PodeEncostarNo54Perpendicular": false,
+            "PodeFicarNaAmarracaoDoL": false,
+            "AvisarNoTrecho": false,
+            "MaximoPorTrecho": 2
+          },
+          "54": {
+            "NoTrecho": 100.0,
+            "NaQuina": 100.0,
+            "NaPontaLivre": 100.0,
+            "NoBatente": 200.0,
+            "SobraNoBatente": null,
+            "NoVao": 20.0,
+            "ForaDoMeioDaParede": 0.0,
+            "AoLadoDo54": 0.0,
+            "EncostadaNaQuina": 0.0,
+            "UsarEntreOsNos": true,
+            "UsarNasPontasSoltas": true,
+            "PodeEncostarNo54Perpendicular": true,
+            "PodeFicarNaAmarracaoDoL": false,
+            "AvisarNoTrecho": false,
+            "MaximoPorTrecho": 2
+          },
+          "19": {
+            "NoTrecho": 300.0,
+            "NaQuina": null,
+            "NaPontaLivre": 0.0,
+            "NoBatente": null,
+            "SobraNoBatente": 0.0,
+            "NoVao": 300.0,
+            "ForaDoMeioDaParede": 0.0,
+            "AoLadoDo54": 0.0,
+            "EncostadaNaQuina": 0.0,
+            "UsarEntreOsNos": true,
+            "UsarNasPontasSoltas": true,
+            "PodeEncostarNo54Perpendicular": true,
+            "PodeFicarNaAmarracaoDoL": false,
+            "AvisarNoTrecho": true,
+            "MaximoPorTrecho": 2
+          }
+        },
+        "Pesos": {
+          "PorPecaUsada": 1.0,
+          "PorCentimetroDeFolga": 4.0,
+          "PecaRuimNoBatente": 500.0,
+          "JuntaAlteradaLongeDoBatente": 10.0,
+          "PorCentimetroDeJuntaVariavel": 10.0,
+          "JuntaForaDaFaixaIdeal": 300.0,
+          "JuntaAPrumo": 10000.0,
+          "JuntaAPrumoAteCm": 3.0,
+          "AmarracaoFraca": 50.0,
+          "AmarracaoFracaAteCm": 15.0,
+          "AmarracaoMenorQueMeioBloco": 5.0
+        },
+        "Limites": {
+          "EspeciaisPorTrecho": 4,
+          "EspeciaisNoMeio": 2,
+          "DefasagemDaSegundaFiadaCm": 20.0
+        }
+      },
+      "19x39": {
+        "Pecas": {
+          "39": {
+            "NoTrecho": 0.0,
+            "NaQuina": 0.0,
+            "NaPontaLivre": 0.0,
+            "NoBatente": 0.0,
+            "SobraNoBatente": 0.0,
+            "NoVao": 0.0,
+            "ForaDoMeioDaParede": 0.0,
+            "AoLadoDo54": 0.0,
+            "EncostadaNaQuina": 0.0,
+            "UsarEntreOsNos": true,
+            "UsarNasPontasSoltas": true,
+            "PodeEncostarNo54Perpendicular": true,
+            "PodeFicarNaAmarracaoDoL": false,
+            "AvisarNoTrecho": false,
+            "MaximoPorTrecho": 2
+          },
+          "19": {
+            "NoTrecho": 5.0,
+            "NaQuina": null,
+            "NaPontaLivre": 0.0,
+            "NoBatente": 0.0,
+            "SobraNoBatente": 0.0,
+            "NoVao": 5.0,
+            "ForaDoMeioDaParede": 0.0,
+            "AoLadoDo54": 0.0,
+            "EncostadaNaQuina": 0.0,
+            "UsarEntreOsNos": true,
+            "UsarNasPontasSoltas": true,
+            "PodeEncostarNo54Perpendicular": true,
+            "PodeFicarNaAmarracaoDoL": false,
+            "AvisarNoTrecho": false,
+            "MaximoPorTrecho": 2
+          },
+          "9": {
+            "NoTrecho": 40.0,
+            "NaQuina": null,
+            "NaPontaLivre": null,
+            "NoBatente": null,
+            "SobraNoBatente": null,
+            "NoVao": 15.0,
+            "ForaDoMeioDaParede": 50.0,
+            "AoLadoDo54": 200.0,
+            "EncostadaNaQuina": 250.0,
+            "UsarEntreOsNos": true,
+            "UsarNasPontasSoltas": true,
+            "PodeEncostarNo54Perpendicular": false,
+            "PodeFicarNaAmarracaoDoL": false,
+            "AvisarNoTrecho": false,
+            "MaximoPorTrecho": 2
+          },
+          "4": {
+            "NoTrecho": 15.0,
+            "NaQuina": null,
+            "NaPontaLivre": null,
+            "NoBatente": null,
+            "SobraNoBatente": null,
+            "NoVao": 10.0,
+            "ForaDoMeioDaParede": 50.0,
+            "AoLadoDo54": 200.0,
+            "EncostadaNaQuina": 0.0,
+            "UsarEntreOsNos": true,
+            "UsarNasPontasSoltas": true,
+            "PodeEncostarNo54Perpendicular": true,
+            "PodeFicarNaAmarracaoDoL": true,
+            "AvisarNoTrecho": false,
+            "MaximoPorTrecho": 4
+          }
+        },
+        "Pesos": {
+          "PorPecaUsada": 1.0,
+          "PorCentimetroDeFolga": 4.0,
+          "PecaRuimNoBatente": 500.0,
+          "JuntaAlteradaLongeDoBatente": 10.0,
+          "PorCentimetroDeJuntaVariavel": 10.0,
+          "JuntaForaDaFaixaIdeal": 300.0,
+          "JuntaAPrumo": 10000.0,
+          "JuntaAPrumoAteCm": 3.0,
+          "AmarracaoFraca": 50.0,
+          "AmarracaoFracaAteCm": 15.0,
+          "AmarracaoMenorQueMeioBloco": 5.0
+        },
+        "Limites": {
+          "EspeciaisPorTrecho": 4,
+          "EspeciaisNoMeio": 2,
+          "DefasagemDaSegundaFiadaCm": 20.0
+        }
+      }
+    },
+    "Regras": {}
+  },
+  "fabrica": {
+    "Versao": 5,
+    "AlturaDaFiadaCm": 20.0,
+    "QuemPassa": {
+      "CantoL": "Horizontal",
+      "T": "Cabeca",
+      "Cruz": "Horizontal",
+      "Obliquo": "MaisProximaDaHorizontal",
+      "Desempate": "MaisAntiga"
+    },
+    "ForaDoModulo": {
+      "Comportamento": "DistribuirNasJuntas",
+      "FolgaMaximaCm": 3.0,
+      "JuntaMinimaIdealCm": 0.5,
+      "JuntaMaximaIdealCm": 2.0,
+      "JuntaMinimaAceitaCm": 0.3,
+      "JuntaMaximaAceitaCm": 4.0
+    },
+    "Otimizacao": {
+      "Modo": "ComLimiar",
+      "Limiar": 100.0
+    },
+    "Aberturas": {
+      "ConsiderarNaModulacao": true,
+      "CompensadoresSobJanelas": true
+    },
+    "SegundaFiada": {
+      "Direcao": "PorTrecho"
+    },
+    "CompletarFiadas": {
+      "AlturaDoBlocoEspecialCm": 11.0,
+      "MenorBlocoEspecialCm": 5.0
+    },
+    "Edicao": {
+      "Fluxo": "SelecionarTudoAntes",
+      "PausaNaEdicaoDeNosSegundos": 0.1
+    },
+    "Substituicoes": {
+      "Revisar": true
+    },
+    "Tolerancias": {
+      "ParalelismoGraus": 0.5,
+      "FechamentoCm": 0.2,
+      "AgrupamentoDeNosCm": 3.0,
+      "PontaQuaseEncostadaCm": 3.0,
+      "MargemDeVizinhasCm": 100.0,
+      "EspessuraDoNucleoCm": 0.5
+    },
+    "Catalogo": {
+      "Tipos": {
+        "14x39": {
+          "54": "TBL14X54",
+          "39": "TBL14X39",
+          "34": "TBL14X34",
+          "19": "TBL14X19",
+          "9": "TBL9X19",
+          "4": "TBL4X19"
+        },
+        "19x39": {
+          "39": "TBL19X39",
+          "19": "TBL19X19",
+          "9": "TBL19X9X19",
+          "4": "TBL19X4X19"
+        }
+      }
+    },
+    "Linhas": {
+      "14x39": {
+        "Pecas": {
+          "39": {
+            "NoTrecho": 0.0,
+            "NaQuina": 0.0,
+            "NaPontaLivre": 0.0,
+            "NoBatente": 0.0,
+            "SobraNoBatente": 0.0,
+            "NoVao": 0.0,
+            "ForaDoMeioDaParede": 0.0,
+            "AoLadoDo54": 0.0,
+            "EncostadaNaQuina": 0.0,
+            "UsarEntreOsNos": true,
+            "UsarNasPontasSoltas": true,
+            "PodeEncostarNo54Perpendicular": true,
+            "PodeFicarNaAmarracaoDoL": false,
+            "AvisarNoTrecho": false,
+            "MaximoPorTrecho": 2
+          },
+          "34": {
+            "NoTrecho": 10.0,
+            "NaQuina": 0.0,
+            "NaPontaLivre": 10.0,
+            "NoBatente": 0.0,
+            "SobraNoBatente": 0.0,
+            "NoVao": 5.0,
+            "ForaDoMeioDaParede": 0.0,
+            "AoLadoDo54": 0.0,
+            "EncostadaNaQuina": 0.0,
+            "UsarEntreOsNos": true,
+            "UsarNasPontasSoltas": true,
+            "PodeEncostarNo54Perpendicular": true,
+            "PodeFicarNaAmarracaoDoL": false,
+            "AvisarNoTrecho": false,
+            "MaximoPorTrecho": 4
+          },
+          "4": {
+            "NoTrecho": 15.0,
+            "NaQuina": null,
+            "NaPontaLivre": null,
+            "NoBatente": null,
+            "SobraNoBatente": null,
+            "NoVao": 10.0,
+            "ForaDoMeioDaParede": 50.0,
+            "AoLadoDo54": 200.0,
+            "EncostadaNaQuina": 0.0,
+            "UsarEntreOsNos": true,
+            "UsarNasPontasSoltas": true,
+            "PodeEncostarNo54Perpendicular": true,
+            "PodeFicarNaAmarracaoDoL": true,
+            "AvisarNoTrecho": false,
+            "MaximoPorTrecho": 4
+          },
+          "9": {
+            "NoTrecho": 40.0,
+            "NaQuina": null,
+            "NaPontaLivre": null,
+            "NoBatente": null,
+            "SobraNoBatente": null,
+            "NoVao": 15.0,
+            "ForaDoMeioDaParede": 50.0,
+            "AoLadoDo54": 200.0,
+            "EncostadaNaQuina": 250.0,
+            "UsarEntreOsNos": true,
+            "UsarNasPontasSoltas": true,
+            "PodeEncostarNo54Perpendicular": false,
+            "PodeFicarNaAmarracaoDoL": false,
+            "AvisarNoTrecho": false,
+            "MaximoPorTrecho": 2
+          },
+          "54": {
+            "NoTrecho": 100.0,
+            "NaQuina": 100.0,
+            "NaPontaLivre": 100.0,
+            "NoBatente": 200.0,
+            "SobraNoBatente": null,
+            "NoVao": 20.0,
+            "ForaDoMeioDaParede": 0.0,
+            "AoLadoDo54": 0.0,
+            "EncostadaNaQuina": 0.0,
+            "UsarEntreOsNos": true,
+            "UsarNasPontasSoltas": true,
+            "PodeEncostarNo54Perpendicular": true,
+            "PodeFicarNaAmarracaoDoL": false,
+            "AvisarNoTrecho": false,
+            "MaximoPorTrecho": 2
+          },
+          "19": {
+            "NoTrecho": 300.0,
+            "NaQuina": null,
+            "NaPontaLivre": 0.0,
+            "NoBatente": null,
+            "SobraNoBatente": 0.0,
+            "NoVao": 300.0,
+            "ForaDoMeioDaParede": 0.0,
+            "AoLadoDo54": 0.0,
+            "EncostadaNaQuina": 0.0,
+            "UsarEntreOsNos": true,
+            "UsarNasPontasSoltas": true,
+            "PodeEncostarNo54Perpendicular": true,
+            "PodeFicarNaAmarracaoDoL": false,
+            "AvisarNoTrecho": true,
+            "MaximoPorTrecho": 2
+          }
+        },
+        "Pesos": {
+          "PorPecaUsada": 1.0,
+          "PorCentimetroDeFolga": 4.0,
+          "PecaRuimNoBatente": 500.0,
+          "JuntaAlteradaLongeDoBatente": 10.0,
+          "PorCentimetroDeJuntaVariavel": 10.0,
+          "JuntaForaDaFaixaIdeal": 300.0,
+          "JuntaAPrumo": 10000.0,
+          "JuntaAPrumoAteCm": 3.0,
+          "AmarracaoFraca": 50.0,
+          "AmarracaoFracaAteCm": 15.0,
+          "AmarracaoMenorQueMeioBloco": 5.0
+        },
+        "Limites": {
+          "EspeciaisPorTrecho": 4,
+          "EspeciaisNoMeio": 2,
+          "DefasagemDaSegundaFiadaCm": 20.0
+        }
+      },
+      "19x39": {
+        "Pecas": {
+          "39": {
+            "NoTrecho": 0.0,
+            "NaQuina": 0.0,
+            "NaPontaLivre": 0.0,
+            "NoBatente": 0.0,
+            "SobraNoBatente": 0.0,
+            "NoVao": 0.0,
+            "ForaDoMeioDaParede": 0.0,
+            "AoLadoDo54": 0.0,
+            "EncostadaNaQuina": 0.0,
+            "UsarEntreOsNos": true,
+            "UsarNasPontasSoltas": true,
+            "PodeEncostarNo54Perpendicular": true,
+            "PodeFicarNaAmarracaoDoL": false,
+            "AvisarNoTrecho": false,
+            "MaximoPorTrecho": 2
+          },
+          "19": {
+            "NoTrecho": 5.0,
+            "NaQuina": null,
+            "NaPontaLivre": 0.0,
+            "NoBatente": 0.0,
+            "SobraNoBatente": 0.0,
+            "NoVao": 5.0,
+            "ForaDoMeioDaParede": 0.0,
+            "AoLadoDo54": 0.0,
+            "EncostadaNaQuina": 0.0,
+            "UsarEntreOsNos": true,
+            "UsarNasPontasSoltas": true,
+            "PodeEncostarNo54Perpendicular": true,
+            "PodeFicarNaAmarracaoDoL": false,
+            "AvisarNoTrecho": false,
+            "MaximoPorTrecho": 2
+          },
+          "9": {
+            "NoTrecho": 40.0,
+            "NaQuina": null,
+            "NaPontaLivre": null,
+            "NoBatente": null,
+            "SobraNoBatente": null,
+            "NoVao": 15.0,
+            "ForaDoMeioDaParede": 50.0,
+            "AoLadoDo54": 200.0,
+            "EncostadaNaQuina": 250.0,
+            "UsarEntreOsNos": true,
+            "UsarNasPontasSoltas": true,
+            "PodeEncostarNo54Perpendicular": false,
+            "PodeFicarNaAmarracaoDoL": false,
+            "AvisarNoTrecho": false,
+            "MaximoPorTrecho": 2
+          },
+          "4": {
+            "NoTrecho": 15.0,
+            "NaQuina": null,
+            "NaPontaLivre": null,
+            "NoBatente": null,
+            "SobraNoBatente": null,
+            "NoVao": 10.0,
+            "ForaDoMeioDaParede": 50.0,
+            "AoLadoDo54": 200.0,
+            "EncostadaNaQuina": 0.0,
+            "UsarEntreOsNos": true,
+            "UsarNasPontasSoltas": true,
+            "PodeEncostarNo54Perpendicular": true,
+            "PodeFicarNaAmarracaoDoL": true,
+            "AvisarNoTrecho": false,
+            "MaximoPorTrecho": 4
+          }
+        },
+        "Pesos": {
+          "PorPecaUsada": 1.0,
+          "PorCentimetroDeFolga": 4.0,
+          "PecaRuimNoBatente": 500.0,
+          "JuntaAlteradaLongeDoBatente": 10.0,
+          "PorCentimetroDeJuntaVariavel": 10.0,
+          "JuntaForaDaFaixaIdeal": 300.0,
+          "JuntaAPrumo": 10000.0,
+          "JuntaAPrumoAteCm": 3.0,
+          "AmarracaoFraca": 50.0,
+          "AmarracaoFracaAteCm": 15.0,
+          "AmarracaoMenorQueMeioBloco": 5.0
+        },
+        "Limites": {
+          "EspeciaisPorTrecho": 4,
+          "EspeciaisNoMeio": 2,
+          "DefasagemDaSegundaFiadaCm": 20.0
+        }
+      }
+    },
+    "Regras": {}
+  },
+  "origem": "Fabrica",
+  "temNoProjeto": false,
+  "temMeuPadrao": false,
+  "nomeDoProjeto": "Exemplo.rvt",
+  "metadados": {
+    "Campos": {
+      "AlturaDaFiadaCm": {
+        "Minimo": 10.0,
+        "Maximo": 40.0,
+        "Fabrica": 20.0,
+        "Unidade": "cm",
+        "Descricao": "Altura de uma fiada (bloco + junta horizontal): a 2ª fiada fica esta altura acima da base da parede.",
+        "Inteiro": false
+      },
+      "ForaDoModulo.FolgaMaximaCm": {
+        "Minimo": 0.0,
+        "Maximo": 10.0,
+        "Fabrica": 3.0,
+        "Unidade": "cm",
+        "Descricao": "Maior folga aceita na ponta livre de um trecho fora do módulo.",
+        "Inteiro": false
+      },
+      "ForaDoModulo.JuntaMinimaIdealCm": {
+        "Minimo": 0.1,
+        "Maximo": 1.0,
+        "Fabrica": 0.5,
+        "Unidade": "cm",
+        "Descricao": "Menor junta considerada normal ao distribuir a diferença nas juntas.",
+        "Inteiro": false
+      },
+      "ForaDoModulo.JuntaMaximaIdealCm": {
+        "Minimo": 1.0,
+        "Maximo": 3.0,
+        "Fabrica": 2.0,
+        "Unidade": "cm",
+        "Descricao": "Maior junta considerada normal ao distribuir a diferença nas juntas.",
+        "Inteiro": false
+      },
+      "ForaDoModulo.JuntaMinimaAceitaCm": {
+        "Minimo": 0.1,
+        "Maximo": 1.0,
+        "Fabrica": 0.3,
+        "Unidade": "cm",
+        "Descricao": "Menor junta aceita em último caso (abaixo disso o trecho não é lançado).",
+        "Inteiro": false
+      },
+      "ForaDoModulo.JuntaMaximaAceitaCm": {
+        "Minimo": 1.0,
+        "Maximo": 6.0,
+        "Fabrica": 4.0,
+        "Unidade": "cm",
+        "Descricao": "Maior junta aceita em último caso (acima disso o trecho não é lançado).",
+        "Inteiro": false
+      },
+      "Otimizacao.Limiar": {
+        "Minimo": 0.0,
+        "Maximo": 100000.0,
+        "Fabrica": 100.0,
+        "Unidade": "pontos",
+        "Descricao": "Ganho mínimo para desviar da regra de quem passa.",
+        "Inteiro": false
+      },
+      "CompletarFiadas.AlturaDoBlocoEspecialCm": {
+        "Minimo": 1.0,
+        "Maximo": 19.0,
+        "Fabrica": 11.0,
+        "Unidade": "cm",
+        "Descricao": "Altura do bloco especial da indústria (parâmetro BLOCO11 no template).",
+        "Inteiro": false
+      },
+      "CompletarFiadas.MenorBlocoEspecialCm": {
+        "Minimo": 1.0,
+        "Maximo": 19.0,
+        "Fabrica": 5.0,
+        "Unidade": "cm",
+        "Descricao": "Menor bloco de ajuste no topo; sobra menor fica sem bloco (erro no card).",
+        "Inteiro": false
+      },
+      "Edicao.PausaNaEdicaoDeNosSegundos": {
+        "Minimo": 0.0,
+        "Maximo": 10.0,
+        "Fabrica": 0.1,
+        "Unidade": "s",
+        "Descricao": "Edição de nós: quanto tempo a vista fica parada em cada nó, antes e depois de inverter (0 = sem pausa).",
+        "Inteiro": false
+      },
+      "Tolerancias.ParalelismoGraus": {
+        "Minimo": 0.01,
+        "Maximo": 5.0,
+        "Fabrica": 0.5,
+        "Unidade": "graus",
+        "Descricao": "Desvio angular máximo para considerar bloco e parede paralelos, ou um encontro a 90°.",
+        "Inteiro": false
+      },
+      "Tolerancias.AgrupamentoDeNosCm": {
+        "Minimo": 0.5,
+        "Maximo": 10.0,
+        "Fabrica": 3.0,
+        "Unidade": "cm",
+        "Descricao": "Distância máxima para juntar pontos de encontro num mesmo nó.",
+        "Inteiro": false
+      },
+      "Tolerancias.PontaQuaseEncostadaCm": {
+        "Minimo": 0.0,
+        "Maximo": 15.0,
+        "Fabrica": 3.0,
+        "Unidade": "cm",
+        "Descricao": "Folga além da meia espessura para considerar que a ponta de uma parede encosta no eixo da outra.",
+        "Inteiro": false
+      },
+      "Tolerancias.MargemDeVizinhasCm": {
+        "Minimo": 20.0,
+        "Maximo": 500.0,
+        "Fabrica": 100.0,
+        "Unidade": "cm",
+        "Descricao": "Margem em planta, em volta das paredes processadas, para buscar as vizinhas.",
+        "Inteiro": false
+      },
+      "Tolerancias.EspessuraDoNucleoCm": {
+        "Minimo": 0.1,
+        "Maximo": 2.0,
+        "Fabrica": 0.5,
+        "Unidade": "cm",
+        "Descricao": "Diferença máxima entre a largura do núcleo da parede e a espessura de uma linha de blocos.",
+        "Inteiro": false
+      },
+      "Tolerancias.FechamentoCm": {
+        "Minimo": 0.01,
+        "Maximo": 1.0,
+        "Fabrica": 0.2,
+        "Unidade": "cm",
+        "Descricao": "Diferença abaixo da qual um segmento é considerado fechado exatamente (sem folga).",
+        "Inteiro": false
+      }
+    },
+    "CamposDaPeca": {
+      "NoTrecho": {
+        "Minimo": 0.0,
+        "Maximo": 1000000.0,
+        "Fabrica": 0.0,
+        "Unidade": "pts",
+        "Descricao": "Custo (0 = desejado).",
+        "Inteiro": false
+      },
+      "NaQuina": {
+        "Minimo": 0.0,
+        "Maximo": 1000000.0,
+        "Fabrica": 0.0,
+        "Unidade": "pts",
+        "Descricao": "Custo (0 = desejado).",
+        "Inteiro": false
+      },
+      "NaPontaLivre": {
+        "Minimo": 0.0,
+        "Maximo": 1000000.0,
+        "Fabrica": 0.0,
+        "Unidade": "pts",
+        "Descricao": "Custo (0 = desejado).",
+        "Inteiro": false
+      },
+      "NoBatente": {
+        "Minimo": 0.0,
+        "Maximo": 1000000.0,
+        "Fabrica": 0.0,
+        "Unidade": "pts",
+        "Descricao": "Custo (0 = desejado).",
+        "Inteiro": false
+      },
+      "SobraNoBatente": {
+        "Minimo": 0.0,
+        "Maximo": 1000000.0,
+        "Fabrica": 0.0,
+        "Unidade": "pts",
+        "Descricao": "Custo (0 = desejado).",
+        "Inteiro": false
+      },
+      "NoVao": {
+        "Minimo": 0.0,
+        "Maximo": 1000000.0,
+        "Fabrica": 0.0,
+        "Unidade": "pts",
+        "Descricao": "Custo (0 = desejado).",
+        "Inteiro": false
+      },
+      "ForaDoMeioDaParede": {
+        "Minimo": 0.0,
+        "Maximo": 1000000.0,
+        "Fabrica": 0.0,
+        "Unidade": "pts",
+        "Descricao": "Custo (0 = desejado).",
+        "Inteiro": false
+      },
+      "AoLadoDo54": {
+        "Minimo": 0.0,
+        "Maximo": 1000000.0,
+        "Fabrica": 0.0,
+        "Unidade": "pts",
+        "Descricao": "Custo (0 = desejado).",
+        "Inteiro": false
+      },
+      "EncostadaNaQuina": {
+        "Minimo": 0.0,
+        "Maximo": 1000000.0,
+        "Fabrica": 0.0,
+        "Unidade": "pts",
+        "Descricao": "Custo (0 = desejado).",
+        "Inteiro": false
+      },
+      "MaximoPorTrecho": {
+        "Minimo": 0.0,
+        "Maximo": 6.0,
+        "Fabrica": 0.0,
+        "Unidade": "",
+        "Descricao": "Quantas dessas peças cabem num trecho.",
+        "Inteiro": true
+      }
+    },
+    "CamposDosPesos": {
+      "PorPecaUsada": {
+        "Minimo": 0.0,
+        "Maximo": 1000000.0,
+        "Fabrica": 0.0,
+        "Unidade": "pts",
+        "Descricao": "Custo (0 = desejado).",
+        "Inteiro": false
+      },
+      "PorCentimetroDeFolga": {
+        "Minimo": 0.0,
+        "Maximo": 1000000.0,
+        "Fabrica": 0.0,
+        "Unidade": "pts",
+        "Descricao": "Custo (0 = desejado).",
+        "Inteiro": false
+      },
+      "PecaRuimNoBatente": {
+        "Minimo": 0.0,
+        "Maximo": 1000000.0,
+        "Fabrica": 0.0,
+        "Unidade": "pts",
+        "Descricao": "Custo (0 = desejado).",
+        "Inteiro": false
+      },
+      "JuntaAlteradaLongeDoBatente": {
+        "Minimo": 0.0,
+        "Maximo": 1000000.0,
+        "Fabrica": 0.0,
+        "Unidade": "pts",
+        "Descricao": "Custo (0 = desejado).",
+        "Inteiro": false
+      },
+      "PorCentimetroDeJuntaVariavel": {
+        "Minimo": 0.0,
+        "Maximo": 1000000.0,
+        "Fabrica": 0.0,
+        "Unidade": "pts",
+        "Descricao": "Custo (0 = desejado).",
+        "Inteiro": false
+      },
+      "JuntaForaDaFaixaIdeal": {
+        "Minimo": 0.0,
+        "Maximo": 1000000.0,
+        "Fabrica": 0.0,
+        "Unidade": "pts",
+        "Descricao": "Custo (0 = desejado).",
+        "Inteiro": false
+      },
+      "JuntaAPrumo": {
+        "Minimo": 0.0,
+        "Maximo": 1000000.0,
+        "Fabrica": 0.0,
+        "Unidade": "pts",
+        "Descricao": "Custo (0 = desejado).",
+        "Inteiro": false
+      },
+      "JuntaAPrumoAteCm": {
+        "Minimo": 0.0,
+        "Maximo": 40.0,
+        "Fabrica": 0.0,
+        "Unidade": "cm",
+        "Descricao": "Distância entre juntas de fiadas vizinhas.",
+        "Inteiro": false
+      },
+      "AmarracaoFraca": {
+        "Minimo": 0.0,
+        "Maximo": 1000000.0,
+        "Fabrica": 0.0,
+        "Unidade": "pts",
+        "Descricao": "Custo (0 = desejado).",
+        "Inteiro": false
+      },
+      "AmarracaoFracaAteCm": {
+        "Minimo": 0.0,
+        "Maximo": 40.0,
+        "Fabrica": 0.0,
+        "Unidade": "cm",
+        "Descricao": "Distância entre juntas de fiadas vizinhas.",
+        "Inteiro": false
+      },
+      "AmarracaoMenorQueMeioBloco": {
+        "Minimo": 0.0,
+        "Maximo": 1000000.0,
+        "Fabrica": 0.0,
+        "Unidade": "pts",
+        "Descricao": "Custo (0 = desejado).",
+        "Inteiro": false
+      }
+    },
+    "CamposDosLimites": {
+      "EspeciaisPorTrecho": {
+        "Minimo": 1.0,
+        "Maximo": 6.0,
+        "Fabrica": 1.0,
+        "Unidade": "",
+        "Descricao": "Peças especiais por trecho, sem contar as da quina.",
+        "Inteiro": true
+      },
+      "EspeciaisNoMeio": {
+        "Minimo": 0.0,
+        "Maximo": 3.0,
+        "Fabrica": 0.0,
+        "Unidade": "",
+        "Descricao": "Peças especiais no meio do trecho.",
+        "Inteiro": true
+      },
+      "DefasagemDaSegundaFiadaCm": {
+        "Minimo": 1.0,
+        "Maximo": 39.0,
+        "Fabrica": 20.0,
+        "Unidade": "cm",
+        "Descricao": "Quanto a 2ª fiada é a 1ª deslocada ao longo da parede (meio bloco).",
+        "Inteiro": false
+      }
+    },
+    "Regras": [
+      {
+        "Id": "peca-permitida-no-lugar",
+        "Nome": "Peça permitida no lugar",
+        "Descricao": "A peça da quina e a da ponta livre devem ser permitidas nesses lugares pela tabela da linha.",
+        "Tipo": "Restricao"
+      },
+      {
+        "Id": "nunca-encostada-no-54",
+        "Nome": "Peça que nunca encosta no 54",
+        "Descricao": "Peça marcada (linha 14: o 9) nunca fica perpendicular ao 54 do T ou da cruz.",
+        "Tipo": "Restricao"
+      },
+      {
+        "Id": "compensadores-separados",
+        "Nome": "Compensadores nunca vizinhos",
+        "Descricao": "Dois compensadores (4 ou 9) lado a lado eliminam o candidato, também nas aberturas: entre dois compensadores sempre há um bloco.",
+        "Tipo": "Restricao"
+      },
+      {
+        "Id": "medidas-dentro-dos-limites",
+        "Nome": "Juntas e folgas dentro dos limites",
+        "Descricao": "Folga só em ponta livre e até o máximo configurado; juntas variáveis dentro dos limites aceitos.",
+        "Tipo": "Restricao"
+      },
+      {
+        "Id": "nao-passar-do-comprimento",
+        "Nome": "Não passar do comprimento",
+        "Descricao": "Peças, juntas e folgas somadas não podem exceder o comprimento do segmento.",
+        "Tipo": "Restricao"
+      },
+      {
+        "Id": "custo-das-pecas",
+        "Nome": "Custo das peças",
+        "Descricao": "Cada peça custa o valor da tabela da linha conforme o lugar: no trecho, na quina do L, na ponta livre, no batente ou dentro do vão.",
+        "Tipo": "Preferencia"
+      },
+      {
+        "Id": "peca-no-batente",
+        "Nome": "Peça no batente",
+        "Descricao": "Por fora do batente: bloco inteiro faceando (39 ou 34; 54 raro) ou atravessando de modo que o recorte deixe 19, 34 ou 39. Nunca 19, 4 ou 9 inteiros no batente.",
+        "Tipo": "Preferencia"
+      },
+      {
+        "Id": "ajuste-na-junta-do-batente",
+        "Nome": "Ajuste na junta do batente",
+        "Descricao": "Em trecho com vão, a junta alterada deve ser a do lado da peça do batente, não as do resto da parede.",
+        "Tipo": "Preferencia"
+      },
+      {
+        "Id": "peca-fora-do-meio-da-parede",
+        "Nome": "Peça fora do meio da parede",
+        "Descricao": "Peça marcada na tabela (4 e 9) fora do meio do trecho custa pontos; o 4 pode ficar na amarração do L.",
+        "Tipo": "Preferencia"
+      },
+      {
+        "Id": "peca-ao-lado-do-54",
+        "Nome": "Peça ao lado do 54",
+        "Descricao": "Peça marcada na tabela (4 e 9) encostada num 54 custa pontos.",
+        "Tipo": "Preferencia"
+      },
+      {
+        "Id": "peca-encostada-na-quina",
+        "Nome": "Peça encostada na quina",
+        "Descricao": "Peça ao lado da quina do L, ou na ponta que para no L, custa o valor da coluna da tabela.",
+        "Tipo": "Preferencia"
+      },
+      {
+        "Id": "menos-pecas",
+        "Nome": "Menos peças",
+        "Descricao": "Cada peça usada custa o peso 'por peça usada' da linha.",
+        "Tipo": "Preferencia"
+      },
+      {
+        "Id": "folga-minima",
+        "Nome": "Folga mínima",
+        "Descricao": "Cada centímetro de folga na ponta livre custa o peso da linha.",
+        "Tipo": "Preferencia"
+      },
+      {
+        "Id": "juntas-variaveis",
+        "Nome": "Juntas variáveis",
+        "Descricao": "Diferença distribuída nas juntas custa por centímetro; junta fora da faixa ideal custa muito mais.",
+        "Tipo": "Preferencia"
+      },
+      {
+        "Id": "junta-a-prumo",
+        "Nome": "Junta a prumo",
+        "Descricao": "Junta da fiada de cima quase alinhada com uma junta da fiada de baixo (junta vertical contínua).",
+        "Tipo": "Amarracao"
+      },
+      {
+        "Id": "amarracao-fraca",
+        "Nome": "Amarração fraca",
+        "Descricao": "Junta da fiada de cima pouco afastada (por padrão 3 a 15 cm) de uma junta da fiada de baixo.",
+        "Tipo": "Amarracao"
+      },
+      {
+        "Id": "amarracao-menor-que-meio-bloco",
+        "Nome": "Amarração menor que meio bloco",
+        "Descricao": "Junta da fiada de cima entre a amarração fraca e meio módulo de uma junta da fiada de baixo.",
+        "Tipo": "Amarracao"
+      }
+    ],
+    "LinhasDeBlocos": [
+      {
+        "Id": "14x39",
+        "Nome": "Linha 14 × 39",
+        "ComprimentoDoInteiroCm": 39
+      },
+      {
+        "Id": "19x39",
+        "Nome": "Linha 19 × 39",
+        "ComprimentoDoInteiroCm": 39
+      }
+    ]
+  },
+  "avisos": []
+}

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- Acompanhar: barras de quantitativo (blocos) com linha de tendência subindo -->
+  <g fill="#13E8AF" stroke="#06533F" stroke-width="1.5" stroke-linejoin="round">
+    <rect x="3.5" y="18.5" width="6" height="11" rx="1"/>
+    <rect x="12.5" y="13.5" width="6" height="16" rx="1"/>
+    <rect x="21.5" y="8.5" width="6" height="21" rx="1"/>
+  </g>
+  <path d="M6 14.5 L15.5 9.5 L25 4.5" fill="none" stroke="#2BB8E8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M20 5 L25.5 3.8 L26.2 9.3" fill="none" stroke="#2BB8E8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

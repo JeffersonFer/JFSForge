@@ -1,0 +1,55 @@
+.selecao {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  height: 34px;
+  min-width: 200px;
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  background: var(--entrada-fundo);
+  transition: border-color 0.12s ease, box-shadow 0.12s ease;
+}
+
+.selecao:hover {
+  border-color: var(--borda-forte);
+}
+
+.selecao:focus-within {
+  border-color: var(--destaque-borda);
+  box-shadow: 0 0 0 3px var(--destaque-suave);
+}
+
+.selecao select {
+  flex: 1;
+  height: 100%;
+  padding: 0 32px 0 10px;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--texto-forte);
+  font: inherit;
+  appearance: none;
+  cursor: pointer;
+}
+
+.selecao select:focus-visible {
+  box-shadow: none;
+}
+
+.selecao option {
+  background: var(--superficie-elevada);
+  color: var(--texto-forte);
+}
+
+.seta {
+  position: absolute;
+  right: 10px;
+  pointer-events: none;
+  color: var(--texto-fraco);
+  font-size: 12px;
+}
+
+.invalida,
+.invalida:hover {
+  border-color: var(--erro);
+}

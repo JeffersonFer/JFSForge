@@ -5,7 +5,7 @@ namespace JFSForge.Revit.Application
 {
     public static class ControleExpiracao
     {
-        public static readonly DateTime DataExpiracao = new DateTime(2026, 12, 9, 23, 59, 59);
+        public static readonly DateTime DataExpiracao = new DateTime(2027, 12, 31, 23, 59, 59);
         private static readonly string ArquivoControle = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
             "JFSForge", "controle.dat");

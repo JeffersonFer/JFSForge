@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- Edição de nós: canto em L visto de cima, com setas girando em volta do nó (a amarração troca de parede) -->
+  <g stroke="#06533F" stroke-width="1.5" stroke-linejoin="round">
+    <rect x="3.5" y="3.5" width="7" height="25" rx="1" fill="#0C9E77"/>
+    <rect x="11.5" y="21.5" width="17" height="7" rx="1" fill="#9EDCF5"/>
+  </g>
+  <g fill="none" stroke="#0B5C78" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M14 15a8 8 0 0 1 11 0"/>
+    <path d="M22.5 12.5l2.5 2.5-3.3 0.8"/>
+  </g>
+  <circle cx="7" cy="25" r="2.2" fill="#F4E3C1" stroke="#0B5C78" stroke-width="1.5"/>
+</svg>

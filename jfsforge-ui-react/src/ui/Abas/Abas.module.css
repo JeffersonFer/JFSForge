@@ -1,0 +1,37 @@
+.abas {
+  display: inline-flex;
+  align-self: flex-start;
+  gap: 4px;
+  width: 100%;
+  border-bottom: 1px solid var(--borda);
+}
+
+.aba {
+  position: relative;
+  height: 34px;
+  padding: 0 14px;
+  border: none;
+  background: transparent;
+  color: var(--texto);
+  cursor: pointer;
+}
+
+.aba:hover {
+  color: var(--texto-forte);
+}
+
+.ativa {
+  color: var(--texto-forte);
+  font-weight: 500;
+}
+
+.ativa::after {
+  content: "";
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: -1px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--destaque);
+}

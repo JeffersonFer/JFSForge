@@ -1,6 +1,7 @@
 ﻿using System.IO;
 using System.Reflection;
 using System.Windows;
+using System.Windows.Interop;
 using Microsoft.Web.WebView2.Core;
 
 namespace JFSForge.UI.Windows;
@@ -9,7 +10,9 @@ public partial class ReactWindow : Window
 {
     public event Action<string>? MensagemRecebida;
 
-    public ReactWindow(string paginaHtml = "index.html", double largura = 800, double altura = 450, bool tamanhoFixo = true)
+    /// <param name="donoHandle">Handle da janela principal do Revit: dono da janela, para ela ficar sempre à frente do Revit
+    /// e, no modo modal (ShowDialog), bloquear o ribbon — assim o botão não abre uma segunda janela.</param>
+    public ReactWindow(string paginaHtml = "index.html", double largura = 800, double altura = 450, bool tamanhoFixo = true, IntPtr donoHandle = default)
     {
         InitializeComponent();
 
@@ -20,6 +23,9 @@ public partial class ReactWindow : Window
         {
             ResizeMode = ResizeMode.NoResize;
         }
+
+        if (donoHandle != IntPtr.Zero)
+            new WindowInteropHelper(this).Owner = donoHandle;
 
         Loaded += async (s, e) => await CarregarPaginaComSeguranca(paginaHtml);
     }

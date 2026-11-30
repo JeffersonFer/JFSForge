@@ -1,0 +1,33 @@
+.interruptor {
+  position: relative;
+  width: 36px;
+  height: 20px;
+  flex: none;
+  padding: 0;
+  border: 1px solid var(--borda-forte);
+  border-radius: 999px;
+  background: var(--entrada-fundo);
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.bolinha {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--texto);
+  transition: transform 0.15s ease, background-color 0.15s ease;
+}
+
+.ligado {
+  background: var(--destaque);
+  border-color: var(--destaque);
+}
+
+.ligado .bolinha {
+  transform: translateX(16px);
+  background: var(--texto-sobre-destaque);
+}
