@@ -24,10 +24,13 @@ namespace JFSForge.Revit.Commands
                  "JFS Forge - Notas da Versão",
                  $"Versão {versaoFormatada}\n\n" +
                  "Novidades:\n" +
-                 "• Barra Entre Blocos: cria uma barra de aço horizontal selecionando a parede e dois blocos das pontas\n" +
-                 "• A barra cobre todos os blocos do trecho, fica centralizada e marca as canaletas dos blocos que não estão em grupo\n" +
-                 "• Ao final, você escolhe se a barra recebe dobras nas pontas" +
-                 "\n\nEsta versão é válida até 31/12/2027."
+                 "• Lançamento reorganizado em botões: 1ª+2ª, só 1ª e só 2ª — cada um pela parede inicial, pela ordem ou todas juntas\n" +
+                 "• Nova janela Acompanhar: quantitativo de blocos do modelo ao longo do tempo\n" +
+                 "• Blocos em uso por peça, separados entre nós e pontas soltas (nas configurações)\n" +
+                 "• Substituições revisáveis ao final do lançamento: 34+19 vira 54 e 39+19 vira 54+4\n" +
+                 "• Correção: paredes desenhadas pela face agora lançam e limpam corretamente\n" +
+                 "• Aplicador de tags com botão Ligar/Desligar todas" +
+                 $"\n\nEsta versão é válida até {ControleExpiracao.DataExpiracao:dd/MM/yyyy}."
             );
 
             return Result.Succeeded;
