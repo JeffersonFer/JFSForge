@@ -12,6 +12,9 @@ namespace JFSForge.Core.PrimeiraFiada.Acompanhamento
         /// <summary>Id da linha ("14x39") → comprimento da peça (cm) → quantidade de blocos.</summary>
         public Dictionary<string, Dictionary<int, int>> PorLinha { get; set; } = new();
 
+        /// <summary>Área de parede, aço e graute do pavimento (nulo nos registros gravados antes das taxas).</summary>
+        public AlvenariaDoRegistro? Alvenaria { get; set; }
+
         /// <summary>Soma de todos os blocos de uma linha (ou 0 se a linha não tem registro).</summary>
         public int TotalDaLinha(string linhaId)
             => PorLinha.TryGetValue(linhaId, out var porComprimento) ? porComprimento.Values.Sum() : 0;

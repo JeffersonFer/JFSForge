@@ -4,27 +4,24 @@ import {
   TituloDeColuna, TituloDeLinha, type Aba, type DadosDaNotificacao, type EstadoDoRodape,
 } from "../../ui";
 import styles from "./Acompanhar.module.css";
+import { SecaoTaxas } from "./SecaoTaxas";
+import type { LinhaData, MensagemDoRevit, MensagemParaORevit, Peca, Registro } from "./tipos";
 
 /* ---------------------------------------------------------------------------
  * Janela "Acompanhar" (modeless). Os dados vêm do Revit: os interruptores de
  * blocos em uso (gravados na configuração do projeto) e o histórico de
- * quantitativo (gravado no projeto via Extensible Storage).
+ * quantitativo (gravado no projeto via Extensible Storage): blocos por peça e,
+ * por pavimento, área de parede, aço e graute (seção "Taxas de alvenaria").
  * ------------------------------------------------------------------------- */
 
-type Peca = { comprimento: number; modulo: boolean; entreNos: boolean; pontasSoltas: boolean };
-type LinhaData = { id: string; rotulo: string; pecas: Peca[] };
-/** contagens[idDaLinha][comprimento] = quantidade. */
-type Registro = { momento: string; data: string; contagens: Record<string, Record<string, number>> };
-
-type MensagemDoRevit =
-  | { tipo: "estado"; linhas: LinhaData[]; historico: Registro[] }
-  | { tipo: "erro"; mensagem: string };
-
-type MensagemParaORevit =
-  | { tipo: "carregar" }
-  | { tipo: "atualizar" }
-  | { tipo: "limpar" }
-  | { tipo: "alternarUso"; linha: string; comprimento: number; campo: "entreNos" | "pontasSoltas"; ligado: boolean };
+type Secao = "blocos" | "taxas";
+const grupos = [{
+  titulo: "Acompanhar",
+  itens: [
+    { id: "blocos" as Secao, titulo: "Blocos" },
+    { id: "taxas" as Secao, titulo: "Taxas de alvenaria" },
+  ],
+}];
 
 const enviarParaORevit = (mensagem: MensagemParaORevit) => window.chrome?.webview?.postMessage(mensagem);
 
@@ -43,6 +40,7 @@ export function Acompanhar() {
   const [linhas, setLinhas] = useState<LinhaData[]>([]);
   const [historico, setHistorico] = useState<Registro[]>([]);
   const [linhaAtual, setLinhaAtual] = useState<string>("");
+  const [secao, setSecao] = useState<Secao>("blocos");
   const [carregando, setCarregando] = useState(true);
   const [atualizando, setAtualizando] = useState(false);
   const [confirmandoLimpar, setConfirmandoLimpar] = useState(false);
@@ -66,6 +64,13 @@ export function Acompanhar() {
 
     window.chrome?.webview?.addEventListener("message", aoReceber);
     enviarParaORevit({ tipo: "carregar" });
+
+    // Fora do Revit (npm run dev): exemplo para ver e ajustar o visual.
+    if (import.meta.env.DEV && !window.chrome?.webview) {
+      import("./exemploDeDesenvolvimento.json").then((exemplo) =>
+        aoReceber(new MessageEvent("message", { data: exemplo.default as unknown as MensagemDoRevit })));
+    }
+
     return () => window.chrome?.webview?.removeEventListener("message", aoReceber);
   }, []);
 
@@ -112,9 +117,12 @@ export function Acompanhar() {
 
   return (
     <JanelaDeConfiguracao
-      titulo="Acompanhar blocos"
+      titulo="Acompanhar"
       subtitulo="JFS Forge · Alvenaria estrutural"
       selo={<Selo tom="neutro">modelo inteiro</Selo>}
+      grupos={grupos}
+      itemAtual={secao}
+      aoEscolher={setSecao}
       estado={estado}
       acoes={
         <>
@@ -141,6 +149,7 @@ export function Acompanhar() {
         ) : null
       }
     >
+      {secao === "taxas" ? <SecaoTaxas historico={historico} carregando={carregando} /> : <>
       {linhas.length > 1 && (
         <div className={styles.cabecalhoDaLinha}>
           <Abas abas={abas} atual={linhaAtual} aoEscolher={setLinhaAtual} rotuloAcessivel="Linha de blocos" />
@@ -237,6 +246,7 @@ export function Acompanhar() {
           </Tabela>
         )}
       </Grupo>
+      </>}
     </JanelaDeConfiguracao>
   );
 }
