@@ -63,6 +63,22 @@
 			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
 			<Link>Resources\ArmadorDeParedes16.png</Link>
 		</None>
+		<None Include="..\..\resources\icons\ribbon\ArmadorDeParedesSelecao32.png">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+			<Link>Resources\ArmadorDeParedesSelecao32.png</Link>
+		</None>
+		<None Include="..\..\resources\icons\ribbon\ArmadorDeParedesSelecao16.png">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+			<Link>Resources\ArmadorDeParedesSelecao16.png</Link>
+		</None>
+		<None Include="..\..\resources\icons\ribbon\LimparAcoHorizontal32.png">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+			<Link>Resources\LimparAcoHorizontal32.png</Link>
+		</None>
+		<None Include="..\..\resources\icons\ribbon\LimparAcoHorizontal16.png">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+			<Link>Resources\LimparAcoHorizontal16.png</Link>
+		</None>
 		<None Include="..\..\resources\icons\ribbon\ColetarCorpus32.png">
 			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
 			<Link>Resources\ColetarCorpus32.png</Link>

@@ -107,9 +107,19 @@ public class App : IExternalApplication
                 "ConfigurarPrimeiraFiada32.png", "ConfigurarPrimeiraFiada16.png");
 
             CreateButton(application, "JFS-Alvenaria", "Aço", "ArmadorDeParedesButton",
-                "Aço\nHorizontal", "JFSForge.Revit.Commands.ArmadorDeParedes",
-                "Calcula e cria automaticamente o aço horizontal de cintas, vergas e contravergas",
+                "Aço Horizontal\nGeral", "JFSForge.Revit.Commands.ArmadorDeParedes",
+                "Calcula e cria o aço horizontal de cintas, vergas e contravergas de todas as paredes do modelo, em casos por altura",
                 "ArmadorDeParedes32.png", "ArmadorDeParedes16.png");
+
+            CreateButton(application, "JFS-Alvenaria", "Aço", "ArmadorDeParedesSelecaoButton",
+                "Aço Horizontal\nSeleção", "JFSForge.Revit.Commands.ArmadorDeParedesSelecao",
+                "Arma só as paredes selecionadas: abre o Armador com os casos delas (as mesmas cintas e vergas do Geral)",
+                "ArmadorDeParedesSelecao32.png", "ArmadorDeParedesSelecao16.png");
+
+            CreateButton(application, "JFS-Alvenaria", "Aço", "LimparAcoHorizontalButton",
+                "Limpar Aço\nHorizontal", "JFSForge.Revit.Commands.LimparAcoHorizontalCommand",
+                "Apaga o aço horizontal das paredes selecionadas e põe SP_CANALETA = 0 nos blocos delas (o mesmo Limpar armações da janela do Armador)",
+                "LimparAcoHorizontal32.png", "LimparAcoHorizontal16.png");
 
             CreateButton(application, "JFS-Alvenaria", "Aço", "BarraEntreBlocosButton",
                 "Barra Entre\nBlocos", "JFSForge.Revit.Commands.BarraHorizontalEntreBlocosCommand",
@@ -186,20 +196,10 @@ public class App : IExternalApplication
                 "Aplica tags em janelas, portas, aço horizontal, vigas e pilares em vistas de elevação, cortes e plantas",
                 "AplicadorDeTags32.png", "AplicadorDeTags16.png");
 
-            CreateButton(application, "JFS-Alvenaria", "Estrutura", "UnirElementosEstruturaisAlvenariaButton",
-                "Unir\nEstrutura", "JFSForge.Revit.Commands.UnirElementosEstruturaisCommand",
-                "Une blocos de fundação, pilares, vigas e lajes na ordem de prioridade: Bloco de fundação > Pilar > Viga > Laje",
-                "UnirElementosEstruturais32.png", "UnirElementosEstruturais16.png");
-
             CreateButton(application, "JFS-Concreto", "Estrutura", "UnirElementosEstruturaisConcretoButton",
                 "Unir\nEstrutura", "JFSForge.Revit.Commands.UnirElementosEstruturaisCommand",
                 "Une blocos de fundação, pilares, vigas e lajes na ordem de prioridade: Bloco de fundação > Pilar > Viga > Laje",
                 "UnirElementosEstruturais32.png", "UnirElementosEstruturais16.png");
-
-            CreateButton(application, "JFS-Alvenaria", "Machine Learning", "ColetarCorpusButton",
-                "Coletar\nCorpus", "JFSForge.Revit.Commands.ColetarCorpusCommand",
-                "Coleta dados de modulação de blocos em trechos de parede, para análise e aprendizagem de máquina",
-                "ColetarCorpus32.png", "ColetarCorpus16.png");
         }
         catch (System.Exception ex)
         {

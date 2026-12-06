@@ -8,76 +8,41 @@ using System.Text.Json;
 
 namespace JFSForge.Revit.Commands
 {
+    /// <summary>Abre a janela "Renumerador" (modeless): renumera as elevações na ordem em que são selecionadas.</summary>
     [Transaction(TransactionMode.Manual)]
     public class RenumeradorCommand : IExternalCommand
     {
-        private static ReactWindow? _janelaAberta;
-        private static ExternalEvent? _renumeradorExternalEvent;
-        private static RenumeradorDeElevacoesHandler? _handler;
+        private static readonly JanelaUnica<RenumeradorDeElevacoesHandler> Janela = new("o Renumerador");
 
-        public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements)
-        {
-            try
+        public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements) =>
+            Janela.Mostrar(commandData, ref message, (dono, handler, evento) =>
             {
-                //Controle de expiração
-                if (!ControleExpiracao.EstaValido())
-                {
-                    TaskDialog.Show("JFS Forge - Versão Expirada", ControleExpiracao.ObterMensagemExpiracao());
-                    return Result.Failed;
-                }
-
-                if (_janelaAberta != null && _janelaAberta.IsLoaded)
-                {
-                    _janelaAberta.Activate();
-                    return Result.Succeeded;
-                }
-
-                _handler = new RenumeradorDeElevacoesHandler();
-                _renumeradorExternalEvent = ExternalEvent.Create(_handler);
-
                 // Altura medida para o conteúdo caber sem rolagem (cabeçalho + 2 grupos + rodapé).
-                _janelaAberta = new ReactWindow("index.html#/renumerador", largura: 640, altura: 715, tamanhoFixo: true,
-                    donoHandle: commandData.Application.MainWindowHandle);
-                _handler.Janela = _janelaAberta;
+                var janela = new ReactWindow("index.html#/renumerador", largura: 640, altura: 715, tamanhoFixo: true, donoHandle: dono);
+                janela.MensagemRecebida += mensagemJson => ProcessarMensagemDoReact(handler, evento, mensagemJson);
+                return janela;
+            });
 
-                _janelaAberta.MensagemRecebida += (mensagemJson) =>
-                {
-                    ProcessarMensagemDoReact(mensagemJson);
-                };
-
-                _janelaAberta.Closed += (s, e) => _janelaAberta = null;
-                _janelaAberta.Show();
-
-                return Result.Succeeded;
-            }
-            catch (Exception ex)
-            {
-                _janelaAberta = null;
-                message = ex.Message;
-                TaskDialog.Show("JFS Forge - Erro", $"Não foi possível abrir o Renumerador:\n{ex.Message}");
-                return Result.Failed;
-            }
-        }
-
-        private void ProcessarMensagemDoReact(string mensagemJson)
+        private static void ProcessarMensagemDoReact(RenumeradorDeElevacoesHandler handler, ExternalEvent evento, string mensagemJson)
         {
             using var documento = JsonDocument.Parse(mensagemJson);
             var raiz = documento.RootElement;
 
-            var tipo = raiz.GetProperty("tipo").GetString();
+            switch (raiz.GetProperty("tipo").GetString())
+            {
+                case "selecionar":
+                    handler.Acao = "selecionar";
+                    break;
+                case "processar":
+                    handler.Acao = "processar";
+                    handler.Prefixo = raiz.GetProperty("prefixo").GetString() ?? "PAR";
+                    handler.ValorInicial = raiz.GetProperty("valorInicial").GetString() ?? "1";
+                    break;
+                default:
+                    return;
+            }
 
-            if (tipo == "selecionar")
-            {
-                _handler!.Acao = "selecionar";
-                _renumeradorExternalEvent!.Raise();
-            }
-            else if (tipo == "processar")
-            {
-                _handler!.Acao = "processar";
-                _handler.Prefixo = raiz.GetProperty("prefixo").GetString() ?? "PAR";
-                _handler.ValorInicial = raiz.GetProperty("valorInicial").GetString() ?? "1";
-                _renumeradorExternalEvent!.Raise();
-            }
+            evento.Raise();
         }
     }
 }

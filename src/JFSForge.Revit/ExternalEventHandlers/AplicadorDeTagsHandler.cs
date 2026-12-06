@@ -1,10 +1,11 @@
 ﻿using Autodesk.Revit.DB;
 using Autodesk.Revit.UI;
+using JFSForge.Revit.Application;
 using JFSForge.UI.Windows;
 
 namespace JFSForge.Revit.ExternalEventHandlers
 {
-    internal class AplicadorDeTagsHandler : IExternalEventHandler
+    internal class AplicadorDeTagsHandler : IHandlerDeJanela
     {
         // ===== Nomes de famílias de tag (ajustar aqui se o nome mudar no Revit) =====
         private const string TagJanela = "JANELA_ELEVAÇÃO";

@@ -3,6 +3,7 @@ using Autodesk.Revit.UI;
 using JFSForge.Core.PrimeiraFiada.Acompanhamento;
 using JFSForge.Core.PrimeiraFiada.Linhas;
 using JFSForge.Revit.Services.PrimeiraFiada;
+using JFSForge.Revit.Application;
 using JFSForge.UI.Windows;
 
 namespace JFSForge.Revit.ExternalEventHandlers
@@ -11,7 +12,7 @@ namespace JFSForge.Revit.ExternalEventHandlers
     /// Ações da janela "Acompanhar" que precisam da API do Revit (thread principal): carregar o estado,
     /// atualizar o quantitativo (contar + gravar) e ligar/desligar um bloco em uso na configuração do projeto.
     /// </summary>
-    internal class AcompanharHandler : IExternalEventHandler
+    internal class AcompanharHandler : IHandlerDeJanela
     {
         public string Acao { get; set; } = "carregar";
         public string? Linha { get; set; }

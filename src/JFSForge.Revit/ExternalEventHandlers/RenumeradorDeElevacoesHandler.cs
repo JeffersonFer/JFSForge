@@ -1,11 +1,12 @@
 ﻿using Autodesk.Revit.DB;
 using Autodesk.Revit.UI;
 using Autodesk.Revit.UI.Selection;
+using JFSForge.Revit.Application;
 using JFSForge.UI.Windows;
 
 namespace JFSForge.Revit.ExternalEventHandlers
 {
-    internal class RenumeradorDeElevacoesHandler : IExternalEventHandler
+    internal class RenumeradorDeElevacoesHandler : IHandlerDeJanela
     {
         public string Acao { get; set; } = string.Empty;
         public string Prefixo { get; set; } = "PAR";
@@ -42,12 +43,12 @@ namespace JFSForge.Revit.ExternalEventHandlers
                     quantidade = _referenciasSelecionadas.Count
                 });
 
-                Janela?.Dispatcher.Invoke(() => Janela.Activate());
+                Janela?.Dispatcher.Invoke(() => Janela.TrazerParaFrente());
             }
             catch (Autodesk.Revit.Exceptions.OperationCanceledException)
             {
                 Janela?.EnviarMensagemParaReact(new { tipo = "selecaoCancelada" });
-                Janela?.Dispatcher.Invoke(() => Janela.Activate());
+                Janela?.Dispatcher.Invoke(() => Janela.TrazerParaFrente());
             }
         }
 
@@ -126,7 +127,7 @@ namespace JFSForge.Revit.ExternalEventHandlers
                 transaction.Commit();
 
                 Janela?.EnviarMensagemParaReact(new { tipo = "concluido", totalRenumerado = naOrdem.Count });
-                Janela?.Dispatcher.Invoke(() => Janela.Activate());
+                Janela?.Dispatcher.Invoke(() => Janela.TrazerParaFrente());
             }
             catch (Exception e)
             {
@@ -140,7 +141,7 @@ namespace JFSForge.Revit.ExternalEventHandlers
         private void EnviarErro(string mensagem)
         {
             Janela?.EnviarMensagemParaReact(new { tipo = "erro", mensagem });
-            Janela?.Dispatcher.Invoke(() => Janela.Activate());
+            Janela?.Dispatcher.Invoke(() => Janela.TrazerParaFrente());
         }
 
         /// <summary>True se algum nome final (prefixo + número) já pertence a uma vista fora da seleção (o Revit exige nome único).</summary>

@@ -1,5 +1,6 @@
 ﻿using System.IO;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
 using Microsoft.Web.WebView2.Core;
@@ -9,6 +10,8 @@ namespace JFSForge.UI.Windows;
 public partial class ReactWindow : Window
 {
     public event Action<string>? MensagemRecebida;
+
+    private readonly IntPtr _donoHandle;
 
     /// <param name="donoHandle">Handle da janela principal do Revit: dono da janela, para ela ficar sempre à frente do Revit
     /// e, no modo modal (ShowDialog), bloquear o ribbon — assim o botão não abre uma segunda janela.</param>
@@ -24,8 +27,12 @@ public partial class ReactWindow : Window
             ResizeMode = ResizeMode.NoResize;
         }
 
+        _donoHandle = donoHandle;
         if (donoHandle != IntPtr.Zero)
             new WindowInteropHelper(this).Owner = donoHandle;
+
+        // Abre no meio da janela do Revit (com o dono por handle, o WPF não sabe centralizar sozinho).
+        SourceInitialized += (s, e) => CentralizarNoRevit();
 
         Loaded += async (s, e) => await CarregarPaginaComSeguranca(paginaHtml);
     }
@@ -83,6 +90,50 @@ public partial class ReactWindow : Window
 
         WebView.CoreWebView2.Navigate($"https://appassets/{paginaHtml}");
     }
+
+    /// <summary>
+    /// Janela já aberta e o botão do ribbon foi clicado de novo: volta a mostrar (mesmo minimizada ou escondida) e
+    /// traz para frente, em vez de abrir uma segunda.
+    /// </summary>
+    public void TrazerParaFrente()
+    {
+        if (!IsVisible)
+            Show();
+        if (WindowState == WindowState.Minimized)
+            WindowState = WindowState.Normal;
+        CentralizarNoRevit();
+        Activate();
+    }
+
+    /// <summary>Põe a janela no meio da janela do Revit (sem dono, ou maximizada, fica onde está).</summary>
+    private void CentralizarNoRevit()
+    {
+        if (_donoHandle == IntPtr.Zero || WindowState != WindowState.Normal || !GetWindowRect(_donoHandle, out var dono))
+            return;
+
+        // GetWindowRect dá pixels do monitor; Left/Top são em unidades do WPF (1/96 pol.).
+        var paraWpf = PresentationSource.FromVisual(this)?.CompositionTarget?.TransformFromDevice;
+        if (paraWpf == null)
+            return;
+
+        var cantoSuperior = paraWpf.Value.Transform(new Point(dono.Esquerda, dono.Topo));
+        var cantoInferior = paraWpf.Value.Transform(new Point(dono.Direita, dono.Baixo));
+        var largura = ActualWidth > 0 ? ActualWidth : Width;
+        var altura = ActualHeight > 0 ? ActualHeight : Height;
+
+        Left = (cantoSuperior.X + cantoInferior.X - largura) / 2;
+        Top = Math.Max(cantoSuperior.Y, (cantoSuperior.Y + cantoInferior.Y - altura) / 2);
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct RetanguloWin32
+    {
+        public int Esquerda, Topo, Direita, Baixo;
+    }
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetWindowRect(IntPtr janela, out RetanguloWin32 retangulo);
 
     public void EnviarMensagemParaReact(object mensagem)
     {

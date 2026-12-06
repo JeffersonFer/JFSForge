@@ -1,0 +1,197 @@
+/* Só o que é desta tela; o visual comum vem de src/ui. */
+
+.acoesDaSecao {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* Cor, número, nome (editável), selo e excluir: o topo do card. */
+.cabecalhoDoCard {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 20px;
+  background: var(--superficie-elevada);
+}
+
+.amostraDeCor {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  padding: 0;
+  border: 2px solid rgba(255, 255, 255, 0.25);
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.amostraDeCor:hover:not(:disabled) {
+  border-color: var(--texto-forte);
+}
+
+.amostraDeCor:focus-visible {
+  outline: none;
+  box-shadow: var(--foco);
+}
+
+.numeroDoCard {
+  color: var(--texto-fraco);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Nome do caso: parece título, vira campo ao passar o mouse / focar. */
+.nomeDoCard {
+  flex: 1;
+  min-width: 0;
+  height: 28px;
+  padding: 0 6px;
+  margin-left: -6px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--texto-forte);
+  font: inherit;
+  font-weight: 600;
+}
+
+.nomeDoCard:hover {
+  border-color: var(--borda);
+}
+
+.nomeDoCard:focus {
+  outline: none;
+  border-color: var(--destaque-borda);
+  background: var(--entrada-fundo);
+}
+
+/* Cotas das cintas e alturas encontradas. */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+  max-width: 360px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 4px 0 10px;
+  border: 1px solid var(--destaque-borda);
+  border-radius: 999px;
+  background: var(--destaque-suave);
+  color: var(--texto-forte);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.chip:not(:has(button)) {
+  padding-right: 10px;
+}
+
+.chipFraco {
+  color: var(--texto-fraco);
+}
+
+/* Portas / Janelas / Contraverga: botões que ligam e desligam, ao lado do interruptor. */
+.alternancias {
+  display: flex;
+  gap: 4px;
+}
+
+.alternancia {
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid var(--borda-forte);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--texto-fraco);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.alternancia:hover {
+  color: var(--texto-forte);
+}
+
+.alternanciaLigada {
+  border-color: var(--destaque-borda);
+  background: var(--destaque-suave);
+  color: var(--texto-forte);
+}
+
+.alternancia:focus-visible {
+  outline: none;
+  box-shadow: var(--foco);
+}
+
+.resultado {
+  padding: 0 20px 12px;
+}
+
+.acoesDoCard {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 20px;
+  border-top: 1px solid var(--borda);
+  background: var(--superficie-elevada);
+}
+
+.resumoDoCard {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+  color: var(--texto);
+}
+
+.linkDeErro {
+  color: var(--atencao);
+}
+
+/* Texto e botões dentro de um Aviso. */
+.paragrafo {
+  margin: 0;
+}
+
+.acoesDoAviso {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.barraDeCasos {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 0 8px;
+}
+
+.dicaDaBarra {
+  font-size: 12px;
+  color: var(--texto-fraco);
+}
+
+.lista {
+  margin: 4px 0 0;
+  padding-left: 16px;
+}
+
+/* Link no meio de um texto de ajuda. */
+.link {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--destaque);
+  font-size: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}

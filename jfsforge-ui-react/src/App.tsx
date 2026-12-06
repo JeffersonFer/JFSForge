@@ -5,6 +5,7 @@ import { AplicadorDeTags } from "./pages/AplicadorDeTags/AplicadorDeTags";
 import { ConfiguracoesPrimeiraFiada } from "./pages/ConfiguracoesPrimeiraFiada/ConfiguracoesPrimeiraFiada";
 import { CompletarFiadas } from "./pages/CompletarFiadas/CompletarFiadas";
 import { Acompanhar } from "./pages/Acompanhar/Acompanhar";
+import { ArmadorDeParedes } from "./pages/ArmadorDeParedes/ArmadorDeParedes";
 
 function App() {
   return (
@@ -16,6 +17,7 @@ function App() {
         <Route path="/configuracoes-primeira-fiada" element={<ConfiguracoesPrimeiraFiada />} />
         <Route path="/completar-fiadas" element={<CompletarFiadas />} />
         <Route path="/acompanhar" element={<Acompanhar />} />
+        <Route path="/armador-de-paredes" element={<ArmadorDeParedes />} />
       </Routes>
     </HashRouter>
   );

@@ -1,10 +1,13 @@
 import type { ReactNode } from "react";
+import { Explicacao } from "../Explicacao/Explicacao";
 import styles from "./Campo.module.css";
 
 type Props = {
   rotulo: string;
   /** Explicação curta embaixo do rótulo. */
   ajuda?: ReactNode;
+  /** Explicação longa, num balão aberto pelo ícone "?" ao lado do rótulo (deixa a tela limpa). */
+  explicacao?: ReactNode;
   /** Texto pequeno embaixo do controle (ex.: faixa válida). Some quando há erro. */
   dica?: ReactNode;
   erro?: string;
@@ -24,10 +27,13 @@ export function Campo(props: Props) {
   return (
     <div className={`${styles.campo} ${props.erro ? styles.comErro : ""} ${props.apagado ? styles.apagado : ""}`}>
       <div className={styles.texto}>
-        <label className={styles.rotulo} htmlFor={props.idDoControle}>
-          {props.rotulo}
-          {props.alterado && <span className={styles.marcaAlterado} title="Diferente do padrão de fábrica" />}
-        </label>
+        <div className={styles.linhaDoRotulo}>
+          <label className={styles.rotulo} htmlFor={props.idDoControle}>
+            {props.rotulo}
+            {props.alterado && <span className={styles.marcaAlterado} title="Diferente do padrão de fábrica" />}
+          </label>
+          {props.explicacao && <Explicacao titulo={props.rotulo}>{props.explicacao}</Explicacao>}
+        </div>
         {props.ajuda && <p className={styles.ajuda}>{props.ajuda}</p>}
       </div>
       <div className={styles.controle}>
