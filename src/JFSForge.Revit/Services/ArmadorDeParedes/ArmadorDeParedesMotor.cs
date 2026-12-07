@@ -1,6 +1,6 @@
 using Autodesk.Revit.DB;
 using JFSForge.Revit.Commands;
-using static JFSForge.Revit.Services.ArmadorDeParedes.Unidades;
+using static JFSForge.Revit.Services.Unidades;
 
 namespace JFSForge.Revit.Services.ArmadorDeParedes
 {

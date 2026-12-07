@@ -1,5 +1,5 @@
 using Autodesk.Revit.DB;
-using static JFSForge.Revit.Services.ArmadorDeParedes.Unidades;
+using static JFSForge.Revit.Services.Unidades;
 using P = JFSForge.Revit.Services.ArmadorDeParedes.ParametrosDoAco;
 
 namespace JFSForge.Revit.Services.ArmadorDeParedes

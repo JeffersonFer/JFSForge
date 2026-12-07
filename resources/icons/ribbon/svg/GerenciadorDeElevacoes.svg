@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- Gerenciador de elevações: duas paredes alinhadas ligadas por um elo, vistas por um marcador de elevação -->
+  <g fill="#13E8AF" stroke="#06533F" stroke-width="1.3" stroke-linejoin="round">
+    <rect x="1.5" y="22.5" width="11" height="5" rx="0.8"/>
+    <rect x="19.5" y="22.5" width="11" height="5" rx="0.8"/>
+  </g>
+  <path d="M10.5 25h11" stroke="#0B5C78" stroke-width="1.6" stroke-dasharray="2 1.6" stroke-linecap="round"/>
+  <circle cx="16" cy="9.5" r="6.5" fill="#9EDCF5" stroke="#0B5C78" stroke-width="1.8"/>
+  <path d="M16 20 l-3.6 -4.4 h7.2 Z" fill="#2BB8E8" stroke="#0B5C78" stroke-width="1.3" stroke-linejoin="round"/>
+  <path d="M12.6 9.5h6.8" stroke="#0B5C78" stroke-width="1.6" stroke-linecap="round"/>
+</svg>

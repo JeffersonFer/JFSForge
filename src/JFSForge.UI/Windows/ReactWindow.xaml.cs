@@ -93,7 +93,7 @@ public partial class ReactWindow : Window
 
     /// <summary>
     /// Janela já aberta e o botão do ribbon foi clicado de novo: volta a mostrar (mesmo minimizada ou escondida) e
-    /// traz para frente, em vez de abrir uma segunda.
+    /// traz para frente, em vez de abrir uma segunda. Fica onde o usuário a deixou: só a primeira abertura centraliza.
     /// </summary>
     public void TrazerParaFrente()
     {
@@ -101,11 +101,10 @@ public partial class ReactWindow : Window
             Show();
         if (WindowState == WindowState.Minimized)
             WindowState = WindowState.Normal;
-        CentralizarNoRevit();
         Activate();
     }
 
-    /// <summary>Põe a janela no meio da janela do Revit (sem dono, ou maximizada, fica onde está).</summary>
+    /// <summary>Põe a janela no meio da janela do Revit ao abrir (sem dono, ou maximizada, fica onde está).</summary>
     private void CentralizarNoRevit()
     {
         if (_donoHandle == IntPtr.Zero || WindowState != WindowState.Normal || !GetWindowRect(_donoHandle, out var dono))

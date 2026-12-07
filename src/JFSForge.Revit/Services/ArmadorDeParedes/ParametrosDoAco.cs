@@ -68,15 +68,22 @@ namespace JFSForge.Revit.Services.ArmadorDeParedes
 
         public static int Inteiro(Element elemento, string nome) => elemento.LookupParameter(nome)?.AsInteger() ?? 0;
 
+        /// <summary>
+        /// Cota (absoluta) onde a família desenha o detalhamento da barra: a origem dela menos H_DETALHE — abaixo da
+        /// referência do detalhamento, uma camada abaixo da outra (ver DetalhadorDeBarras). Null se a barra não é detalhada.
+        /// </summary>
+        public static double? CotaDoDetalhamento(FamilyInstance aco)
+        {
+            if (Inteiro(aco, Detalhamento) != 1 || aco.LookupParameter(HDetalhe) is not { StorageType: StorageType.Double } altura)
+                return null;
+
+            var origem = (aco.Location as LocationPoint)?.Point ?? aco.GetTransform().Origin;
+            return origem.Z - altura.AsDouble();
+        }
+
         /// <summary>Comprimento (cm) de um parâmetro de comprimento; 0 se não existe.</summary>
         public static double ComprimentoCm(Element elemento, string nome) =>
             elemento.LookupParameter(nome) is { StorageType: StorageType.Double } parametro ? Unidades.EmCm(parametro.AsDouble()) : 0;
     }
 
-    /// <summary>Conversão entre cm e a unidade interna do Revit (pés).</summary>
-    internal static class Unidades
-    {
-        public static double Cm(double cm) => UnitUtils.ConvertToInternalUnits(cm, UnitTypeId.Centimeters);
-        public static double EmCm(double pes) => UnitUtils.ConvertFromInternalUnits(pes, UnitTypeId.Centimeters);
-    }
 }

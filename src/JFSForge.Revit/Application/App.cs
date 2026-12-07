@@ -161,20 +161,41 @@ public class App : IExternalApplication
                 "Mantém o número das barras cujo código não mudou, reiniciando em 1 a cada parede",
                 "SoAlteradosPorParede32.png", "SoAlteradosPorParede16.png");
 
-            CreateButton(application, "JFS-Alvenaria", "Elevações", "ElevationCreatorButton",
-                "Criar\nElevações", "JFSForge.Revit.Commands.ElevationCreatorExternalCommandRevit",
-                "Cria elevações automaticamente para as paredes selecionadas, com ajuste de CropBox",
-                "ElevationCreator32.png", "ElevationCreator16.png");
+            // Todo o trabalho com elevações (criar, vincular, crop, limpar, renumerar) fica no Gerenciador.
+            CreateButton(application, "JFS-Alvenaria", "Elevações", "GerenciadorDeElevacoesButton",
+                "Gerenciar\nElevações", "JFSForge.Revit.Commands.GerenciadorDeElevacoesCommand",
+                "Cria todas as elevações (uma por parede ou por conjunto de paredes alinhadas), vincula, ajusta e oculta o crop, limpa e renumera pelo prefixo de cada tipo de parede. Os vínculos entre paredes e elevações ficam guardados no projeto",
+                "GerenciadorDeElevacoes32.png", "GerenciadorDeElevacoes16.png");
 
-            CreateButton(application, "JFS-Alvenaria", "Elevações", "ElevationMarkerCleanerButton",
-                "Limpar\nElevações", "JFSForge.Revit.Commands.ElevationMarkerCleanerExternalCommandRevit",
-                "Remove marcadores de elevação (ElevationMarker) vazios do documento",
-                "ElevationMarkerCleaner32.png", "ElevationMarkerCleaner16.png");
+            // Atalhos das operações do Gerenciador, sem abrir a janela: só ícone (o nome vira o título do tooltip), três por coluna.
+            CreateStackedIconButtons(application, "JFS-Alvenaria", "Elevações",
+                ("CriarElevacoesButton", "Criar elevações", "JFSForge.Revit.Commands.CriarElevacoesCommand",
+                    "Cria todas as que faltam (uma por parede ou conjunto), com o crop ajustado. Categorias de parede conforme o Gerenciador",
+                    "CriarElevacoes32.png", "CriarElevacoes16.png"),
+                ("AnexarParedesButton", "Anexar paredes", "JFSForge.Revit.Commands.AnexarParedesCommand",
+                    "A primeira parede escolhida é a principal; as alinhadas escolhidas depois são anexadas à elevação dela. Se alguma já tem elevação, pergunta se apaga",
+                    "AnexarParedes32.png", "AnexarParedes16.png"),
+                ("AjustarCropButton", "Ajustar crop", "JFSForge.Revit.Commands.AjustarCropCommand",
+                    "Enquadra os elementos das paredes nas elevações selecionadas (ou na vista ativa, ou nos marcadores escolhidos)",
+                    "AjustarCropElevacoes32.png", "AjustarCropElevacoes16.png"));
 
-            CreateButton(application, "JFS-Alvenaria", "Elevações", "RenumeradorButton",
-                "Renumerar\nElevações", "JFSForge.Revit.Commands.RenumeradorCommand",
-                "Renumera as elevações selecionadas em ordem, pelo prefixo e número inicial escolhidos",
-                "Renumerador32.png", "Renumerador16.png");
+            CreateStackedIconButtons(application, "JFS-Alvenaria", "Elevações",
+                ("OcultarCropButton", "Ocultar crop", "JFSForge.Revit.Commands.OcultarCropCommand",
+                    "Esconde o contorno do crop em todas as elevações do projeto",
+                    "OcultarCropElevacoes32.png", "OcultarCropElevacoes16.png"),
+                ("LimparElevacoesButton", "Limpar elevações", "JFSForge.Revit.Commands.LimparElevacoesCommand",
+                    "Apaga marcadores vazios e desfaz vínculos com elevação ou parede excluída",
+                    "LimparElevacoes32.png", "LimparElevacoes16.png"),
+                ("RenumerarElevacoesButton", "Renumerar elevações", "JFSForge.Revit.Commands.RenumerarElevacoesCommand",
+                    "Todas as do projeto, com o prefixo do tipo da parede (PAR, PLAT…) contando do 1",
+                    "RenumerarElevacoes32.png", "RenumerarElevacoes16.png"));
+
+            // O texto dos atalhos só some pela API do ribbon (AdWindows): agora e de novo quando o Revit terminar de abrir.
+            EsconderTextos();
+            application.ControlledApplication.ApplicationInitialized += (_, _) => EsconderTextos();
+
+            // Parede de referência apagada: pergunta na hora se apaga a elevação ou vincula outra parede.
+            JFSForge.Revit.Services.Elevacoes.VigiaDeParedesApagadas.Registrar(application);
 
             CreateButton(application, "JFS-Alvenaria", "Filtros DWG", "AtivarFiltrosDWGButton",
                 "Ativar", "JFSForge.Revit.Commands.AtivarFiltrosDWGCommand",
@@ -185,11 +206,6 @@ public class App : IExternalApplication
                 "Desativar", "JFSForge.Revit.Commands.DesativarFiltrosDWGCommand",
                 "Desativa filtros que começam com 'DWG' em todos os View Templates que controlam o parâmetro Filters",
                 "DesativarFiltrosDWG32.png", "DesativarFiltrosDWG16.png");
-
-            CreateButton(application, "JFS-Alvenaria", "Crop", "OcultarCropBoxElevacoesButton",
-                "Ocultar Crop\nElevações", "JFSForge.Revit.Commands.OcultarCropBoxElevacoes",
-                "Oculta o CropBox de todas as views de elevação com Crop Box ativo",
-                "OcultarCropBoxElevacoes32.png", "OcultarCropBoxElevacoes16.png");
 
             CreateButton(application, "JFS-Alvenaria", "Tags", "AplicadorDeTagsButton",
                 "Aplicador\nde Tags", "JFSForge.Revit.Commands.AplicadorDeTagsCommand",
@@ -279,6 +295,70 @@ public class App : IExternalApplication
                 Image = LoadImage(item.SmallImageFile),
             };
             splitButton.AddPushButton(buttonData);
+        }
+    }
+
+    /// <summary>Botões cujo texto o ribbon esconde (só o ícone fica à vista).</summary>
+    private static readonly HashSet<string> SemTexto = new();
+
+    /// <summary>
+    /// Três botões empilhados numa coluna, só com o ícone pequeno. O Revit exige texto no botão (recusa vazio, espaços
+    /// e até espaço de largura zero): o botão nasce com o nome — que vira o título do tooltip — e o texto é escondido
+    /// depois em <see cref="EsconderTextos"/>.
+    /// </summary>
+    private static void CreateStackedIconButtons(
+        UIControlledApplication application,
+        string tabName,
+        string panelName,
+        params (string Name, string Text, string CommandClassName, string ToolTip, string LargeImageFile, string SmallImageFile)[] items)
+    {
+        var panel = GetOrCreatePanel(application, tabName, panelName);
+        var dados = items.Select(item => new PushButtonData(item.Name, item.Text, Assembly.GetExecutingAssembly().Location, item.CommandClassName)
+        {
+            ToolTip = item.ToolTip,
+            LargeImage = LoadImage(item.LargeImageFile),
+            Image = LoadImage(item.SmallImageFile),
+        }).ToArray();
+
+        panel.AddStackedItems(dados[0], dados[1], dados[2]);
+        foreach (var item in items)
+            SemTexto.Add(item.Name);
+    }
+
+    /// <summary>
+    /// Esconde o texto dos botões de <see cref="SemTexto"/> pelo ribbon do Revit (AdWindows): a API do Revit não tem
+    /// isso. O Id de um botão de add-in termina em "%NomeDoBotão". Se algo falhar, o botão só continua com o texto.
+    /// </summary>
+    private static void EsconderTextos()
+    {
+        try
+        {
+            if (Autodesk.Windows.ComponentManager.Ribbon is not { } ribbon)
+                return;
+
+            foreach (var aba in ribbon.Tabs)
+                foreach (var painel in aba.Panels)
+                    EsconderTextos(painel.Source.Items);
+        }
+        catch (Exception)
+        {
+            // Só aparência: o atalho funciona com o texto à vista.
+        }
+    }
+
+    private static void EsconderTextos(IEnumerable<Autodesk.Windows.RibbonItem> itens)
+    {
+        foreach (var item in itens)
+        {
+            switch (item)
+            {
+                case Autodesk.Windows.RibbonRowPanel linha:
+                    EsconderTextos(linha.Items);
+                    break;
+                case Autodesk.Windows.RibbonButton botao when botao.Id is { } id && SemTexto.Any(nome => id.EndsWith("%" + nome, StringComparison.Ordinal)):
+                    botao.ShowText = false;
+                    break;
+            }
         }
     }
 

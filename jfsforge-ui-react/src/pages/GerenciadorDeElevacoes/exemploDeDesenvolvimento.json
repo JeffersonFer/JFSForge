@@ -1,0 +1,248 @@
+{
+  "tipo": "estado",
+  "bloqueios": {
+    "vincular": "Limpe antes: 2 vínculo(s) com elemento excluído (elevações cuja parede foi apagada só ficam livres depois).",
+    "criarTodas": "Limpe antes: 2 vínculo(s) com elemento excluído (elevações cuja parede foi apagada só ficam livres depois).",
+    "renumerar": "Limpe antes: 2 vínculo(s) com elemento excluído (elevações cuja parede foi apagada só ficam livres depois)."
+  },
+  "margens": {
+    "lateralCm": 80,
+    "superiorCm": 100,
+    "inferiorCm": 100
+  },
+  "categorias": [
+    {
+      "id": "estrutural",
+      "nome": "Estrutural",
+      "comentario": "Estrutural",
+      "incluir": true,
+      "padrao": true,
+      "paredes": 60
+    },
+    {
+      "id": "vedacao",
+      "nome": "Vedação",
+      "comentario": "Vedação",
+      "incluir": false,
+      "padrao": true,
+      "paredes": 14
+    },
+    {
+      "id": "arrimo",
+      "nome": "Arrimo",
+      "comentario": "Arrimo",
+      "incluir": false,
+      "padrao": false,
+      "paredes": 4
+    }
+  ],
+  "paredesSemCategoria": 3,
+  "elevacoesSemVinculo": [
+    {
+      "id": 701,
+      "nome": "Elevação 3 - a",
+      "sugerida": "P07 (3170)",
+      "vinculavel": true
+    },
+    {
+      "id": 702,
+      "nome": "PAR3",
+      "sugerida": null,
+      "vinculavel": false
+    },
+    {
+      "id": 703,
+      "nome": "Elevação 12",
+      "sugerida": "Parede 3180",
+      "vinculavel": false
+    }
+  ],
+  "tipos": [
+    {
+      "tipo": "Parede Estrutural 14",
+      "prefixo": "PAR",
+      "prefixoDeFabrica": "PAR",
+      "paredes": 42,
+      "comElevacao": 38,
+      "categoria": "Estrutural"
+    },
+    {
+      "tipo": "Parede Estrutural 19",
+      "prefixo": "PAR",
+      "prefixoDeFabrica": "PAR",
+      "paredes": 6,
+      "comElevacao": 6,
+      "categoria": "Estrutural"
+    },
+    {
+      "tipo": "Platibanda Estrutural 14",
+      "prefixo": "PLAT",
+      "prefixoDeFabrica": "PLAT",
+      "paredes": 12,
+      "comElevacao": 9,
+      "categoria": "Estrutural"
+    }
+  ],
+  "elevacoesQueFaltam": 7,
+  "marcadoresVazios": 2,
+  "vinculosQuebrados": 1,
+  "numeracao": [
+    {
+      "prefixo": "PAR",
+      "quantidade": 31,
+      "tipos": [
+        "Parede Estrutural 14",
+        "Parede Estrutural 19"
+      ]
+    },
+    {
+      "prefixo": "PLAT",
+      "quantidade": 8,
+      "tipos": [
+        "Platibanda Estrutural 14"
+      ]
+    }
+  ],
+  "conjuntos": [
+    {
+      "id": "a1",
+      "elevacao": {
+        "id": 501,
+        "nome": "PAR1"
+      },
+      "situacao": "ok",
+      "paredes": [
+        {
+          "id": 3101,
+          "rotulo": "P01 (3101)",
+          "detalhe": "Bloco 14 · 412 cm",
+          "existe": true,
+          "referencia": true
+        },
+        {
+          "id": 3102,
+          "rotulo": "Parede 3102",
+          "detalhe": "Bloco 14 · 180 cm",
+          "existe": true,
+          "referencia": false
+        },
+        {
+          "id": 3103,
+          "rotulo": "Parede 3103",
+          "detalhe": "Bloco 19 · 95 cm",
+          "existe": true,
+          "referencia": false
+        }
+      ],
+      "incluido": true
+    },
+    {
+      "id": "b2",
+      "elevacao": {
+        "id": 502,
+        "nome": "PAR2"
+      },
+      "situacao": "ok",
+      "paredes": [
+        {
+          "id": 3110,
+          "rotulo": "Parede 3110",
+          "detalhe": "Bloco 14 · 290 cm",
+          "existe": true,
+          "referencia": true
+        }
+      ],
+      "incluido": true
+    },
+    {
+      "id": "c3",
+      "elevacao": null,
+      "situacao": "semElevacao",
+      "paredes": [
+        {
+          "id": 3120,
+          "rotulo": "Parede 3120",
+          "detalhe": "Bloco 14 · 610 cm",
+          "existe": true,
+          "referencia": true
+        },
+        {
+          "id": 3121,
+          "rotulo": "Parede 3121",
+          "detalhe": "Bloco 14 · 240 cm",
+          "existe": true,
+          "referencia": false
+        }
+      ],
+      "incluido": true
+    },
+    {
+      "id": "d4",
+      "elevacao": {
+        "id": 504,
+        "nome": "PAR4"
+      },
+      "situacao": "paredeExcluida",
+      "paredes": [
+        {
+          "id": 3130,
+          "rotulo": "Parede 3130",
+          "detalhe": "Bloco 14 · 330 cm",
+          "existe": true,
+          "referencia": true
+        },
+        {
+          "id": 3131,
+          "rotulo": "Parede 3131",
+          "detalhe": "excluída",
+          "existe": false,
+          "referencia": false
+        }
+      ],
+      "incluido": true
+    },
+    {
+      "id": "v9",
+      "elevacao": {
+        "id": 509,
+        "nome": "PAR9"
+      },
+      "situacao": "ok",
+      "incluido": false,
+      "paredes": [
+        {
+          "id": 3190,
+          "rotulo": "V01 (3190)",
+          "detalhe": "Vedação 9 · 240 cm",
+          "existe": true,
+          "referencia": true
+        }
+      ]
+    },
+    {
+      "id": "r5",
+      "elevacao": {
+        "id": 505,
+        "nome": "PAR5"
+      },
+      "situacao": "referenciaExcluida",
+      "incluido": true,
+      "paredes": [
+        {
+          "id": 3150,
+          "rotulo": "Parede 3150",
+          "detalhe": "excluída",
+          "existe": false,
+          "referencia": true
+        },
+        {
+          "id": 3151,
+          "rotulo": "P15 (3151)",
+          "detalhe": "Bloco 14 · 120 cm",
+          "existe": true,
+          "referencia": false
+        }
+      ]
+    }
+  ]
+}

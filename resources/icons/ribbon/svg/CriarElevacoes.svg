@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- Criar elevações: marcador de elevação olhando para a parede, com um sinal de mais -->
+  <rect x="2.5" y="23.5" width="20" height="5" rx="0.8" fill="#13E8AF" stroke="#06533F" stroke-width="1.3"/>
+  <circle cx="12.5" cy="10" r="6.5" fill="#9EDCF5" stroke="#0B5C78" stroke-width="1.8"/>
+  <path d="M12.5 20.5 l-3.6 -4.4 h7.2 Z" fill="#2BB8E8" stroke="#0B5C78" stroke-width="1.3" stroke-linejoin="round"/>
+  <path d="M9.1 10h6.8" stroke="#0B5C78" stroke-width="1.6" stroke-linecap="round"/>
+  <circle cx="25" cy="8" r="6" fill="#13E8AF" stroke="#06533F" stroke-width="1.3"/>
+  <path d="M25 4.6v6.8M21.6 8h6.8" stroke="#06533F" stroke-width="2.2" stroke-linecap="round"/>
+</svg>

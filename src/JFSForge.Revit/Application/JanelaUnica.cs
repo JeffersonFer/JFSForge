@@ -19,15 +19,26 @@ namespace JFSForge.Revit.Application
     {
         private readonly string _nomeDaFerramenta;
         private ReactWindow? _aberta;
+        private THandler? _handler;
 
-        // Só guardado, nunca lido: fica vivo até a próxima abertura, para um pedido feito ao fechar a janela (ex.:
-        // gravar o estado) ainda rodar.
-#pragma warning disable CS0414
+        // Fica vivo até a próxima abertura, para um pedido feito ao fechar a janela (ex.: gravar o estado) ainda rodar.
         private ExternalEvent? _evento;
-#pragma warning restore CS0414
 
-        /// <param name="nomeDaFerramenta">Como aparece na mensagem de erro ("o Renumerador", "a Ferramenta X").</param>
+        /// <param name="nomeDaFerramenta">Como aparece na mensagem de erro ("o Gerenciador de Elevações", "a Ferramenta X").</param>
         public JanelaUnica(string nomeDaFerramenta) => _nomeDaFerramenta = nomeDaFerramenta;
+
+        /// <summary>
+        /// Se a janela está aberta, prepara o handler e dispara o evento dele (roda quando o Revit estiver livre, ex.:
+        /// depois do comando que chamou). Serve para a janela recarregar o estado depois que outro comando mudou o modelo.
+        /// </summary>
+        public void PedirSeAberta(Action<THandler> preparar)
+        {
+            if (_aberta == null || _handler == null || _evento == null)
+                return;
+
+            preparar(_handler);
+            _evento.Raise();
+        }
 
         /// <summary>Abre a janela, ou traz de volta a que já está aberta. Use no Execute do comando.</summary>
         /// <param name="criar">
@@ -64,6 +75,7 @@ namespace JFSForge.Revit.Application
                 };
 
                 _evento = evento;
+                _handler = handler;
                 _aberta = janela;
                 janela.Show();
                 return Result.Succeeded;

@@ -1,0 +1,234 @@
+/* Só o que é desta janela; o visual comum vem de src/ui. */
+
+.barra {
+  padding: 12px 20px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.opcao {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--texto);
+  cursor: pointer;
+}
+
+.dica {
+  color: var(--atencao);
+  font-size: 12px;
+}
+
+.pendencias {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.pendencia {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.vazio {
+  margin: 0;
+  padding: 12px 20px;
+  color: var(--texto-fraco);
+}
+
+.paredes {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.paredes li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 24px;
+  white-space: nowrap;
+}
+
+.marca {
+  width: 14px;
+  color: var(--destaque);
+  text-align: center;
+}
+
+.detalhe {
+  color: var(--texto-fraco);
+  font-size: 12px;
+}
+
+.excluida {
+  color: var(--erro);
+  text-decoration: line-through;
+}
+
+.situacao {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.ok {
+  background: var(--destaque-suave);
+  color: var(--destaque);
+}
+
+.aviso {
+  background: var(--atencao-suave);
+  color: var(--atencao);
+}
+
+.erro {
+  background: var(--erro-suave);
+  color: var(--erro);
+}
+
+.acoes {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.link {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--destaque);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.link:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.apagado {
+  color: var(--texto-fraco);
+}
+
+.etiqueta {
+  margin-left: 8px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--superficie-hover);
+  color: var(--texto-fraco);
+  font-size: 11px;
+}
+
+.prefixo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 180px;
+}
+
+.alterado input {
+  font-weight: 600;
+}
+
+.bloco {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px 20px 16px;
+}
+
+.bloco .barra {
+  padding: 0;
+}
+
+.numeracao {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.numeracao li {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.numeracao strong {
+  min-width: 48px;
+}
+
+.prefixo > span:last-child {
+  white-space: nowrap;
+}
+
+/* Busca da lista de conjuntos: entrada larga + dica ou contagem. */
+.busca {
+  padding: 12px 20px 4px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.busca > :first-child {
+  flex: 0 1 320px;
+}
+
+/* Lista recolhida dos conjuntos fora das categorias incluídas: abre pela setinha. */
+.recolhivel {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 12px 20px;
+  border: none;
+  border-top: 1px solid var(--borda);
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.recolhivel:hover {
+  background: var(--superficie-hover);
+}
+
+.seta {
+  display: inline-block;
+  transition: transform 0.15s;
+}
+
+.seta.aberta {
+  transform: rotate(90deg);
+}
+
+/* Pergunta de anexar: o que acontece com a elevação de cada parede. */
+.linhasDaPergunta {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding-left: 18px;
+  max-height: 240px;
+  overflow-y: auto;
+}

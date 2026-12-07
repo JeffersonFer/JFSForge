@@ -17,6 +17,16 @@
   box-shadow: var(--sombra);
 }
 
+.largo {
+  width: min(560px, calc(100% - 48px));
+}
+
+.conteudo {
+  max-height: 50vh;
+  margin: -8px 0 20px;
+  overflow-y: auto;
+}
+
 .titulo {
   margin: 0 0 8px;
   font-size: 16px;
