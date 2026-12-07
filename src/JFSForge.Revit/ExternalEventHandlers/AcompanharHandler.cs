@@ -3,6 +3,7 @@ using Autodesk.Revit.UI;
 using JFSForge.Core.PrimeiraFiada.Acompanhamento;
 using JFSForge.Core.PrimeiraFiada.Linhas;
 using JFSForge.Revit.Services.PrimeiraFiada;
+using JFSForge.Revit.Application;
 using JFSForge.UI.Windows;
 
 namespace JFSForge.Revit.ExternalEventHandlers
@@ -11,7 +12,7 @@ namespace JFSForge.Revit.ExternalEventHandlers
     /// Ações da janela "Acompanhar" que precisam da API do Revit (thread principal): carregar o estado,
     /// atualizar o quantitativo (contar + gravar) e ligar/desligar um bloco em uso na configuração do projeto.
     /// </summary>
-    internal class AcompanharHandler : IExternalEventHandler
+    internal class AcompanharHandler : IHandlerDeJanela
     {
         public string Acao { get; set; } = "carregar";
         public string? Linha { get; set; }
@@ -34,7 +35,9 @@ namespace JFSForge.Revit.ExternalEventHandlers
                 if (Acao == "atualizar")
                 {
                     var historico = RepositorioDeAcompanhamento.Carregar(documento);
-                    historico.Acrescentar(ContadorDeBlocosDoModelo.Contar(documento));
+                    var contagem = ContadorDeBlocosDoModelo.Contar(documento);
+                    contagem.Alvenaria = new AlvenariaDoRegistro { Real = MedidorDeAlvenariaReal.Medir(documento) };
+                    historico.Acrescentar(contagem);
                     RepositorioDeAcompanhamento.Salvar(documento, historico);
                 }
                 else if (Acao == "limpar")
@@ -105,10 +108,34 @@ namespace JFSForge.Revit.ExternalEventHandlers
                 momento = registro.Momento.ToString("HH:mm"),
                 data = registro.Momento.ToString("dd/MM/yyyy HH:mm"),
                 contagens = registro.PorLinha,
+                alvenaria = registro.Alvenaria == null ? null : new
+                {
+                    real = ParaAInterface(registro.Alvenaria.Real),
+                    semBlocos = ParaAInterface(registro.Alvenaria.SemBlocos),
+                    pilaretes = ParaAInterface(registro.Alvenaria.Pilaretes),
+                },
             }).ToList();
 
             Janela?.EnviarMensagemParaReact(new { tipo = "estado", linhas, historico = registros });
         }
+
+        /// <summary>Quantitativo de alvenaria no formato da interface (nulo se a forma de cálculo não foi feita).</summary>
+        private static object? ParaAInterface(QuantitativoDeAlvenaria? q) => q == null ? null : new
+        {
+            areaM2 = q.AreaM2,
+            areaDosBlocosM2 = q.AreaDosBlocosM2,
+            areaDasAberturasM2 = q.AreaDasAberturasM2,
+            blocosSemArea = q.BlocosSemArea,
+            aberturasSemMedida = q.AberturasSemMedida,
+            acoKg = q.AcoKg,
+            acoVerticalKg = q.AcoVerticalKg,
+            acoHorizontalKg = q.AcoHorizontalKg,
+            barrasSemMassa = q.BarrasSemMassa,
+            grauteM3 = q.GrauteM3,
+            grauteDosPilaretesM3 = q.GrauteDosPilaretesM3,
+            grauteHorizontalM3 = q.GrauteHorizontalM3,
+            grautesSemVolume = q.GrautesSemVolume,
+        };
 
         /// <summary>"14x39" → "14 × 39".</summary>
         private static string Rotulo(string linhaId)

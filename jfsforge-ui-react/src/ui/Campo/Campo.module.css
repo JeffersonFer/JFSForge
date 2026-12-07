@@ -15,6 +15,12 @@
   min-width: 0;
 }
 
+.linhaDoRotulo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .rotulo {
   display: inline-flex;
   align-items: center;

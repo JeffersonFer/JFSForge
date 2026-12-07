@@ -70,6 +70,8 @@ namespace JFSForge.Revit.Services
         private const string ParametroQuantidade = "Quantidade";
         private const string ParametroParQtd = "PAR_QTD";
         private const string ParametroComprimento = "BARRA_COMPR_RETO_TRUNCADO";
+        private const string ParametroBarraDupla = "Barra Dupla"; // instância Sim/Não: quando ligada, a barra conta como 2
+        private const string ParametroDiametro = "Ø";             // tipo, diâmetro da barra (mm): entra no fim do COD_ACO
 
         private static readonly string[] DobrasDoLadoA = { "DOBRA_10_A", "DOBRA_35_A", "DOBRA_35_AU" };
         private static readonly string[] DobrasDoLadoB = { "DOBRA_10_B", "DOBRA_35_B", "DOBRA_35_BU" };
@@ -94,6 +96,7 @@ namespace JFSForge.Revit.Services
             public string ParQtd = string.Empty;
             public string NumeroAtual = string.Empty;
             public string CodigoAtual = string.Empty;
+            public bool BarraDupla;         // conta como 2 na quantidade
         }
 
         /// <summary>
@@ -162,7 +165,8 @@ namespace JFSForge.Revit.Services
                     Posicao = localizacao.Point,
                     ParQtd = instancia.LookupParameter(ParametroParQtd)?.AsString() ?? string.Empty,
                     NumeroAtual = instancia.LookupParameter(ParametroNumero)?.AsString() ?? string.Empty,
-                    CodigoAtual = instancia.LookupParameter(ParametroCodigo)?.AsString() ?? string.Empty
+                    CodigoAtual = instancia.LookupParameter(ParametroCodigo)?.AsString() ?? string.Empty,
+                    BarraDupla = (instancia.LookupParameter(ParametroBarraDupla)?.AsInteger() ?? 0) == 1
                 };
 
                 MontarCodigo(instancia, barra, resumo);
@@ -200,7 +204,19 @@ namespace JFSForge.Revit.Services
                 return;
             }
 
-            barra.Codigo = $"CR{comprimentoCm}-{ladoA}-{ladoB}";
+            // Ø (diâmetro) é parâmetro de TIPO, em mm; entra no fim do código para separar bitolas diferentes.
+            var diametro = instancia.Symbol?.LookupParameter(ParametroDiametro);
+            if (diametro == null || !diametro.HasValue)
+            {
+                barra.Aviso = $"{PrefixoAviso}: {ParametroDiametro} (diâmetro) ausente no tipo";
+                resumo.SemParametro++;
+                return;
+            }
+
+            var bitolaMm = UnitUtils.ConvertFromInternalUnits(diametro.AsDouble(), UnitTypeId.Millimeters);
+            var bitola = bitolaMm.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+
+            barra.Codigo = $"CR{comprimentoCm}-{ladoA}-{ladoB}-Ø{bitola}";
         }
 
         private static string ResolverDobra(
@@ -419,9 +435,10 @@ namespace JFSForge.Revit.Services
             {
                 var paredes = grupo.Select(b => b.ParQtd).Distinct().ToList();
 
+                // Barra Dupla conta como 2; as demais como 1.
                 var valor = paredes.Count > 1
                     ? $"{PrefixoAviso}: barras alinhadas com {ParametroParQtd} diferente ({string.Join(", ", paredes)})"
-                    : grupo.Count.ToString();
+                    : grupo.Sum(b => b.BarraDupla ? 2 : 1).ToString();
 
                 foreach (var barra in grupo)
                     Gravar(barra.Instancia, ParametroQuantidade, valor, resumo);

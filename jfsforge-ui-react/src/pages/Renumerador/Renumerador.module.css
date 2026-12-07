@@ -1,6 +1,0 @@
-/* Só o que é desta janela; o visual comum vem de src/ui. */
-
-.exemplo {
-  color: var(--texto-forte);
-  font-variant-numeric: tabular-nums;
-}

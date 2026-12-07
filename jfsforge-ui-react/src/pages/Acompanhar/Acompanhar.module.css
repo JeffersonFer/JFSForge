@@ -81,3 +81,124 @@
   color: var(--texto-fraco);
   font-size: 13px;
 }
+
+/* ---- Taxas de alvenaria ---- */
+
+/* Indicadores (taxas e totais) lado a lado; quebram em telas estreitas. */
+.indicadores {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+
+.indicador {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 16px;
+  border: 1px solid var(--borda);
+  border-radius: var(--raio-grande);
+  background: var(--superficie);
+}
+
+.indicadorDestaque {
+  border-color: var(--destaque-borda);
+  background: var(--destaque-suave);
+}
+
+.indicadorRotulo {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--texto-fraco);
+}
+
+.indicadorValor {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--texto-forte);
+  font-variant-numeric: tabular-nums;
+}
+
+.indicadorDestaque .indicadorValor {
+  font-size: 26px;
+}
+
+.indicadorUnidade {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--texto-fraco);
+}
+
+.indicadorVariacao {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--texto-fraco);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Real e simulado lado a lado dentro do indicador. */
+.ladosDoIndicador {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+.ladoDoIndicador {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ladoDoIndicador + .ladoDoIndicador {
+  padding-left: 12px;
+  border-left: 1px solid var(--borda);
+}
+
+.formaDeCalculo {
+  font-size: 11px;
+  color: var(--texto-fraco);
+}
+
+/* Diferença de um simulado em relação ao real. */
+.diferenca {
+  font-size: 11px;
+  color: var(--texto-fraco);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.valorComDiferenca {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+}
+
+.unidadeDaLinha {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--texto-fraco);
+}
+
+.espacoAcima {
+  margin-top: 8px;
+}
+
+/* Forma de cálculo ainda não implementada (simulados). */
+.naoImplementado {
+  font-size: 11px;
+  font-style: italic;
+  color: var(--texto-fraco);
+}
+
+.valorApagado {
+  color: var(--texto-fraco);
+}

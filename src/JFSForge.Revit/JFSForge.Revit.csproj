@@ -25,16 +25,19 @@
 	<ItemGroup Condition="$(Configuration.Contains('R25'))">
 		<PackageReference Include="Nice3point.Revit.Api.RevitAPI" Version="2025.4.0" />
 		<PackageReference Include="Nice3point.Revit.Api.RevitAPIUI" Version="2025.4.0" />
+		<PackageReference Include="Nice3point.Revit.Api.AdWindows" Version="2025.4.0" />
 	</ItemGroup>
 
 	<ItemGroup Condition="$(Configuration.Contains('R26'))">
 		<PackageReference Include="Nice3point.Revit.Api.RevitAPI" Version="2026.4.10" />
 		<PackageReference Include="Nice3point.Revit.Api.RevitAPIUI" Version="2026.4.10" />
+		<PackageReference Include="Nice3point.Revit.Api.AdWindows" Version="2026.4.10" />
 	</ItemGroup>
 
 	<ItemGroup Condition="$(Configuration.Contains('R27'))">
 		<PackageReference Include="Nice3point.Revit.Api.RevitAPI" Version="2027.2.0" />
 		<PackageReference Include="Nice3point.Revit.Api.RevitAPIUI" Version="2027.2.0" />
+		<PackageReference Include="Nice3point.Revit.Api.AdWindows" Version="2027.2.0" />
 	</ItemGroup>
 
 	<ItemGroup>
@@ -62,6 +65,22 @@
 		<None Include="..\..\resources\icons\ribbon\ArmadorDeParedes16.png">
 			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
 			<Link>Resources\ArmadorDeParedes16.png</Link>
+		</None>
+		<None Include="..\..\resources\icons\ribbon\ArmadorDeParedesSelecao32.png">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+			<Link>Resources\ArmadorDeParedesSelecao32.png</Link>
+		</None>
+		<None Include="..\..\resources\icons\ribbon\ArmadorDeParedesSelecao16.png">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+			<Link>Resources\ArmadorDeParedesSelecao16.png</Link>
+		</None>
+		<None Include="..\..\resources\icons\ribbon\LimparAcoHorizontal32.png">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+			<Link>Resources\LimparAcoHorizontal32.png</Link>
+		</None>
+		<None Include="..\..\resources\icons\ribbon\LimparAcoHorizontal16.png">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+			<Link>Resources\LimparAcoHorizontal16.png</Link>
 		</None>
 		<None Include="..\..\resources\icons\ribbon\ColetarCorpus32.png">
 			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
@@ -184,30 +203,6 @@
 			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
 			<Link>Resources\Grauteador16.png</Link>
 		</None>
-		<None Include="..\..\resources\icons\ribbon\ElevationCreator32.png">
-			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-			<Link>Resources\ElevationCreator32.png</Link>
-		</None>
-		<None Include="..\..\resources\icons\ribbon\ElevationCreator16.png">
-			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-			<Link>Resources\ElevationCreator16.png</Link>
-		</None>
-		<None Include="..\..\resources\icons\ribbon\ElevationMarkerCleaner32.png">
-			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-			<Link>Resources\ElevationMarkerCleaner32.png</Link>
-		</None>
-		<None Include="..\..\resources\icons\ribbon\ElevationMarkerCleaner16.png">
-			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-			<Link>Resources\ElevationMarkerCleaner16.png</Link>
-		</None>
-		<None Include="..\..\resources\icons\ribbon\Renumerador32.png">
-			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-			<Link>Resources\Renumerador32.png</Link>
-		</None>
-		<None Include="..\..\resources\icons\ribbon\Renumerador16.png">
-			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-			<Link>Resources\Renumerador16.png</Link>
-		</None>
 		<None Include="..\..\resources\icons\ribbon\Acompanhar32.png">
 			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
 			<Link>Resources\Acompanhar32.png</Link>
@@ -272,13 +267,61 @@
 			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
 			<Link>Resources\DesativarFiltrosDWG16.png</Link>
 		</None>
-		<None Include="..\..\resources\icons\ribbon\OcultarCropBoxElevacoes32.png">
+		<None Include="..\..\resources\icons\ribbon\CriarElevacoes32.png">
 			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-			<Link>Resources\OcultarCropBoxElevacoes32.png</Link>
+			<Link>Resources\CriarElevacoes32.png</Link>
 		</None>
-		<None Include="..\..\resources\icons\ribbon\OcultarCropBoxElevacoes16.png">
+		<None Include="..\..\resources\icons\ribbon\CriarElevacoes16.png">
 			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-			<Link>Resources\OcultarCropBoxElevacoes16.png</Link>
+			<Link>Resources\CriarElevacoes16.png</Link>
+		</None>
+		<None Include="..\..\resources\icons\ribbon\AnexarParedes32.png">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+			<Link>Resources\AnexarParedes32.png</Link>
+		</None>
+		<None Include="..\..\resources\icons\ribbon\AnexarParedes16.png">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+			<Link>Resources\AnexarParedes16.png</Link>
+		</None>
+		<None Include="..\..\resources\icons\ribbon\AjustarCropElevacoes32.png">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+			<Link>Resources\AjustarCropElevacoes32.png</Link>
+		</None>
+		<None Include="..\..\resources\icons\ribbon\AjustarCropElevacoes16.png">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+			<Link>Resources\AjustarCropElevacoes16.png</Link>
+		</None>
+		<None Include="..\..\resources\icons\ribbon\OcultarCropElevacoes32.png">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+			<Link>Resources\OcultarCropElevacoes32.png</Link>
+		</None>
+		<None Include="..\..\resources\icons\ribbon\OcultarCropElevacoes16.png">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+			<Link>Resources\OcultarCropElevacoes16.png</Link>
+		</None>
+		<None Include="..\..\resources\icons\ribbon\LimparElevacoes32.png">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+			<Link>Resources\LimparElevacoes32.png</Link>
+		</None>
+		<None Include="..\..\resources\icons\ribbon\LimparElevacoes16.png">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+			<Link>Resources\LimparElevacoes16.png</Link>
+		</None>
+		<None Include="..\..\resources\icons\ribbon\RenumerarElevacoes32.png">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+			<Link>Resources\RenumerarElevacoes32.png</Link>
+		</None>
+		<None Include="..\..\resources\icons\ribbon\RenumerarElevacoes16.png">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+			<Link>Resources\RenumerarElevacoes16.png</Link>
+		</None>
+		<None Include="..\..\resources\icons\ribbon\GerenciadorDeElevacoes32.png">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+			<Link>Resources\GerenciadorDeElevacoes32.png</Link>
+		</None>
+		<None Include="..\..\resources\icons\ribbon\GerenciadorDeElevacoes16.png">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+			<Link>Resources\GerenciadorDeElevacoes16.png</Link>
 		</None>
 		<None Include="..\..\resources\icons\ribbon\AplicadorDeTags32.png">
 			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>

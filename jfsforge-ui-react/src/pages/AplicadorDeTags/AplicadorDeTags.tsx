@@ -56,6 +56,9 @@ export function AplicadorDeTags() {
   const fecharNotificacao = useCallback(() => setNotificacao(null), []);
 
   const quantidadeAtiva = Object.values(ativos).filter(Boolean).length;
+  const nenhumaLigada = quantidadeAtiva === 0;
+  const definirTodas = (valor: boolean) =>
+    setAtivos(Object.fromEntries(TIPOS_DE_TAG.map((tipo) => [tipo.chave, valor])) as Record<ChaveDoTipoDeTag, boolean>);
   const estado: EstadoDoRodape = aplicando
     ? { tom: "naoSalvo", texto: `Aplicando tags em ${aplicando}…` }
     : quantidadeAtiva === 0
@@ -75,9 +78,8 @@ export function AplicadorDeTags() {
       selo={<Selo tom={quantidadeAtiva > 0 ? "destaque" : "neutro"}>{quantidadeAtiva} tipo(s) de tag</Selo>}
       estado={estado}
       acoes={
-        <Botao variante="texto" disabled={quantidadeAtiva === 0}
-          onClick={() => setAtivos({ tagJanela: false, tagPorta: false, tagBarraHorizontal: false, tagViga: false, tagPilar: false })}>
-          Desligar todas
+        <Botao variante="texto" onClick={() => definirTodas(nenhumaLigada)}>
+          {nenhumaLigada ? "Ligar todas" : "Desligar todas"}
         </Botao>
       }
       sobreposicao={notificacao && <Notificacao notificacao={notificacao} aoFechar={fecharNotificacao} />}

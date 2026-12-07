@@ -1,0 +1,106 @@
+{
+  "tipo": "estado",
+  "linhas": [
+    {
+      "id": "14x39",
+      "rotulo": "Linha 14x39",
+      "pecas": [
+        {
+          "comprimento": 39,
+          "modulo": true,
+          "entreNos": true,
+          "pontasSoltas": true
+        },
+        {
+          "comprimento": 34,
+          "modulo": false,
+          "entreNos": true,
+          "pontasSoltas": true
+        },
+        {
+          "comprimento": 19,
+          "modulo": false,
+          "entreNos": true,
+          "pontasSoltas": true
+        },
+        {
+          "comprimento": 54,
+          "modulo": false,
+          "entreNos": true,
+          "pontasSoltas": false
+        },
+        {
+          "comprimento": 4,
+          "modulo": false,
+          "entreNos": false,
+          "pontasSoltas": false
+        }
+      ]
+    }
+  ],
+  "historico": [
+    {
+      "momento": "02/12 09:14",
+      "data": "2026-12-02T09:14:00",
+      "contagens": {
+        "14x39": {
+          "4": 24,
+          "19": 610,
+          "34": 160,
+          "39": 4120,
+          "54": 88
+        }
+      }
+    },
+    {
+      "momento": "04/12 16:40",
+      "data": "2026-12-04T16:40:00",
+      "contagens": {
+        "14x39": {
+          "4": 18,
+          "19": 602,
+          "34": 148,
+          "39": 4188,
+          "54": 90
+        }
+      },
+      "alvenaria": {
+        "real": {
+          "areaM2": 412.35,
+          "acoKg": 1210.4,
+          "grauteM3": 6.842
+        }
+      }
+    },
+    {
+      "momento": "06/12 10:05",
+      "data": "2026-12-06T10:05:00",
+      "contagens": {
+        "14x39": {
+          "4": 12,
+          "19": 598,
+          "34": 140,
+          "39": 4210,
+          "54": 92
+        }
+      },
+      "alvenaria": {
+        "real": {
+          "areaM2": 415.47,
+          "acoKg": 1164.9,
+          "grauteM3": 6.511,
+          "areaDosBlocosM2": 382.11,
+          "areaDasAberturasM2": 33.36,
+          "blocosSemArea": 0,
+          "aberturasSemMedida": 2,
+          "acoVerticalKg": 842.3,
+          "acoHorizontalKg": 322.6,
+          "barrasSemMassa": 1,
+          "grauteDosPilaretesM3": 4.215,
+          "grauteHorizontalM3": 2.296,
+          "grautesSemVolume": 0
+        }
+      }
+    }
+  ]
+}

@@ -24,8 +24,9 @@ namespace JFSForge.Revit.Services.PrimeiraFiada
     }
 
     /// <summary>
-    /// Lê paredes do Revit para a 1ª fiada (D3): eixo e largura do <b>núcleo</b> (camadas estruturais do tipo),
-    /// qualquer que seja a linha de localização. A parede não é movida, o eixo só é calculado.
+    /// Lê paredes do Revit para a 1ª fiada (D3): o eixo é a <b>linha central</b> da parede (pela geometria), qualquer
+    /// que seja a linha de localização — centro ou face. As paredes do template não têm acabamentos, então a largura é
+    /// a largura da parede. A parede não é movida, o eixo só é calculado.
     /// </summary>
     internal static class LeitorDeParedes
     {
@@ -55,28 +56,28 @@ namespace JFSForge.Revit.Services.PrimeiraFiada
                 return null;
             }
 
-            var estrutura = parede.WallType.GetCompoundStructure();
-            if (estrutura == null)
+            // As paredes do template não têm acabamentos: o eixo é a linha central da parede, qualquer que seja a linha
+            // de localização (centro ou face). Pegamos o centro pela geometria do sólido — robusto ao flip e à face,
+            // sem depender de Orientation nem da análise de camadas.
+            var centroDaParede = CentroEmPlanta(parede);
+            if (centroDaParede == null)
             {
-                avisos.Add($"{nomeDaParede}: tipo sem estrutura de camadas; ignorada.");
+                avisos.Add($"{nomeDaParede}: não foi possível ler a geometria; ignorada.");
                 return null;
             }
 
-            var (deslocamentoDoNucleo, larguraDoNucleo) = NucleoEmRelacaoAoCentro(estrutura, nomeDaParede, avisos);
-            var deslocamentoDaLocalizacao = LinhaDeLocalizacaoEmRelacaoAoCentro(parede, estrutura, deslocamentoDoNucleo, larguraDoNucleo);
+            var direcao = (linhaDeLocalizacao.GetEndPoint(1) - linhaDeLocalizacao.GetEndPoint(0)).Normalize();
+            var perpendicular = direcao.CrossProduct(XYZ.BasisZ).Normalize();
+            var ateOCentro = perpendicular * (centroDaParede - linhaDeLocalizacao.GetEndPoint(0)).DotProduct(perpendicular);
 
-            // Orientation aponta para o lado externo; os deslocamentos acima são medidos nesse sentido.
-            var lateralExterna = new XYZ(parede.Orientation.X, parede.Orientation.Y, 0).Normalize();
-            var correcaoAteONucleo = lateralExterna * (deslocamentoDoNucleo - deslocamentoDaLocalizacao);
-
-            var inicio = linhaDeLocalizacao.GetEndPoint(0) + correcaoAteONucleo;
-            var fim = linhaDeLocalizacao.GetEndPoint(1) + correcaoAteONucleo;
+            var inicio = linhaDeLocalizacao.GetEndPoint(0) + ateOCentro;
+            var fim = linhaDeLocalizacao.GetEndPoint(1) + ateOCentro;
 
             var eixo = new EixoDeParede(
                 IdDoEixo(parede),
                 new Vetor2(EmCentimetros(inicio.X), EmCentimetros(inicio.Y)),
                 new Vetor2(EmCentimetros(fim.X), EmCentimetros(fim.Y)),
-                Math.Round(EmCentimetros(larguraDoNucleo), 2),
+                Math.Round(EmCentimetros(parede.Width), 2),
                 ordem: parede.Id.Value);
 
             var cotaDaBaseCm = EmCentimetros(CotaDaBase(parede));
@@ -85,49 +86,14 @@ namespace JFSForge.Revit.Services.PrimeiraFiada
             return new ParedeLida(parede, eixo, cotaDaBaseCm);
         }
 
-        /// <summary>
-        /// Centro do núcleo e sua largura, em unidades internas. Deslocamento medido a partir do centro da parede,
-        /// positivo para o lado externo (as camadas vêm da externa para a interna).
-        /// </summary>
-        private static (double deslocamento, double largura) NucleoEmRelacaoAoCentro(CompoundStructure estrutura, string nomeDaParede, List<string> avisos)
+        /// <summary>Centro da parede em planta, pela geometria do sólido (robusto à linha de localização e ao flip).</summary>
+        private static XYZ? CentroEmPlanta(Wall parede)
         {
-            var larguraTotal = estrutura.GetWidth();
-            var primeiraCamadaDoNucleo = estrutura.GetFirstCoreLayerIndex();
-            var ultimaCamadaDoNucleo = estrutura.GetLastCoreLayerIndex();
-
-            if (primeiraCamadaDoNucleo < 0 || ultimaCamadaDoNucleo < primeiraCamadaDoNucleo)
-            {
-                avisos.Add($"{nomeDaParede}: tipo sem núcleo definido; usada a largura total.");
-                return (0, larguraTotal);
-            }
-
-            var larguraAntesDoNucleo = 0.0;
-            for (var camada = 0; camada < primeiraCamadaDoNucleo; camada++)
-                larguraAntesDoNucleo += estrutura.GetLayerWidth(camada);
-
-            var larguraDoNucleo = 0.0;
-            for (var camada = primeiraCamadaDoNucleo; camada <= ultimaCamadaDoNucleo; camada++)
-                larguraDoNucleo += estrutura.GetLayerWidth(camada);
-
-            var deslocamento = larguraTotal / 2 - larguraAntesDoNucleo - larguraDoNucleo / 2;
-            return (deslocamento, larguraDoNucleo);
-        }
-
-        /// <summary>Onde está a linha de localização, medida do centro da parede (positivo para o lado externo).</summary>
-        private static double LinhaDeLocalizacaoEmRelacaoAoCentro(Wall parede, CompoundStructure estrutura, double deslocamentoDoNucleo, double larguraDoNucleo)
-        {
-            var larguraTotal = estrutura.GetWidth();
-            var linhaDeLocalizacao = (WallLocationLine)parede.get_Parameter(BuiltInParameter.WALL_KEY_REF_PARAM).AsInteger();
-
-            return linhaDeLocalizacao switch
-            {
-                WallLocationLine.CoreCenterline => deslocamentoDoNucleo,
-                WallLocationLine.FinishFaceExterior => larguraTotal / 2,
-                WallLocationLine.FinishFaceInterior => -larguraTotal / 2,
-                WallLocationLine.CoreExterior => deslocamentoDoNucleo + larguraDoNucleo / 2,
-                WallLocationLine.CoreInterior => deslocamentoDoNucleo - larguraDoNucleo / 2,
-                _ => 0, // WallCenterline
-            };
+            var opcoes = new Options { ComputeReferences = false, DetailLevel = ViewDetailLevel.Medium };
+            foreach (var objeto in parede.get_Geometry(opcoes))
+                if (objeto is Solid solido && solido.Volume > 1e-6)
+                    return solido.ComputeCentroid();
+            return null;
         }
 
         private static double CotaDaBase(Wall parede)

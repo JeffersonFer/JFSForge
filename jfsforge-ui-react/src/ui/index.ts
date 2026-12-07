@@ -8,6 +8,7 @@ export { Botao } from "./Botao/Botao";
 export { BotaoIcone, EspacoDeBotaoIcone } from "./BotaoIcone/BotaoIcone";
 export { Campo } from "./Campo/Campo";
 export { DialogoDeConfirmacao } from "./Dialogo/Dialogo";
+export { Explicacao } from "./Explicacao/Explicacao";
 export { EntradaDeTexto } from "./EntradaDeTexto/EntradaDeTexto";
 export { EntradaNumerica, lerNumero } from "./EntradaNumerica/EntradaNumerica";
 export { CabecalhoDeSecao, Grupo, TituloDeBloco } from "./Grupo/Grupo";

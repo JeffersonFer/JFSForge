@@ -29,6 +29,17 @@
   background: var(--destaque-suave);
 }
 
+.refazer {
+  border: 1px solid rgba(251, 191, 36, 0.55);
+  background: var(--atencao-suave);
+  color: var(--atencao);
+}
+
+.refazer:hover:not(:disabled) {
+  border-color: var(--atencao);
+  background: rgba(251, 191, 36, 0.16);
+}
+
 .texto {
   border: none;
   background: transparent;
@@ -42,7 +53,8 @@
 }
 
 .primario:active:not(:disabled),
-.secundario:active:not(:disabled) {
+.secundario:active:not(:disabled),
+.refazer:active:not(:disabled) {
   transform: scale(0.98);
 }
 
