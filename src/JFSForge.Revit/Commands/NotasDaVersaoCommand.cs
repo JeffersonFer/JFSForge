@@ -24,10 +24,15 @@ namespace JFSForge.Revit.Commands
                  "JFS Forge - Notas da Versão",
                  $"Versão {versaoFormatada}\n\n" +
                  "Novidades:\n" +
-                 "• Lançamento reorganizado em botões: 1ª+2ª, só 1ª e só 2ª — cada um pela parede inicial, pela ordem ou todas juntas\n" +
-                 "• Nova janela Acompanhar: quantitativo de blocos do modelo ao longo do tempo\n" +
-                 "• Blocos em uso por peça, separados entre nós e pontas soltas (nas configurações)\n" +
+                 "• Primeira e segunda fiada: lançamento automático dos blocos, com portas e janelas, Completar fiadas e Edição parede por parede\n" +
+                 "• Lançamento em botões: 1ª+2ª, só 1ª e só 2ª — cada um pela parede inicial, pela ordem ou todas juntas\n" +
                  "• Substituições revisáveis ao final do lançamento: 34+19 vira 54 e 39+19 vira 54+4\n" +
+                 "• Blocos em uso por peça, separados entre nós e pontas soltas (nas configurações)\n" +
+                 "• Nova janela Acompanhar: quantitativo de blocos ao longo do tempo (registros com data e hora) e taxas de alvenaria (aço e graute por m²)\n" +
+                 "• Nova janela Armador de Paredes: aço horizontal por casos (cintas, vergas, contravergas e lintel), emendas com transpasse e limpeza das armações\n" +
+                 "• Aço horizontal diferenciado por Ø; barra dupla conta 2 na quantidade\n" +
+                 "• Criador de elevações: paredes inclinadas, elevações de detalhe pelo nome e montagem automática das folhas\n" +
+                 "• Restaurar padrões por tela em Avançado\n" +
                  "• Correção: paredes desenhadas pela face agora lançam e limpam corretamente\n" +
                  "• Aplicador de tags com botão Ligar/Desligar todas" +
                  $"\n\nEsta versão é válida até {ControleExpiracao.DataExpiracao:dd/MM/yyyy}."

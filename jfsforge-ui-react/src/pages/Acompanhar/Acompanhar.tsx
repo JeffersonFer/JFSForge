@@ -113,7 +113,7 @@ export function Acompanhar() {
   const estado: EstadoDoRodape =
     carregando ? { tom: "naoSalvo", texto: "Carregando…" }
     : historico.length === 0 ? { tom: "naoSalvo", texto: "Clique em Atualizar para registrar o primeiro quantitativo" }
-    : { tom: "salvo", texto: `${historico.length} registro(s) · último às ${historico[historico.length - 1].momento}` };
+    : { tom: "salvo", texto: `${historico.length} registro(s) · último em ${historico[historico.length - 1].momento}` };
 
   return (
     <JanelaDeConfiguracao

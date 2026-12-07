@@ -105,7 +105,7 @@ namespace JFSForge.Revit.ExternalEventHandlers
 
             var registros = historico.Registros.Select(registro => new
             {
-                momento = registro.Momento.ToString("HH:mm"),
+                momento = registro.Momento.ToString("dd/MM/yyyy HH:mm"),
                 data = registro.Momento.ToString("dd/MM/yyyy HH:mm"),
                 contagens = registro.PorLinha,
                 alvenaria = registro.Alvenaria == null ? null : new
