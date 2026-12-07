@@ -7,17 +7,14 @@ namespace JFSForge.Revit.Services.Elevacoes
     /// <summary>
     /// Ajusta o crop de uma elevação para caber tudo o que está nas paredes do conjunto: pega a geometria de cada
     /// elemento como a vista a mostra, leva os pontos para o sistema da vista e enquadra com as margens. O recorte
-    /// distante passa a ir até o fundo da parede mais funda, para nada sumir atrás dele.
+    /// distante fica no fundo dado (<see cref="CriadorDeElevacao.FundoDoConjunto"/>: a parede mais fina + 0,5 cm).
     /// O que a geometria não traz — o detalhamento do aço horizontal, desenhado abaixo da parede (H_DETALHE), e linhas
     /// simbólicas de famílias — entra pelas cotas extras de cada elemento, dentro da largura dele.
     /// </summary>
     internal static class AjustadorDeCrop
     {
-        private static readonly double FolgaDoFundo = Unidades.Cm(2);
-        private static readonly double FundoMinimo = Unidades.Cm(5);
-
         /// <summary>Ajusta numa transação já aberta. Devolve quantos elementos entraram no enquadramento (0 = nada feito).</summary>
-        public static int Ajustar(Document doc, ViewSection vista, IReadOnlyCollection<ElementId> elementos, MargensDoCrop margens)
+        public static int Ajustar(Document doc, ViewSection vista, IReadOnlyCollection<ElementId> elementos, MargensDoCrop margens, double fundo)
         {
             var paraAVista = vista.CropBox.Transform.Inverse;
             var pontos = new List<XYZ>();
@@ -53,8 +50,6 @@ namespace JFSForge.Revit.Services.Elevacoes
                 Max = new XYZ(r.MaxX, r.MaxY, atual.Max.Z),
             };
 
-            // O eixo Z da vista aponta para quem olha: o que está à frente tem Z negativo.
-            var fundo = EnquadramentoDoCrop.ProfundidadeDistante(pontos.Select(ponto => -ponto.Z), FolgaDoFundo, FundoMinimo);
             if (vista.get_Parameter(BuiltInParameter.VIEWER_BOUND_OFFSET_FAR) is { IsReadOnly: false } recorteDistante)
                 recorteDistante.Set(fundo);
 

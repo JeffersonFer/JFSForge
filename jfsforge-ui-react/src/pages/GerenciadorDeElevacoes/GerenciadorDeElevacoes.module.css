@@ -21,19 +21,6 @@
   font-size: 12px;
 }
 
-.pendencias {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.pendencia {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
 .vazio {
   margin: 0;
   padding: 12px 20px;
@@ -231,4 +218,75 @@
   padding-left: 18px;
   max-height: 240px;
   overflow-y: auto;
+}
+
+/* Próximos passos: a lista das etapas, calculada ao abrir. */
+.passos {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.passo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.marcaDoPasso {
+  width: 18px;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.textoDoPasso {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+}
+
+.textoDoPasso strong {
+  font-size: 13px;
+}
+
+.passoFeito {
+  opacity: 0.55;
+}
+
+.passoFeito .marcaDoPasso {
+  color: var(--destaque);
+}
+
+.passoTravado .textoDoPasso span {
+  color: var(--atencao);
+}
+
+/* Renomear uma elevação de detalhe na própria linha. */
+.renomear {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 4px 0;
+}
+
+.renomear > div:has(input) {
+  flex: 1 1 220px;
+}
+
+/* "Ver na lista": a linha que precisa de atenção pisca em amarelo. */
+.destacada td {
+  animation: piscar 0.8s ease-in-out 3;
+}
+
+@keyframes piscar {
+  50% {
+    background: var(--atencao-suave);
+  }
 }

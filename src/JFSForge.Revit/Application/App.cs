@@ -180,8 +180,8 @@ public class App : IExternalApplication
                     "AjustarCropElevacoes32.png", "AjustarCropElevacoes16.png"));
 
             CreateStackedIconButtons(application, "JFS-Alvenaria", "Elevações",
-                ("OcultarCropButton", "Ocultar crop", "JFSForge.Revit.Commands.OcultarCropCommand",
-                    "Esconde o contorno do crop em todas as elevações do projeto",
+                ("AlternarCropButton", "Ligar/desligar crop", "JFSForge.Revit.Commands.AlternarCropCommand",
+                    "Liga ou desliga o contorno do crop em todas as elevações: se algum está visível, desliga todos; se nenhum, liga todos",
                     "OcultarCropElevacoes32.png", "OcultarCropElevacoes16.png"),
                 ("LimparElevacoesButton", "Limpar elevações", "JFSForge.Revit.Commands.LimparElevacoesCommand",
                     "Apaga marcadores vazios e desfaz vínculos com elevação ou parede excluída",
@@ -196,6 +196,7 @@ public class App : IExternalApplication
 
             // Parede de referência apagada: pergunta na hora se apaga a elevação ou vincula outra parede.
             JFSForge.Revit.Services.Elevacoes.VigiaDeParedesApagadas.Registrar(application);
+            JFSForge.Revit.Services.Elevacoes.VigiaDoFiltroDeDetalhes.Registrar(application);
 
             CreateButton(application, "JFS-Alvenaria", "Filtros DWG", "AtivarFiltrosDWGButton",
                 "Ativar", "JFSForge.Revit.Commands.AtivarFiltrosDWGCommand",

@@ -1,5 +1,8 @@
 namespace JFSForge.Core.Elevacoes
 {
+    /// <summary>As telas do Gerenciador que têm configurações gravadas (e um "restaurar padrões").</summary>
+    public enum TelaComPadroes { Numeracao, Crop, Folhas, Categorias, Detalhes }
+
     /// <summary>
     /// Paredes alinhadas representadas por uma só elevação. A parede de referência é a que define o lado e a posição do
     /// marcador; as outras são as conexões. Uma elevação criada para uma parede sozinha é um conjunto de uma parede.
@@ -55,6 +58,9 @@ namespace JFSForge.Core.Elevacoes
         public List<ConjuntoDeElevacao> Conjuntos { get; set; } = new();
         public MargensDoCrop Margens { get; set; } = new();
 
+        /// <summary>Folha inicial, margens e espaçamento das folhas de elevações.</summary>
+        public ConfiguracaoDasFolhas Folhas { get; set; } = new();
+
         /// <summary>Prefixos escolhidos pelo usuário, por nome do tipo de parede. Tipo ausente usa o de fábrica.</summary>
         public Dictionary<string, string> Prefixos { get; set; } = new();
 
@@ -63,6 +69,128 @@ namespace JFSForge.Core.Elevacoes
         /// categorias incluídas entram no Gerenciador; parede sem categoria fica de fora.
         /// </summary>
         public List<CategoriaDeParede> Categorias { get; set; } = CategoriasDeParede.DeFabrica();
+
+        /// <summary>
+        /// Elevações que o usuário marcou como de detalhe ("É detalhe"): feitas para outro fim, não são de parede. Não
+        /// aparecem como sem vínculo, não são vinculadas nem travam as etapas, e ficam fora das folhas de elevações.
+        /// </summary>
+        public List<long> Detalhes { get; set; } = new();
+
+        /// <summary>
+        /// Textos que fazem uma elevação ser de detalhe pelo nome: se o nome contém algum (como o "contém" do Revit: sem
+        /// diferença de maiúsculas, acentos contam; ver <see cref="RegrasDeDetalhePeloNome"/>), ela é detalhe enquanto se
+        /// chamar assim — renomeada, volta a ser uma elevação comum. De fábrica: "detalhe".
+        /// </summary>
+        public List<string> RegrasDeDetalhe { get; set; } = RegrasDeDetalhePeloNome.DeFabrica();
+
+        /// <summary>
+        /// As regras com que o filtro vermelho do Revit foi montado da última vez: se diferem de <see cref="RegrasDeDetalhe"/>
+        /// (regras salvas, desfazer, filtro mexido), o filtro é refeito.
+        /// </summary>
+        public List<string> RegrasNoFiltro { get; set; } = new();
+
+        /// <summary>
+        /// Volta as configurações de uma tela às de fábrica. Só as escolhas da tela: conjuntos, marcas de detalhe,
+        /// conferências, a folha inicial e os formatos de folha (que dependem do projeto) ficam.
+        /// </summary>
+        public void RestaurarPadroes(TelaComPadroes tela)
+        {
+            switch (tela)
+            {
+                case TelaComPadroes.Numeracao:
+                    Prefixos = new();
+                    break;
+                case TelaComPadroes.Crop:
+                    Margens = new();
+                    break;
+                case TelaComPadroes.Folhas:
+                    Folhas = new ConfiguracaoDasFolhas { FolhaInicial = Folhas.FolhaInicial, Formatos = Folhas.Formatos };
+                    break;
+                case TelaComPadroes.Categorias:
+                    Categorias = CategoriasDeParede.DeFabrica();
+                    break;
+                case TelaComPadroes.Detalhes:
+                    RegrasDeDetalhe = RegrasDeDetalhePeloNome.DeFabrica();
+                    break;
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(tela), tela, null);
+            }
+        }
+
+        /// <summary>O filtro precisa ser remontado: as regras dele não são as de agora.</summary>
+        public bool FiltroDesatualizado() =>
+            !RegrasNoFiltro.SequenceEqual(RegrasDeDetalhePeloNome.Limpas(RegrasDeDetalhe));
+
+        /// <summary>Marcada pelo usuário com "É detalhe" (não pelo nome).</summary>
+        public bool MarcadaComoDetalhe(long elevacao) => Detalhes.Contains(elevacao);
+
+        /// <summary>O nome contém um texto das regras de detalhe.</summary>
+        public bool DetalhePeloNome(string? nome) => RegrasDeDetalhePeloNome.Regra(RegrasDeDetalhe, nome) != null;
+
+        /// <summary>De detalhe: marcada pelo usuário ou pelo nome.</summary>
+        public bool EhDetalhe(long elevacao, string? nome) => MarcadaComoDetalhe(elevacao) || DetalhePeloNome(nome);
+
+        /// <summary>
+        /// Elevações sem vínculo que o usuário já conferiu e disse que não são de detalhe (são de parede). Uma elevação sem
+        /// vínculo fora desta lista e dos detalhes é nova: as etapas travam até o usuário conferir. A elevação que sai de um
+        /// conjunto já era de parede e entra aqui sozinha.
+        /// </summary>
+        public List<long> Conferidas { get; set; } = new();
+
+        /// <summary>
+        /// Ainda falta o usuário conferir esta elevação sem vínculo (é de detalhe ou de parede?). As de detalhe pelo nome
+        /// também passam: o usuário confirma que viu as novas e que não há outros detalhes.
+        /// </summary>
+        public bool PrecisaConferir(long elevacao) => !MarcadaComoDetalhe(elevacao) && !Conferidas.Contains(elevacao);
+
+        /// <summary>O usuário conferiu estas elevações: as que não marcou como detalhe são de parede. Devolve quantas eram novas.</summary>
+        public int Conferir(IEnumerable<long> elevacoes)
+        {
+            var novas = elevacoes.Distinct().Where(PrecisaConferir).ToList();
+            Conferidas.AddRange(novas);
+            return novas.Count;
+        }
+
+        /// <summary>
+        /// O usuário conferiu as novas dizendo que todas são de detalhe: as que já são pelo nome ficam só conferidas (a marca
+        /// "É detalhe" nelas sobraria se fossem renomeadas); as outras são marcadas. Devolve quantas mudaram.
+        /// </summary>
+        public int ConferirComoDetalhe(IEnumerable<(long Id, string Nome)> elevacoes)
+        {
+            var lista = elevacoes.DistinctBy(elevacao => elevacao.Id).ToList();
+            var peloNome = lista.Where(elevacao => DetalhePeloNome(elevacao.Nome)).Select(elevacao => elevacao.Id).ToList();
+            return Conferir(peloNome) + MarcarComoDetalhe(lista.Select(elevacao => elevacao.Id).Except(peloNome));
+        }
+
+        /// <summary>
+        /// Marca (ou desmarca) as elevações como de detalhe. A de um conjunto sai dele (o conjunto fica sem elevação).
+        /// Devolve quantas mudaram.
+        /// </summary>
+        public int MarcarComoDetalhe(IEnumerable<long> elevacoes, bool detalhe = true)
+        {
+            var mudaram = 0;
+            foreach (var elevacao in elevacoes.Distinct())
+            {
+                if (!detalhe)
+                {
+                    // Desmarcar é dizer que é de parede: já fica conferida.
+                    if (Detalhes.Remove(elevacao))
+                    {
+                        Conferir(new[] { elevacao });
+                        mudaram++;
+                    }
+                }
+                else if (!MarcadaComoDetalhe(elevacao))
+                {
+                    if (ConjuntoDaElevacao(elevacao) is { } conjunto)
+                        conjunto.Elevacao = null;
+                    Detalhes.Add(elevacao);
+                    Conferidas.Remove(elevacao);
+                    mudaram++;
+                }
+            }
+            return mudaram;
+        }
 
         /// <summary>A categoria do comentário de tipo da parede; null se nenhuma procura esse comentário.</summary>
         public CategoriaDeParede? CategoriaDoComentario(string? comentario) => CategoriasDeParede.Da(Categorias, comentario);
@@ -158,10 +286,27 @@ namespace JFSForge.Core.Elevacoes
             conjunto.Elevacao = elevacao;
         }
 
-        public void Remover(ConjuntoDeElevacao conjunto) => Conjuntos.Remove(conjunto);
+        /// <summary>Desfaz o conjunto; a elevação dele (se tinha) fica sem vínculo, já conferida como de parede.</summary>
+        public void Remover(ConjuntoDeElevacao conjunto)
+        {
+            Conjuntos.Remove(conjunto);
+            if (conjunto.Elevacao is { } elevacao)
+                Conferir(new[] { elevacao });
+        }
 
+        /// <summary>A elevação foi apagada: sai do conjunto (desfeito), da marca de detalhe e da conferência.</summary>
+        public void EsquecerElevacao(long elevacao)
+        {
+            if (ConjuntoDaElevacao(elevacao) is { } conjunto)
+                Conjuntos.Remove(conjunto);
+            Detalhes.Remove(elevacao);
+            Conferidas.Remove(elevacao);
+        }
+
+        /// <summary>Solta a elevação de qualquer conjunto (e da marca de detalhe: ela vai ser de parede).</summary>
         private void Desvincular(long elevacao)
         {
+            Detalhes.Remove(elevacao);
             foreach (var conjunto in Conjuntos.Where(conjunto => conjunto.Elevacao == elevacao))
                 conjunto.Elevacao = null;
         }
@@ -173,7 +318,7 @@ namespace JFSForge.Core.Elevacoes
                 conjunto.Paredes.Remove(parede);
                 if (conjunto.Paredes.Count == 0)
                 {
-                    Conjuntos.Remove(conjunto);
+                    Remover(conjunto);
                     continue;
                 }
 

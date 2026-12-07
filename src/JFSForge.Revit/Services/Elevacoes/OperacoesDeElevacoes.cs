@@ -45,11 +45,6 @@ namespace JFSForge.Revit.Services.Elevacoes
     }
 
     /// <summary>
-    /// Operações sobre as elevações do projeto, cada uma na sua transação e gravando os vínculos: o que o Gerenciador
-    /// de Elevações e os atalhos do ribbon fazem. Não pedem nada ao usuário (as escolhas vêm de <see cref="SelecaoDeElevacoes"/>)
-    /// e devolvem o que fizeram como <see cref="ResultadoDeElevacoes"/>.
-    /// </summary>
-    /// <summary>
     /// Elevações sem vínculo das paredes de uma operação. DaPrincipal: vira a do conjunto novo. DasAnexadas: apagadas ao
     /// anexar. Paredes: elevação (Id) → parede que ela mostra.
     /// </summary>
@@ -72,6 +67,11 @@ namespace JFSForge.Revit.Services.Elevacoes
             : $"Apagar as {ElevacoesApagadas} elevações e anexar";
     }
 
+    /// <summary>
+    /// Operações sobre as elevações do projeto, cada uma na sua transação e gravando os vínculos: o que o Gerenciador
+    /// de Elevações e os atalhos do ribbon fazem. Não pedem nada ao usuário (as escolhas vêm de <see cref="SelecaoDeElevacoes"/>)
+    /// e devolvem o que fizeram como <see cref="ResultadoDeElevacoes"/>. Detalhes e conferência: <see cref="OperacoesDeDetalhes"/>.
+    /// </summary>
     internal static class OperacoesDeElevacoes
     {
         // ===== Projeto inteiro =====
@@ -79,10 +79,11 @@ namespace JFSForge.Revit.Services.Elevacoes
         /// <summary>Uma elevação por parede que ainda não tem (estruturais, e vedações com a opção), e as dos conjuntos sem elevação.</summary>
         public static ResultadoDeElevacoes CriarTodas(Document doc, View? vistaAtiva)
         {
+            OperacoesDeDetalhes.SoltarDetalhesPeloNome(doc);
             if (GestaoDeElevacoes.Bloqueios(doc, RepositorioDeElevacoes.Carregar(doc)).CriarTodas is { } bloqueio)
                 return ResultadoDeElevacoes.Aviso("Nenhuma elevação criada", new[] { bloqueio });
 
-            var (criadas, puladas) = NaTransacao(doc, "Elevações · criar todas",
+            var (criadas, puladas) = RepositorioDeElevacoes.NaTransacao(doc, "Elevações · criar todas",
                 dados => GestaoDeElevacoes.CriarTodas(doc, dados, vistaAtiva));
 
             var detalhes = new List<string>();
@@ -95,7 +96,7 @@ namespace JFSForge.Revit.Services.Elevacoes
 
         public static ResultadoDeElevacoes Limpar(Document doc)
         {
-            var limpeza = NaTransacao(doc, "Elevações · limpar", dados => GestaoDeElevacoes.Limpar(doc, dados));
+            var limpeza = RepositorioDeElevacoes.NaTransacao(doc, "Elevações · limpar", dados => GestaoDeElevacoes.Limpar(doc, dados));
 
             var detalhes = new List<string> { $"{limpeza.MarcadoresApagados} marcador(es) vazio(s) apagado(s)." };
             if (limpeza.VinculosSoltos > 0)
@@ -109,6 +110,7 @@ namespace JFSForge.Revit.Services.Elevacoes
 
         public static ResultadoDeElevacoes Renumerar(Document doc)
         {
+            OperacoesDeDetalhes.SoltarDetalhesPeloNome(doc);
             if (GestaoDeElevacoes.Bloqueios(doc, RepositorioDeElevacoes.Carregar(doc)).Renumerar is { } bloqueio)
                 return ResultadoDeElevacoes.Aviso("Nada foi renumerado", new[] { bloqueio });
 
@@ -131,18 +133,18 @@ namespace JFSForge.Revit.Services.Elevacoes
             return ResultadoDeElevacoes.Sucesso($"{porPrefixo.Values.Sum()} elevação(ões) renumerada(s)", detalhes);
         }
 
-        /// <summary>Liga à parede que mostram as elevações de parede que ainda não têm vínculo.</summary>
         /// <summary>
         /// O passo Vincular: liga cada elevação sem vínculo à parede que ela mostra, se a parede ainda não tem elevação. As
         /// que sobram (sem parede sugerida ou duplicadas) ficam na lista para vincular outra parede ou apagar.
         /// </summary>
         public static ResultadoDeElevacoes Vincular(Document doc)
         {
+            OperacoesDeDetalhes.SoltarDetalhesPeloNome(doc);
             if (GestaoDeElevacoes.Bloqueios(doc, RepositorioDeElevacoes.Carregar(doc)).Vincular is { } bloqueio)
                 return ResultadoDeElevacoes.Aviso("Nada foi vinculado", new[] { bloqueio });
 
             var naoVinculadas = new List<string>();
-            var (vinculadas, total) = NaTransacao(doc, "Elevações · vincular", dados =>
+            var (vinculadas, total) = RepositorioDeElevacoes.NaTransacao(doc, "Elevações · vincular", dados =>
             {
                 var semVinculo = ServicoDeElevacoes.ElevacoesSemVinculo(doc, dados);
                 return (ServicoDeElevacoes.VincularPorInferencia(doc, dados, semVinculo, naoVinculadas), semVinculo.Count);
@@ -158,7 +160,8 @@ namespace JFSForge.Revit.Services.Elevacoes
         /// <summary>Ajusta o crop das elevações dos conjuntos pedidos (nenhum = todos).</summary>
         public static ResultadoDeElevacoes AjustarCrops(Document doc, IReadOnlyCollection<string> conjuntos)
         {
-            var ajustes = NaTransacao(doc, "Elevações · ajustar crop", dados =>
+            OperacoesDeDetalhes.SoltarDetalhesPeloNome(doc);
+            var ajustes = RepositorioDeElevacoes.NaTransacao(doc, "Elevações · ajustar crop", dados =>
                 ConjuntosPedidos(dados, conjuntos)
                     .Where(conjunto => ServicoDeElevacoes.Vista(doc, conjunto) != null)
                     .Select(conjunto => ServicoDeElevacoes.AjustarCrop(doc, dados, conjunto))
@@ -174,7 +177,7 @@ namespace JFSForge.Revit.Services.Elevacoes
             if (vistas.Count == 0)
                 return ResultadoDeElevacoes.Aviso("Nenhuma elevação na seleção");
 
-            var (ajustadas, vinculadas, problemas) = NaTransacao(doc, "Elevações · ajustar crop",
+            var (ajustadas, vinculadas, problemas) = RepositorioDeElevacoes.NaTransacao(doc, "Elevações · ajustar crop",
                 dados => ServicoDeElevacoes.AjustarElevacoes(doc, dados, vistas));
 
             var detalhes = ajustadas.ToList();
@@ -184,13 +187,19 @@ namespace JFSForge.Revit.Services.Elevacoes
             return ResultadoDeElevacoes.SucessoOuAviso(problemas.Count > 0, $"{ajustadas.Count} crop(s) ajustado(s)", detalhes);
         }
 
-        public static ResultadoDeElevacoes OcultarCrops(Document doc)
+        /// <summary>Liga/desliga o contorno do crop: com algum visível, desliga em todas; com nenhum, liga em todas.</summary>
+        public static ResultadoDeElevacoes AlternarCrops(Document doc)
         {
-            using var transacao = new Transaction(doc, "Elevações · ocultar crop");
+            using var transacao = new Transaction(doc, "Elevações · ligar/desligar crop");
             transacao.Start();
-            var ocultadas = ServicoDeElevacoes.OcultarCrops(doc);
+            var (ligou, quantas) = ServicoDeElevacoes.AlternarCrops(doc);
+            if (quantas == 0)
+            {
+                transacao.RollBack();
+                return ResultadoDeElevacoes.Aviso("Nenhuma elevação com crop ativo");
+            }
             transacao.Commit();
-            return ResultadoDeElevacoes.Sucesso(ocultadas == 0 ? "Nenhum crop visível para ocultar" : $"Crop oculto em {ocultadas} elevação(ões)");
+            return ResultadoDeElevacoes.Sucesso(ligou ? $"Crop visível em {quantas} elevação(ões)" : $"Crop oculto em {quantas} elevação(ões)");
         }
 
         // ===== Conjuntos =====
@@ -246,13 +255,15 @@ namespace JFSForge.Revit.Services.Elevacoes
         public static OperacaoDeConjunto ParaVincularParede(Document doc, long parede, long elevacao)
         {
             var dados = RepositorioDeElevacoes.Carregar(doc);
-            if (ServicoDeElevacoes.ElevacaoSemParede(doc, dados, elevacao) == null)
+            if (ServicoDeElevacoes.ElevacaoSemParede(doc, dados, elevacao) is not { } vista)
                 throw new InvalidOperationException("A elevação não existe mais ou já mostra uma parede (a lista foi atualizada).");
+            if (dados.DetalhePeloNome(vista.Name))
+                throw new InvalidOperationException($"{vista.Name} é de detalhe pelo nome (regras de detalhe): renomeie antes de vincular uma parede.");
             if (dados.ConjuntoDaElevacao(elevacao) is not { } antigo)
                 return OperacaoDeConjunto.ParaElevacao(parede, elevacao, new List<long>());
 
             var restantes = antigo.Paredes.Where(id => id != parede && doc.GetElement(new ElementId(id)) is Wall).ToList();
-            NaTransacao(doc, "Elevações · soltar elevação sem parede", atuais =>
+            RepositorioDeElevacoes.NaTransacao(doc, "Elevações · soltar elevação sem parede", atuais =>
             {
                 if (atuais.Conjunto(antigo.Id) is { } conjunto)
                     atuais.Remover(conjunto);
@@ -264,13 +275,12 @@ namespace JFSForge.Revit.Services.Elevacoes
         /// <summary>Apaga estas elevações (a vista e o marcador que ficar vazio) e desfaz os conjuntos delas.</summary>
         public static ResultadoDeElevacoes ApagarElevacoes(Document doc, IReadOnlyCollection<long> elevacoes)
         {
-            var apagadas = NaTransacao(doc, "Elevações · apagar elevações", dados =>
+            var apagadas = RepositorioDeElevacoes.NaTransacao(doc, "Elevações · apagar elevações", dados =>
             {
                 var nomes = new List<string>();
                 foreach (var id in elevacoes.Distinct())
                 {
-                    if (dados.ConjuntoDaElevacao(id) is { } conjunto)
-                        dados.Remover(conjunto);
+                    dados.EsquecerElevacao(id);
                     if (doc.GetElement(new ElementId(id)) is ViewSection vista)
                     {
                         nomes.Add(vista.Name);
@@ -285,8 +295,16 @@ namespace JFSForge.Revit.Services.Elevacoes
         }
 
         /// <summary>Apaga todas as elevações de parede sem vínculo do projeto.</summary>
-        public static ResultadoDeElevacoes ApagarElevacoesSemVinculo(Document doc) =>
-            ApagarElevacoes(doc, ServicoDeElevacoes.ElevacoesSemVinculo(doc, RepositorioDeElevacoes.Carregar(doc)).Select(vista => vista.Id.Value).ToList());
+        public static ResultadoDeElevacoes ApagarElevacoesSemVinculo(Document doc)
+        {
+            var dados = RepositorioDeElevacoes.Carregar(doc);
+            var ids = ServicoDeElevacoes.ElevacoesSemVinculo(doc, dados).Select(vista => vista.Id.Value).ToList();
+            // Uma nova ainda pode ser de detalhe: apagar todas só depois de conferir.
+            var naoConferidas = ids.Count(dados.PrecisaConferir);
+            if (naoConferidas > 0)
+                return ResultadoDeElevacoes.Aviso("Nada foi apagado", new[] { EtapasDasElevacoes.BloqueioDeConferir(new(0, 0, 0, 0, naoConferidas))! });
+            return ApagarElevacoes(doc, ids);
+        }
 
         /// <summary>Anexa as paredes como <see cref="PlanejarAnexo"/> descreve (depois da confirmação, se havia pergunta).</summary>
         public static ResultadoDeElevacoes Anexar(Document doc, View? vistaAtiva, OperacaoDeConjunto operacao)
@@ -411,7 +429,7 @@ namespace JFSForge.Revit.Services.Elevacoes
 
             var criadas = new List<string>();
             var puladas = new List<string>();
-            NaTransacao(doc, "Elevações · criar elevações", dados =>
+            RepositorioDeElevacoes.NaTransacao(doc, "Elevações · criar elevações", dados =>
             {
                 foreach (var conjunto in ConjuntosPedidos(dados, conjuntos))
                 {
@@ -444,8 +462,10 @@ namespace JFSForge.Revit.Services.Elevacoes
             var vistas = ServicoDeElevacoes.VistasDoMarcador(doc, marcador).ToList();
             if (vistas.Count != 1)
                 return ResultadoDeElevacoes.Aviso("Marcador com mais de uma elevação", new[] { "Selecione um marcador com uma elevação só." });
+            if (RepositorioDeElevacoes.Carregar(doc).DetalhePeloNome(vistas[0].Name))
+                return ResultadoDeElevacoes.Aviso("Elevação de detalhe", new[] { $"{vistas[0].Name} é de detalhe pelo nome (regras de detalhe): renomeie antes de vincular." });
 
-            var ajuste = NaTransacao(doc, "Elevações · vincular elevação", dados =>
+            var ajuste = RepositorioDeElevacoes.NaTransacao(doc, "Elevações · vincular elevação", dados =>
             {
                 var alvo = Conjunto(dados, conjunto);
                 dados.Vincular(alvo, vistas[0].Id.Value);
@@ -457,7 +477,7 @@ namespace JFSForge.Revit.Services.Elevacoes
         }
 
         public static void DesfazerConjunto(Document doc, string conjunto) =>
-            NaTransacao(doc, "Elevações · desfazer conjunto", dados =>
+            RepositorioDeElevacoes.NaTransacao(doc, "Elevações · desfazer conjunto", dados =>
             {
                 dados.Remover(Conjunto(dados, conjunto));
                 return 0;
@@ -472,19 +492,6 @@ namespace JFSForge.Revit.Services.Elevacoes
             var referencia = (Wall)doc.GetElement(new ElementId(conjunto.ParedeDeReferencia));
             var planta = GestaoDeElevacoes.PlantaDoNivel(doc, referencia.LevelId, vistaAtiva);
             return planta == null ? null : ServicoDeElevacoes.CriarElevacao(doc, dados, conjunto, tipo, planta);
-        }
-
-        /// <summary>Carrega os vínculos, faz o trabalho numa transação e grava (se pedido).</summary>
-        private static T NaTransacao<T>(Document doc, string nome, Func<DadosDasElevacoes, T> trabalho, bool gravar = true)
-        {
-            using var transacao = new Transaction(doc, nome);
-            transacao.Start();
-            var dados = RepositorioDeElevacoes.Carregar(doc);
-            var resultado = trabalho(dados);
-            if (gravar)
-                RepositorioDeElevacoes.Gravar(doc, dados);
-            transacao.Commit();
-            return resultado;
         }
 
         private static ConjuntoDeElevacao Conjunto(DadosDasElevacoes dados, string? id) =>
@@ -506,7 +513,7 @@ namespace JFSForge.Revit.Services.Elevacoes
         {
             var escolhidas = operacao.Escolhidas.ToHashSet();
             var mostradas = ServicoDeElevacoes.ElevacoesSemVinculo(doc, dados)
-                .Select(vista => (Vista: vista, Parede: ServicoDeElevacoes.ParedeInferida(doc, vista)?.Id.Value))
+                .Select(vista => (Vista: vista, Parede: ServicoDeElevacoes.ParedeInferida(doc, dados, vista)?.Id.Value))
                 .Where(item => item.Parede is { } parede && escolhidas.Contains(parede))
                 .ToList();
 

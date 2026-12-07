@@ -1,9 +1,10 @@
 {
   "tipo": "estado",
   "bloqueios": {
-    "vincular": "Limpe antes: 2 vínculo(s) com elemento excluído (elevações cuja parede foi apagada só ficam livres depois).",
-    "criarTodas": "Limpe antes: 2 vínculo(s) com elemento excluído (elevações cuja parede foi apagada só ficam livres depois).",
-    "renumerar": "Limpe antes: 2 vínculo(s) com elemento excluído (elevações cuja parede foi apagada só ficam livres depois)."
+    "conferir": "Confira antes: 2 elevação(ões) nova(s) sem vínculo. Marque as de detalhe e confirme no Gerenciador de Elevações.",
+    "vincular": "Confira antes: 2 elevação(ões) nova(s) sem vínculo. Marque as de detalhe e confirme no Gerenciador de Elevações.",
+    "criarTodas": "Confira antes: 2 elevação(ões) nova(s) sem vínculo. Marque as de detalhe e confirme no Gerenciador de Elevações.",
+    "renumerar": "Confira antes: 2 elevação(ões) nova(s) sem vínculo. Marque as de detalhe e confirme no Gerenciador de Elevações."
   },
   "margens": {
     "lateralCm": 80,
@@ -42,19 +43,36 @@
       "id": 701,
       "nome": "Elevação 3 - a",
       "sugerida": "P07 (3170)",
-      "vinculavel": true
+      "vinculavel": true,
+      "nova": true
     },
     {
       "id": 702,
       "nome": "PAR3",
       "sugerida": null,
-      "vinculavel": false
+      "vinculavel": false,
+      "nova": true
     },
     {
       "id": 703,
       "nome": "Elevação 12",
       "sugerida": "Parede 3180",
-      "vinculavel": false
+      "vinculavel": false,
+      "nova": false
+    }
+  ],
+  "elevacoesDeDetalhe": [
+    {
+      "id": 801,
+      "nome": "01 detalhe shaft",
+      "regra": "detalhe",
+      "nova": true
+    },
+    {
+      "id": 802,
+      "nome": "Verga janela sala",
+      "regra": null,
+      "nova": false
     }
   ],
   "tipos": [
@@ -134,7 +152,9 @@
           "referencia": false
         }
       ],
-      "incluido": true
+      "incluido": true,
+      "afastamentoCm": 0.25,
+      "afastamentoSuspeito": false
     },
     {
       "id": "b2",
@@ -152,7 +172,9 @@
           "referencia": true
         }
       ],
-      "incluido": true
+      "incluido": true,
+      "afastamentoCm": 2.4,
+      "afastamentoSuspeito": true
     },
     {
       "id": "c3",
@@ -174,7 +196,9 @@
           "referencia": false
         }
       ],
-      "incluido": true
+      "incluido": true,
+      "afastamentoCm": null,
+      "afastamentoSuspeito": false
     },
     {
       "id": "d4",
@@ -199,7 +223,9 @@
           "referencia": false
         }
       ],
-      "incluido": true
+      "incluido": true,
+      "afastamentoCm": 0.25,
+      "afastamentoSuspeito": false
     },
     {
       "id": "v9",
@@ -217,7 +243,9 @@
           "existe": true,
           "referencia": true
         }
-      ]
+      ],
+      "afastamentoCm": 0.25,
+      "afastamentoSuspeito": false
     },
     {
       "id": "r5",
@@ -242,7 +270,132 @@
           "existe": true,
           "referencia": false
         }
-      ]
+      ],
+      "afastamentoCm": 0.25,
+      "afastamentoSuspeito": false
     }
-  ]
+  ],
+  "paredesSemElevacao": [
+    {
+      "id": 3201,
+      "rotulo": "Parede 3201",
+      "detalhe": "Bloco 14 · 285 cm",
+      "existe": true,
+      "referencia": true
+    },
+    {
+      "id": 3202,
+      "rotulo": "P22 (3202)",
+      "detalhe": "Bloco 19 · 410 cm",
+      "existe": true,
+      "referencia": true
+    }
+  ],
+  "regrasDeDetalhe": [
+    "detalhe"
+  ],
+  "filtroDeDetalhes": {
+    "ativo": true,
+    "vistas": 3,
+    "problema": null
+  },
+  "folhas": {
+    "inicial": 9001,
+    "opcoes": [
+      {
+        "id": 9000,
+        "rotulo": "A-01 - Planta de 1ª fiada"
+      },
+      {
+        "id": 9001,
+        "rotulo": "EL-01 - Elevações"
+      },
+      {
+        "id": 9002,
+        "rotulo": "EL-02 - Elevações"
+      }
+    ],
+    "detectadas": [
+      {
+        "id": 9001,
+        "rotulo": "EL-01 - Elevações",
+        "elevacoes": [
+          "PAR1",
+          "PAR2",
+          "PAR3"
+        ],
+        "outras": []
+      },
+      {
+        "id": 9002,
+        "rotulo": "EL-02 - Elevações",
+        "elevacoes": [
+          "PAR4"
+        ],
+        "outras": [
+          "01 detalhe shaft"
+        ]
+      }
+    ],
+    "foraDeFolha": [
+      "PAR5",
+      "PAR6"
+    ],
+    "configuracao": {
+      "margemEsquerdaCm": 2.5,
+      "margemDireitaCm": 1,
+      "margemSuperiorCm": 1,
+      "margemInferiorCm": 1,
+      "espacamentoHorizontalCm": 1,
+      "espacamentoVerticalCm": 1,
+      "carimboLarguraCm": 18,
+      "carimboAlturaCm": 12,
+      "quantitativo": true,
+      "quantitativoLarguraCm": 28,
+      "tipoDoTitulo": null,
+      "tituloHorizontalPct": 0,
+      "tituloVerticalPct": 0,
+      "alinharPeloNivel": true
+    },
+    "titulos": [
+      { "id": 8001, "nome": "Título com linha" },
+      { "id": 8002, "nome": "Sem título" },
+      { "id": 8003, "nome": "Título JFS" }
+    ],
+    "bloqueio": "Tire das folhas de elevações o que não é elevação de conjunto (o Organizar refaz essas folhas): EL-02 - Elevações: 01 detalhe shaft.",
+    "formatos": [
+      {
+        "id": 7001,
+        "nome": "JFS Carimbo: A1",
+        "larguraCm": 84.1,
+        "alturaCm": 59.4,
+        "existe": true
+      },
+      {
+        "id": 7002,
+        "nome": "JFS Carimbo: A2",
+        "larguraCm": 59.4,
+        "alturaCm": 42,
+        "existe": true
+      }
+    ],
+    "carimbos": [
+      {
+        "id": 7000,
+        "nome": "JFS Carimbo: A0"
+      },
+      {
+        "id": 7001,
+        "nome": "JFS Carimbo: A1"
+      },
+      {
+        "id": 7002,
+        "nome": "JFS Carimbo: A2"
+      },
+      {
+        "id": 7003,
+        "nome": "JFS Carimbo: A3"
+      }
+    ]
+  }
 }

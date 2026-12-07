@@ -39,6 +39,13 @@ namespace JFSForge.Revit.Services.Elevacoes
         private const int Escala = 50;
         private static readonly double FolgaDaFace = Unidades.Cm(0.5);
 
+        /// <summary>
+        /// Recorte distante da elevação de um conjunto: a parede mais fina + 0,5 cm (0,25 antes da face, onde fica o
+        /// marcador, e 0,25 depois). A mais fina já mostra tudo; ir mais fundo pegaria o que está atrás dela quando ela
+        /// segue uma mais grossa (o template e as famílias contam com isso).
+        /// </summary>
+        public static double FundoDoConjunto(IEnumerable<Wall> paredes) => paredes.Min(parede => parede.Width) + FolgaDaFace;
+
         public static ViewFamilyType? TipoDeElevacao(Document doc) =>
             new FilteredElementCollector(doc)
                 .OfClass(typeof(ViewFamilyType))
@@ -56,7 +63,22 @@ namespace JFSForge.Revit.Services.Elevacoes
 
             // Direção do meio da parede para o marcador, no plano.
             var direcao = new XYZ(pontoDoMarcador.X - centro.X, pontoDoMarcador.Y - centro.Y, 0).Normalize();
+            var vista = CriarOlhando(doc, tipo, planta, pontoDoMarcador, direcao);
 
+            if (vista.get_Parameter(BuiltInParameter.VIEWER_BOUND_OFFSET_FAR) is { IsReadOnly: false } recorteDistante)
+                recorteDistante.Set(FundoDoConjunto(paredes.Append(referencia)));
+
+            vista.CropBoxActive = true;
+            vista.CropBoxVisible = true;
+            return vista;
+        }
+
+        /// <summary>
+        /// Marcador em <paramref name="pontoDoMarcador"/> com a elevação cuja direção de vista (para quem olha) é
+        /// <paramref name="direcao"/>, no plano.
+        /// </summary>
+        private static ViewSection CriarOlhando(Document doc, ViewFamilyType tipo, View planta, XYZ pontoDoMarcador, XYZ direcao)
+        {
             // Índice do marcador cujo eixo (±X/±Y) está mais perto da direção; paredes inclinadas giram o marcador pelo resto.
             int indice;
             XYZ eixoDoIndice;
@@ -83,14 +105,6 @@ namespace JFSForge.Revit.Services.Elevacoes
                 var eixoDeGiro = Line.CreateBound(pontoDoMarcador, pontoDoMarcador + XYZ.BasisZ);
                 ElementTransformUtils.RotateElement(doc, marcador.Id, eixoDeGiro, angulo);
             }
-
-            // Fundo inicial: a parede mais grossa. O ajuste do crop acerta depois pelos elementos.
-            var maisGrossa = paredes.Append(referencia).Max(parede => parede.Width);
-            if (vista.get_Parameter(BuiltInParameter.VIEWER_BOUND_OFFSET_FAR) is { IsReadOnly: false } recorteDistante)
-                recorteDistante.Set(maisGrossa + FolgaDaFace);
-
-            vista.CropBoxActive = true;
-            vista.CropBoxVisible = true;
             return vista;
         }
 

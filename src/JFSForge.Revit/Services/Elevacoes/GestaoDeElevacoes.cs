@@ -79,6 +79,10 @@ namespace JFSForge.Revit.Services.Elevacoes
                     item.Categoria.Nome))
                 .ToList();
 
+        /// <summary>Paredes das categorias incluídas que não estão em nenhum conjunto (feitas depois ou à mão).</summary>
+        public static List<Wall> ParedesSemConjunto(Document doc, DadosDasElevacoes dados) =>
+            Paredes(doc, dados).Where(parede => dados.ConjuntoDaParede(parede.Id.Value) == null).ToList();
+
         /// <summary>Quantas elevações o "Criar todas" faria: paredes fora de qualquer conjunto + conjuntos sem elevação.</summary>
         public static int ElevacoesQueFaltam(Document doc, DadosDasElevacoes dados)
         {
@@ -108,8 +112,18 @@ namespace JFSForge.Revit.Services.Elevacoes
                 EtapasDasElevacoes.BloqueioDeRenumerar(pendencias));
         }
 
-        public static PendenciasDasElevacoes Pendencias(Document doc, DadosDasElevacoes dados, List<ElevacaoSemVinculoInferida> semVinculo) =>
-            new(VinculosQuebrados(doc, dados), semVinculo.Count(item => item.Vinculavel), semVinculo.Count, ElevacoesQueFaltam(doc, dados));
+        /// <summary>
+        /// O que falta resolver. Não conferidas: as sem vínculo e as de detalhe (pelo nome) que o usuário ainda não viu.
+        /// Detalhes fora das regras: só marcadas com "É detalhe", com o nome sem texto das regras.
+        /// </summary>
+        public static PendenciasDasElevacoes Pendencias(Document doc, DadosDasElevacoes dados, List<ElevacaoSemVinculoInferida> semVinculo)
+        {
+            var detalhes = ServicoDeElevacoes.ElevacoesDeDetalhe(doc, dados);
+            var naoConferidas = semVinculo.Select(item => item.Vista).Concat(detalhes.Select(item => item.Vista))
+                .Count(vista => dados.PrecisaConferir(vista.Id.Value));
+            return new(VinculosQuebrados(doc, dados), semVinculo.Count(item => item.Vinculavel), semVinculo.Count, ElevacoesQueFaltam(doc, dados),
+                naoConferidas, detalhes.Count(item => item.Regra == null));
+        }
 
         /// <summary>
         /// As elevações de parede sem vínculo, cada uma com a parede que parece mostrar. Vinculável só a primeira de cada
@@ -120,7 +134,7 @@ namespace JFSForge.Revit.Services.Elevacoes
             var paredesJaUsadas = new HashSet<long>();
             return ServicoDeElevacoes.ElevacoesSemVinculo(doc, dados).Select(vista =>
             {
-                var parede = ServicoDeElevacoes.ParedeInferida(doc, vista);
+                var parede = ServicoDeElevacoes.ParedeInferida(doc, dados, vista);
                 var vinculavel = parede != null
                     && (dados.ConjuntoDaParede(parede.Id.Value) is not { } conjunto || ServicoDeElevacoes.Vista(doc, conjunto) == null)
                     && paredesJaUsadas.Add(parede.Id.Value);

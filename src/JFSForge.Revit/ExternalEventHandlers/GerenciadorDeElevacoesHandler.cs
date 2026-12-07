@@ -5,6 +5,7 @@ using JFSForge.Revit.Application;
 using JFSForge.Revit.Services;
 using JFSForge.Revit.Services.Elevacoes;
 using JFSForge.UI.Windows;
+using System.Text.Json;
 
 namespace JFSForge.Revit.ExternalEventHandlers
 {
@@ -20,18 +21,31 @@ namespace JFSForge.Revit.ExternalEventHandlers
         public string? Conjunto { get; set; }
         public List<string> Conjuntos { get; set; } = new();
         public long Parede { get; set; }
-        /// <summary>Elevação sem vínculo pedida (abrir ou vincular uma parede a ela).</summary>
+        /// <summary>Elevação pedida: abrir, vincular uma parede, renomear ou mostrar o marcador.</summary>
         public long Elevacao { get; set; }
-        /// <summary>Elevações a apagar (vazio = nenhuma).</summary>
+        /// <summary>Elevações pedidas: apagar, conferir, marcar ou desmarcar como detalhe.</summary>
         public List<long> Elevacoes { get; set; } = new();
         public bool CriarElevacao { get; set; }
         public MargensDoCrop? Margens { get; set; }
         public Dictionary<string, string>? Prefixos { get; set; }
         public List<CategoriaDeParede>? Categorias { get; set; }
+        public List<string>? RegrasDeDetalhe { get; set; }
+        /// <summary>Novo nome da <see cref="Elevacao"/> (renomear).</summary>
+        /// <summary>Como a janela escreve e lê os objetos (camelCase).</summary>
+        public static readonly JsonSerializerOptions JsonDaJanela = new(JsonSerializerDefaults.Web);
+
+        public string? NomeNovo { get; set; }
+        /// <summary>A tela cujos padrões restaurar ("numeracao", "crop", "folhas", "categorias", "detalhes").</summary>
+        public string? Tela { get; set; }
+        /// <summary>Folha pedida (escolher a folha inicial).</summary>
+        public long Folha { get; set; }
+        /// <summary>Tipo de carimbo pedido (incluir ou excluir dos formatos das folhas).</summary>
+        public long Formato { get; set; }
+        public ConfiguracaoDasFolhas? ConfiguracaoDasFolhas { get; set; }
         public ReactWindow? Janela { get; set; }
 
-        /// <summary>Operação que espera a resposta da pergunta.</summary>
-        private OperacaoDeConjunto? _pendente;
+        /// <summary>O que fazer se a janela confirmar a pergunta (anexar paredes, organizar folhas).</summary>
+        private Func<UIDocument, ResultadoDeElevacoes>? _pendente;
 
         public void Execute(UIApplication app)
         {
@@ -44,7 +58,15 @@ namespace JFSForge.Revit.ExternalEventHandlers
 
             try
             {
+                // Renomeada ou com regra nova, a elevação de um conjunto que virou detalhe pelo nome sai dele antes de tudo.
+                var soltas = OperacoesDeDetalhes.SoltarDetalhesPeloNome(doc);
                 var resultado = Fazer(uidoc, doc);
+                if (resultado == null && soltas.Count > 0)
+                    resultado = ResultadoDeElevacoes.Aviso("Elevações viraram detalhe pelo nome",
+                        new[] { $"{OperacoesDeElevacoes.Resumir(soltas)} saíram dos conjuntos: o nome tem um texto das regras de detalhe. Renomeie para voltar a ser de parede." });
+                // Pinta (ou deixa de pintar) os marcadores das elevações de detalhe: depois da ação, que pode ter mudado nomes.
+                if (OperacoesDeDetalhes.SincronizarFiltro(doc) is { } problemaDoFiltro && resultado == null)
+                    resultado = ResultadoDeElevacoes.Aviso("Filtro de detalhes", new[] { problemaDoFiltro });
                 if (resultado != null)
                     Enviar(new { tipo = "resultado", tom = resultado.Tom, titulo = resultado.Titulo, detalhes = resultado.Detalhes });
             }
@@ -75,13 +97,25 @@ namespace JFSForge.Revit.ExternalEventHandlers
                 case "vincular": return OperacoesDeElevacoes.Vincular(doc);
                 case "ajustarCrop": return OperacoesDeElevacoes.AjustarCrops(doc, Conjuntos);
                 case "ajustarSelecionadas": return OperacoesDeElevacoes.AjustarElevacoes(doc, SelecaoDeElevacoes.ElevacoesEscolhidas(uidoc));
-                case "ocultarCrop": return OperacoesDeElevacoes.OcultarCrops(doc);
+                case "alternarCrop": return OperacoesDeElevacoes.AlternarCrops(doc);
                 case "criarElevacao": return OperacoesDeElevacoes.CriarElevacoesDosConjuntos(doc, uidoc.ActiveView, Conjuntos);
                 case "novoConjunto": return NovoConjunto(uidoc);
                 case "adicionarParedes": return AdicionarParedes(uidoc);
                 case "vincularParede": return VincularParede(uidoc);
                 case "apagarElevacoes": return OperacoesDeElevacoes.ApagarElevacoes(doc, Elevacoes);
                 case "apagarSemVinculo": return OperacoesDeElevacoes.ApagarElevacoesSemVinculo(doc);
+                case "conferirElevacoes": return OperacoesDeDetalhes.ConferirElevacoes(doc, Elevacoes);
+                case "conferirComoDetalhe": return OperacoesDeDetalhes.ConferirComoDetalhe(doc, Elevacoes);
+                case "marcarDetalhe": return OperacoesDeDetalhes.MarcarComoDetalhe(doc, Elevacoes, detalhe: true);
+                case "desmarcarDetalhe": return OperacoesDeDetalhes.MarcarComoDetalhe(doc, Elevacoes, detalhe: false);
+                case "renomearElevacao": return OperacoesDeDetalhes.RenomearElevacao(doc, Elevacao, NomeNovo ?? string.Empty);
+                case "salvarRegrasDeDetalhe": return OperacoesDeDetalhes.SalvarRegras(doc, RegrasDeDetalhe ?? new List<string>());
+                case "escolherFolhaInicial": return OperacoesDeFolhas.EscolherFolhaInicial(doc, Folha);
+                case "salvarConfiguracaoDasFolhas":
+                    return OperacoesDeFolhas.SalvarConfiguracao(doc, ConfiguracaoDasFolhas ?? new ConfiguracaoDasFolhas());
+                case "organizarFolhas": return OrganizarFolhas(uidoc);
+                case "incluirFormatoDeFolha": return OperacoesDeFolhas.IncluirFormato(doc, Formato);
+                case "excluirFormatoDeFolha": return OperacoesDeFolhas.ExcluirFormato(doc, Formato);
                 case "abrirElevacao":
                     uidoc.RequestViewChange(ElevacaoPedida(doc));
                     return null;
@@ -89,6 +123,14 @@ namespace JFSForge.Revit.ExternalEventHandlers
                 case "cancelarPergunta":
                     _pendente = null;
                     return null;
+                case "criarElevacaoDaParede":
+                    return PerguntarOuExecutar(uidoc, OperacaoDeConjunto.Novo(ParedeLivre(doc).Id.Value, new List<long>(), criarElevacao: true));
+                case "vincularElevacaoAParede":
+                    return VincularElevacaoAParede(uidoc);
+                case "mostrarParede":
+                    Selecionar(uidoc, new[] { ParedeLivre(doc).Id });
+                    return null;
+                case "mostrarElevacao": return MostrarElevacao(uidoc);
                 case "vincularElevacao":
                     var marcador = SelecaoDeElevacoes.EscolherMarcador(uidoc, "Selecione o marcador da elevação que representa este conjunto");
                     return OperacoesDeElevacoes.VincularElevacao(doc, ConjuntoPedido, marcador);
@@ -107,9 +149,8 @@ namespace JFSForge.Revit.ExternalEventHandlers
                 case "salvarMargens":
                     Gravar(doc, "Elevações · margens do crop", dados => dados.Margens = Margens ?? dados.Margens);
                     return null;
-                case "salvarPrefixos":
-                    Gravar(doc, "Elevações · prefixos", GravarPrefixos);
-                    return null;
+                case "salvarPrefixos": return SalvarPrefixos(doc);
+                case "restaurarPadroes": return RestaurarPadroes(doc);
                 case "salvarCategorias":
                     return GravarCategorias(doc);
                 default: // carregar
@@ -138,6 +179,25 @@ namespace JFSForge.Revit.ExternalEventHandlers
             return novas.Count == 0 ? null : PerguntarOuExecutar(uidoc, OperacaoDeConjunto.Adicionar(conjunto.Id, novas));
         }
 
+        /// <summary>A parede pedida pela janela (ainda sem conjunto).</summary>
+        private Wall ParedeLivre(Document doc) =>
+            doc.GetElement(new ElementId(Parede)) as Wall
+            ?? throw new InvalidOperationException("A parede não existe mais (a lista foi atualizada).");
+
+        /// <summary>Parede sem elevação: escolhe no Revit o marcador de uma elevação sem parede e liga os dois.</summary>
+        private ResultadoDeElevacoes? VincularElevacaoAParede(UIDocument uidoc)
+        {
+            var doc = uidoc.Document;
+            var parede = ParedeLivre(doc);
+            var marcador = SelecaoDeElevacoes.EscolherMarcador(uidoc, $"Selecione o marcador da elevação de {OperacoesDeElevacoes.Rotulo(doc, parede.Id.Value)}");
+            var vistas = ServicoDeElevacoes.VistasDoMarcador(doc, marcador).ToList();
+            if (vistas.Count != 1)
+                return ResultadoDeElevacoes.Aviso("Marcador com mais de uma elevação", new[] { "Selecione um marcador com uma elevação só." });
+            if (ServicoDeElevacoes.ElevacaoSemParede(doc, RepositorioDeElevacoes.Carregar(doc), vistas[0].Id.Value) == null)
+                return ResultadoDeElevacoes.Aviso("Essa elevação já tem parede", new[] { $"{vistas[0].Name} é a elevação de outro conjunto: escolha uma elevação sem vínculo." });
+            return PerguntarOuExecutar(uidoc, OperacoesDeElevacoes.ParaVincularParede(doc, parede.Id.Value, vistas[0].Id.Value));
+        }
+
         /// <summary>
         /// Elevação sem vínculo da lista: escolher no Revit a parede dela (dá para escolher com a elevação aberta). A parede
         /// vira a referência de um conjunto novo com esta elevação; se ela já tem outra, a pergunta de anexar decide.
@@ -159,7 +219,7 @@ namespace JFSForge.Revit.ExternalEventHandlers
             if (!plano.Pergunta)
                 return OperacoesDeElevacoes.Anexar(uidoc.Document, uidoc.ActiveView, operacao);
 
-            _pendente = operacao;
+            _pendente = documento => OperacoesDeElevacoes.Anexar(documento.Document, documento.ActiveView, operacao);
             Enviar(new
             {
                 tipo = "pergunta",
@@ -170,14 +230,34 @@ namespace JFSForge.Revit.ExternalEventHandlers
             return null;
         }
 
-        /// <summary>Confirmou a pergunta: anexa (o plano é refeito com o projeto de agora).</summary>
+        /// <summary>Organizar folhas: mostra a prévia (o que cada folha recebe, as criadas e apagadas) e espera a confirmação.</summary>
+        private ResultadoDeElevacoes? OrganizarFolhas(UIDocument uidoc)
+        {
+            var (plano, bloqueio) = OperacoesDeFolhas.Previa(uidoc);
+            if (plano == null)
+                return ResultadoDeElevacoes.Aviso("Folhas não organizadas", new[] { bloqueio! });
+
+            _pendente = OperacoesDeFolhas.Organizar;
+            var novas = plano.Folhas.Count(folha => folha.Nova);
+            Enviar(new
+            {
+                tipo = "pergunta",
+                titulo = $"Organizar {plano.Folhas.Count} folha(s) de elevações"
+                    + (novas > 0 ? $" ({novas} nova(s))" : "") + (plano.Apagadas.Count > 0 ? $", apagar {plano.Apagadas.Count}" : ""),
+                linhas = OperacoesDeFolhas.LinhasDaPergunta(plano),
+                rotuloDeConfirmar = "Organizar folhas",
+            });
+            return null;
+        }
+
+        /// <summary>Confirmou a pergunta: faz a operação (refeita com o projeto de agora).</summary>
         private ResultadoDeElevacoes Responder(UIDocument uidoc)
         {
             if (_pendente is not { } pendente)
                 return ResultadoDeElevacoes.Aviso("A pergunta expirou", new[] { "Faça a operação de novo." });
 
             _pendente = null;
-            return OperacoesDeElevacoes.Anexar(uidoc.Document, uidoc.ActiveView, pendente);
+            return pendente(uidoc);
         }
 
         // ===== Navegar =====
@@ -185,10 +265,25 @@ namespace JFSForge.Revit.ExternalEventHandlers
         private void Mostrar(UIDocument uidoc)
         {
             var conjunto = RepositorioDeElevacoes.Carregar(uidoc.Document).Conjunto(ConjuntoPedido);
-            var ids = conjunto == null ? new List<ElementId>() : ServicoDeElevacoes.Paredes(uidoc.Document, conjunto).Select(parede => parede.Id).ToList();
+            if (conjunto != null)
+                Selecionar(uidoc, ServicoDeElevacoes.Paredes(uidoc.Document, conjunto).Select(parede => parede.Id).ToList());
+        }
+
+        /// <summary>Seleciona e mostra o marcador da elevação pedida (qualquer uma: de parede, sem vínculo ou de detalhe).</summary>
+        private ResultadoDeElevacoes? MostrarElevacao(UIDocument uidoc)
+        {
+            if (uidoc.Document.GetElement(new ElementId(Elevacao)) is ViewSection vista && ServicoDeElevacoes.MarcadorDe(uidoc.Document, vista) is { } marcador)
+            {
+                Selecionar(uidoc, new[] { marcador.Id });
+                return null;
+            }
+            return ResultadoDeElevacoes.Aviso("Marcador não encontrado", new[] { "A elevação não tem marcador numa planta." });
+        }
+
+        private static void Selecionar(UIDocument uidoc, ICollection<ElementId> ids)
+        {
             if (ids.Count == 0)
                 return;
-
             uidoc.Selection.SetElementIds(ids);
             uidoc.ShowElements(ids);
         }
@@ -209,7 +304,47 @@ namespace JFSForge.Revit.ExternalEventHandlers
             RepositorioDeElevacoes.Salvar(doc, dados, nome);
         }
 
-        /// <summary>Grava os prefixos por tipo; um prefixo vazio ou igual ao de fábrica não é guardado (segue a fábrica).</summary>
+        /// <summary>Grava os prefixos, se nenhuma regra de detalhe pega os nomes que eles dariam (as elevações virariam detalhe).</summary>
+        private ResultadoDeElevacoes? SalvarPrefixos(Document doc)
+        {
+            var dados = RepositorioDeElevacoes.Carregar(doc);
+            GravarPrefixos(dados);
+            if (RegrasDeDetalhePeloNome.Problema(dados.RegrasDeDetalhe, OperacoesDeDetalhes.PrefixosEmUso(doc, dados)) is { } problema)
+                return ResultadoDeElevacoes.Erro("Prefixos não salvos", new[] { problema });
+            RepositorioDeElevacoes.Salvar(doc, dados, "Elevações · prefixos");
+            return null;
+        }
+
+        /// <summary>
+        /// Volta as configurações de uma tela às de fábrica. As regras de detalhe passam pelo salvar delas (soltam dos
+        /// conjuntos o que virar detalhe); prefixos e categorias não podem deixar uma regra pegar nomes de parede.
+        /// </summary>
+        private ResultadoDeElevacoes RestaurarPadroes(Document doc)
+        {
+            var (tela, nome) = Tela switch
+            {
+                "numeracao" => (TelaComPadroes.Numeracao, "Tipos e numeração"),
+                "crop" => (TelaComPadroes.Crop, "Crop"),
+                "folhas" => (TelaComPadroes.Folhas, "Folhas"),
+                "categorias" => (TelaComPadroes.Categorias, "Categorias de parede"),
+                "detalhes" => (TelaComPadroes.Detalhes, "Elevações de detalhe"),
+                _ => throw new InvalidOperationException($"Tela desconhecida: {Tela}."),
+            };
+            if (tela == TelaComPadroes.Detalhes)
+            {
+                var resultado = OperacoesDeDetalhes.SalvarRegras(doc, RegrasDeDetalhePeloNome.DeFabrica());
+                return resultado.Tom == "sucesso" ? ResultadoDeElevacoes.Sucesso($"Padrões de {nome} restaurados") : resultado;
+            }
+
+            var dados = RepositorioDeElevacoes.Carregar(doc);
+            dados.RestaurarPadroes(tela);
+            if (RegrasDeDetalhePeloNome.Problema(dados.RegrasDeDetalhe, OperacoesDeDetalhes.PrefixosEmUso(doc, dados)) is { } problema)
+                return ResultadoDeElevacoes.Erro($"Padrões de {nome} não restaurados", new[] { problema });
+            RepositorioDeElevacoes.Salvar(doc, dados, $"Elevações · restaurar padrões ({nome})");
+            return ResultadoDeElevacoes.Sucesso($"Padrões de {nome} restaurados");
+        }
+
+        /// <summary>Muda os prefixos por tipo; um prefixo vazio ou igual ao de fábrica não é guardado (segue a fábrica).</summary>
         private void GravarPrefixos(DadosDasElevacoes dados)
         {
             foreach (var (tipo, prefixo) in Prefixos ?? new Dictionary<string, string>())
@@ -253,10 +388,16 @@ namespace JFSForge.Revit.ExternalEventHandlers
             var conjuntos = dados.Conjuntos.Select(conjunto =>
             {
                 var vista = ServicoDeElevacoes.Vista(doc, conjunto);
+                var afastamento = vista != null && doc.GetElement(new ElementId(conjunto.ParedeDeReferencia)) is Wall daReferencia
+                    ? ServicoDeElevacoes.AfastamentoDaFace(vista, daReferencia)
+                    : null;
                 return new
                 {
                     id = conjunto.Id,
                     elevacao = vista == null ? null : new { id = vista.Id.Value, nome = vista.Name },
+                    // Do plano da elevação à face da referência (cm); suspeito: além de 0,30 (o plugin cria a 0,25).
+                    afastamentoCm = afastamento is { } cm ? Math.Round(cm, 2) : (double?)null,
+                    afastamentoSuspeito = afastamento is { } valor && InferenciaDeParede.AfastamentoSuspeito(valor),
                     situacao = ServicoDeElevacoes.Situacao(doc, conjunto) switch
                     {
                         SituacaoDoConjunto.Ok => "ok",
@@ -287,10 +428,12 @@ namespace JFSForge.Revit.ExternalEventHandlers
             var semVinculo = GestaoDeElevacoes.SemVinculo(doc, dados);
             var bloqueios = GestaoDeElevacoes.Bloqueios(doc, dados, semVinculo);
             var contagem = GestaoDeElevacoes.ContarPorCategoria(doc, dados);
+            var filtro = FiltroDeDetalhes.Estado(doc);
+            var folhas = FolhasDeElevacoes.Situacao(doc, dados, OperacoesDeFolhas.BloqueioDasEtapas(bloqueios.Renumerar));
             Enviar(new
             {
                 tipo = "estado",
-                bloqueios = new { vincular = bloqueios.Vincular, criarTodas = bloqueios.CriarTodas, renumerar = bloqueios.Renumerar },
+                bloqueios = new { conferir = EtapasDasElevacoes.BloqueioDeConferir(GestaoDeElevacoes.Pendencias(doc, dados, semVinculo)), vincular = bloqueios.Vincular, criarTodas = bloqueios.CriarTodas, renumerar = bloqueios.Renumerar },
                 margens = new { lateralCm = dados.Margens.LateralCm, superiorCm = dados.Margens.SuperiorCm, inferiorCm = dados.Margens.InferiorCm },
                 categorias = dados.Categorias.Select(categoria => new
                 {
@@ -321,11 +464,56 @@ namespace JFSForge.Revit.ExternalEventHandlers
                     // A parede que ela parece mostrar; vinculável: o passo Vincular a liga (a parede ainda não tem elevação).
                     sugerida = item.Parede is { } parede ? OperacoesDeElevacoes.Rotulo(doc, parede.Id.Value) : null,
                     vinculavel = item.Vinculavel,
+                    // Nova: o usuário ainda não disse se é de detalhe (as etapas travam até conferir).
+                    nova = dados.PrecisaConferir(item.Vista.Id.Value),
                 }).ToList(),
+                // Paredes das categorias incluídas fora de qualquer conjunto: Criar todas faria a elevação delas.
+                paredesSemElevacao = GestaoDeElevacoes.ParedesSemConjunto(doc, dados)
+                    .Select(parede => DescreverParede(doc, parede.Id.Value, referencia: true)).ToList(),
+                // Fora das etapas e das folhas: pelo nome (regras) ou marcadas pelo usuário.
+                elevacoesDeDetalhe = ServicoDeElevacoes.ElevacoesDeDetalhe(doc, dados)
+                    .Select(item => new
+                    {
+                        id = item.Vista.Id.Value,
+                        nome = item.Vista.Name,
+                        // O texto da regra que o nome contém; null = só marcada com "É detalhe" (nome fora das regras).
+                        regra = item.Regra,
+                        nova = dados.PrecisaConferir(item.Vista.Id.Value),
+                    }).ToList(),
+                regrasDeDetalhe = dados.RegrasDeDetalhe,
+                filtroDeDetalhes = new { ativo = filtro.Ativo, vistas = filtro.Vistas, problema = filtro.Problema },
+                folhas = DescreverFolhas(folhas, dados.Folhas),
                 numeracao,
                 conjuntos,
             });
         }
+
+        private static object DescreverFolhas(SituacaoDasFolhas situacao, ConfiguracaoDasFolhas configuracao) => new
+        {
+            inicial = situacao.Inicial?.Id.Value,
+            opcoes = situacao.Todas.Select(folha => new { id = folha.Id.Value, rotulo = FolhasDeElevacoes.Rotulo(folha) }).ToList(),
+            detectadas = situacao.Detectadas.Select(detectada => new
+            {
+                id = detectada.Folha.Id.Value,
+                rotulo = FolhasDeElevacoes.Rotulo(detectada.Folha),
+                elevacoes = detectada.Elevacoes.Select(vista => vista.Name).OrderBy(nome => nome, OrdemNatural.Comparador).ToList(),
+                outras = detectada.Outras,
+            }).ToList(),
+            foraDeFolha = situacao.ForaDeFolha.Select(vista => vista.Name).ToList(),
+            // Os incluídos, do maior ao menor (o maior enche as folhas); existe = o tipo de carimbo ainda está no projeto.
+            formatos = situacao.Formatos.OrderByDescending(formato => formato.Formato.Area).Select(formato => new
+            {
+                id = formato.Formato.Id,
+                nome = formato.Tipo is { } tipo ? FolhasDeElevacoes.NomeDoFormato(tipo) : $"Carimbo apagado ({formato.Formato.Id})",
+                larguraCm = formato.Formato.LarguraCm,
+                alturaCm = formato.Formato.AlturaCm,
+                existe = formato.Tipo != null,
+            }).ToList(),
+            carimbos = situacao.Carimbos.Select(tipo => new { id = tipo.Id.Value, nome = FolhasDeElevacoes.NomeDoFormato(tipo) }).ToList(),
+            titulos = situacao.Titulos.Select(tipo => new { id = tipo.Id.Value, nome = VistasNaFolha.NomeDoTipo(tipo) }).ToList(),
+            configuracao = JsonSerializer.SerializeToElement(configuracao, JsonDaJanela),
+            bloqueio = situacao.Bloqueio,
+        };
 
         private static object DescreverParede(Document doc, long id, bool referencia)
         {
@@ -342,7 +530,6 @@ namespace JFSForge.Revit.ExternalEventHandlers
                 referencia,
             };
         }
-
 
         private void Enviar(object mensagem) => Janela?.EnviarMensagemParaReact(mensagem);
     }

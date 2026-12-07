@@ -56,6 +56,19 @@ namespace JFSForge.Revit.Services.Elevacoes
             transacao.Commit();
         }
 
+        /// <summary>Carrega os vínculos, faz o trabalho numa transação própria e grava (se pedido); devolve o resultado do trabalho.</summary>
+        public static T NaTransacao<T>(Document documento, string nomeDaTransacao, Func<DadosDasElevacoes, T> trabalho, bool gravar = true)
+        {
+            using var transacao = new Transaction(documento, nomeDaTransacao);
+            transacao.Start();
+            var dados = Carregar(documento);
+            var resultado = trabalho(dados);
+            if (gravar)
+                Gravar(documento, dados);
+            transacao.Commit();
+            return resultado;
+        }
+
         private static DataStorage? ElementoDeDados(Document documento, Schema esquema) =>
             new FilteredElementCollector(documento)
                 .OfClass(typeof(DataStorage))

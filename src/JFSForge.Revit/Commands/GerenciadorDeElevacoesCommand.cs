@@ -68,6 +68,18 @@ namespace JFSForge.Revit.Commands
                 }).ToList()
                 : null;
 
+            handler.Formato = raiz.TryGetProperty("formato", out var formato) && formato.ValueKind == JsonValueKind.Number ? formato.GetInt64() : 0;
+            handler.Folha = raiz.TryGetProperty("folha", out var folha) && folha.ValueKind == JsonValueKind.Number ? folha.GetInt64() : 0;
+            // Os mesmos nomes da classe, em camelCase (a folha inicial e os formatos não vêm: o salvar mantém os gravados).
+            handler.ConfiguracaoDasFolhas = raiz.TryGetProperty("configuracao", out var configuracao) && configuracao.ValueKind == JsonValueKind.Object
+                ? configuracao.Deserialize<ConfiguracaoDasFolhas>(GerenciadorDeElevacoesHandler.JsonDaJanela)
+                : null;
+            handler.NomeNovo = raiz.TryGetProperty("nome", out var nome) && nome.ValueKind == JsonValueKind.String ? nome.GetString() : null;
+            handler.Tela = raiz.TryGetProperty("tela", out var tela) && tela.ValueKind == JsonValueKind.String ? tela.GetString() : null;
+            handler.RegrasDeDetalhe = raiz.TryGetProperty("regras", out var regras) && regras.ValueKind == JsonValueKind.Array
+                ? regras.EnumerateArray().Select(item => item.GetString() ?? string.Empty).ToList()
+                : null;
+
             evento.Raise();
         }
     }

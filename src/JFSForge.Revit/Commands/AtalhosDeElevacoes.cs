@@ -181,11 +181,11 @@ namespace JFSForge.Revit.Commands
             OperacoesDeElevacoes.AjustarElevacoes(uidoc.Document, SelecaoDeElevacoes.ElevacoesEscolhidas(uidoc));
     }
 
-    /// <summary>Esconde o contorno do crop em todas as elevações do projeto.</summary>
+    /// <summary>Liga ou desliga o contorno do crop em todas as elevações (com algum visível, desliga; com nenhum, liga).</summary>
     [Transaction(TransactionMode.Manual)]
-    internal class OcultarCropCommand : AtalhoDeElevacoes
+    internal class AlternarCropCommand : AtalhoDeElevacoes
     {
-        protected override ResultadoDeElevacoes? Fazer(UIDocument uidoc) => OperacoesDeElevacoes.OcultarCrops(uidoc.Document);
+        protected override ResultadoDeElevacoes? Fazer(UIDocument uidoc) => OperacoesDeElevacoes.AlternarCrops(uidoc.Document);
     }
 
     /// <summary>Apaga os marcadores de elevação vazios e arruma os vínculos com elemento excluído.</summary>

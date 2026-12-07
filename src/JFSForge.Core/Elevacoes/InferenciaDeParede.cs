@@ -26,10 +26,29 @@ namespace JFSForge.Core.Elevacoes
         /// <summary>Folga de medida (cm): faces e pontas a até 1 cm fora do recorte contam como dentro.</summary>
         public const double Tolerancia = 1;
 
+        /// <summary>
+        /// Até onde (cm) a face da frente pode estar do plano da vista (as do plugin ficam a 0,25 cm; as feitas à mão, quase
+        /// encostadas): uma elevação lançada mais longe que isso de qualquer parede não
+        /// mostra a parede de ninguém (fica sem parede: vincular à mão, marcar como detalhe ou apagar).
+        /// </summary>
+        public const double DistanciaMaxima = 5;
+
+        /// <summary>Afastamento (cm) do plano da elevação até a face da parede com que o plugin cria as elevações.</summary>
+        public const double AfastamentoDoPlugin = 0.25;
+
+        /// <summary>Acima disto (cm), a elevação vinculada fica com aviso: pode ser a parede errada ou o marcador fora do lugar.</summary>
+        public const double AfastamentoSemAviso = 0.30;
+
+        /// <summary>
+        /// A elevação está mais longe da face da parede que o plugin deixaria (ou o plano entrou na parede): vale conferir.
+        /// </summary>
+        public static bool AfastamentoSuspeito(double afastamentoCm) =>
+            afastamentoCm > AfastamentoSemAviso + 1e-3 || afastamentoCm < -1e-3;
+
         public static long? Escolher(RecorteDaVista recorte, IEnumerable<CandidataAParede> candidatas) =>
             candidatas
                 .Select(candidata => (Candidata: candidata, Fracao: FracaoVisivel(recorte, candidata)))
-                .Where(item => item.Fracao > 0)
+                .Where(item => item.Fracao > 0 && item.Candidata.FaceDaFrente <= DistanciaMaxima)
                 .OrderByDescending(item => item.Fracao >= 0.99)
                 .ThenByDescending(item => Math.Round(item.Fracao, 2))
                 .ThenBy(item => Math.Round(Math.Max(item.Candidata.FaceDaFrente, 0)))

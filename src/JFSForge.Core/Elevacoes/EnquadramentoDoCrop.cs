@@ -41,16 +41,5 @@ namespace JFSForge.Core.Elevacoes
 
             return new RetanguloDaVista(minX - margemLateral, minY - margemInferior, maxX + margemLateral, maxY + margemSuperior);
         }
-
-        /// <summary>
-        /// Profundidade do recorte distante: até o ponto mais fundo à frente do plano da vista, mais a folga. Pontos atrás
-        /// do plano (profundidade ≤ 0) não contam. Nunca menos que o mínimo dado.
-        /// </summary>
-        public static double ProfundidadeDistante(IEnumerable<double> profundidades, double folga, double minimo)
-        {
-            var maisFundo = profundidades.Where(profundidade => profundidade > 0 && !double.IsNaN(profundidade))
-                .DefaultIfEmpty(0).Max();
-            return Math.Max(minimo, maisFundo + folga);
-        }
     }
 }

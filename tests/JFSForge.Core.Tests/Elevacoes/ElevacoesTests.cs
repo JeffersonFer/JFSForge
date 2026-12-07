@@ -6,6 +6,41 @@ namespace JFSForge.Core.Tests.Elevacoes
     public class DadosDasElevacoesTests
     {
         [Fact]
+        public void Restaurar_padroes_mexe_so_na_tela_pedida()
+        {
+            var dados = new DadosDasElevacoes
+            {
+                Prefixos = new() { ["Parede 14"] = "X" },
+                Margens = new MargensDoCrop { LateralCm = 5 },
+                RegrasDeDetalhe = new() { "shaft" },
+                Detalhes = new() { 7 },
+            };
+            dados.Folhas.FolhaInicial = 10;
+            dados.Folhas.Formatos.Add(new FormatoDeFolha { Id = 3, LarguraCm = 84.1, AlturaCm = 59.4 });
+            dados.Folhas.MargemEsquerdaCm = 9;
+            dados.Folhas.AlinharPeloNivel = false;
+            dados.Categorias[0].Incluir = !dados.Categorias[0].Incluir;
+
+            dados.RestaurarPadroes(TelaComPadroes.Folhas);
+            Assert.Equal(10, dados.Folhas.FolhaInicial);
+            Assert.Single(dados.Folhas.Formatos);
+            Assert.Equal(new ConfiguracaoDasFolhas().MargemEsquerdaCm, dados.Folhas.MargemEsquerdaCm);
+            Assert.True(dados.Folhas.AlinharPeloNivel);
+            Assert.Equal("X", dados.Prefixos["Parede 14"]);
+            Assert.Equal(5, dados.Margens.LateralCm);
+
+            dados.RestaurarPadroes(TelaComPadroes.Numeracao);
+            dados.RestaurarPadroes(TelaComPadroes.Crop);
+            dados.RestaurarPadroes(TelaComPadroes.Detalhes);
+            dados.RestaurarPadroes(TelaComPadroes.Categorias);
+            Assert.Empty(dados.Prefixos);
+            Assert.Equal(new MargensDoCrop().LateralCm, dados.Margens.LateralCm);
+            Assert.Equal(RegrasDeDetalhePeloNome.DeFabrica(), dados.RegrasDeDetalhe);
+            Assert.Equal(CategoriasDeParede.DeFabrica().Select(categoria => categoria.Incluir), dados.Categorias.Select(categoria => categoria.Incluir));
+            Assert.Equal(new List<long> { 7 }, dados.Detalhes);
+        }
+
+        [Fact]
         public void Criar_poe_a_referencia_primeiro_e_ignora_repetidas()
         {
             var dados = new DadosDasElevacoes();
@@ -120,6 +155,111 @@ namespace JFSForge.Core.Tests.Elevacoes
             Assert.Same(comElevacao, Assert.Single(perderam));
             Assert.DoesNotContain(semElevacao, perderam);
             Assert.DoesNotContain(soConexao, perderam);
+        }
+
+        [Fact]
+        public void Detalhe_de_conjunto_sai_dele_e_desmarcar_funciona()
+        {
+            var dados = new DadosDasElevacoes();
+            var conjunto = dados.Criar(1, Array.Empty<long>(), elevacao: 50);
+
+            Assert.Equal(2, dados.MarcarComoDetalhe(new long[] { 60, 60, 50 }));
+            Assert.True(dados.MarcadaComoDetalhe(60));
+            Assert.True(dados.MarcadaComoDetalhe(50));
+            Assert.Null(conjunto.Elevacao);
+            dados.MarcarComoDetalhe(new long[] { 50 }, detalhe: false);
+            Assert.Equal(0, dados.MarcarComoDetalhe(new long[] { 60 }));
+
+            Assert.Equal(1, dados.MarcarComoDetalhe(new long[] { 60, 70 }, detalhe: false));
+            Assert.Empty(dados.Detalhes);
+        }
+
+        [Fact]
+        public void Elevacao_apagada_sai_do_conjunto_dos_detalhes_e_da_conferencia()
+        {
+            var dados = new DadosDasElevacoes();
+            dados.Criar(1, Array.Empty<long>(), elevacao: 50);
+            dados.MarcarComoDetalhe(new long[] { 60 });
+            dados.Conferir(new long[] { 70 });
+
+            dados.EsquecerElevacao(50);
+            dados.EsquecerElevacao(60);
+            dados.EsquecerElevacao(70);
+
+            Assert.Empty(dados.Conjuntos);
+            Assert.Empty(dados.Detalhes);
+            Assert.Empty(dados.Conferidas);
+        }
+
+        [Fact]
+        public void Conferir_como_detalhe_marca_as_sem_regra_e_so_confere_as_do_nome()
+        {
+            var dados = new DadosDasElevacoes();
+
+            Assert.Equal(2, dados.ConferirComoDetalhe(new[] { (10L, "Detalhe shaft"), (20L, "Elevação 3"), (20L, "Elevação 3") }));
+
+            Assert.False(dados.MarcadaComoDetalhe(10));
+            Assert.False(dados.PrecisaConferir(10));
+            Assert.True(dados.MarcadaComoDetalhe(20));
+            Assert.False(dados.PrecisaConferir(20));
+        }
+
+        [Fact]
+        public void Regras_limpas_tiram_espacos_das_pontas_e_as_vazias()
+        {
+            Assert.Equal(new[] { "detalhe", "DET 02" }, RegrasDeDetalhePeloNome.Limpas(new[] { " detalhe ", "  ", "DET 02" }));
+        }
+
+        [Fact]
+        public void Conferir_deixa_de_lado_detalhes_e_as_ja_conferidas()
+        {
+            var dados = new DadosDasElevacoes();
+            dados.MarcarComoDetalhe(new long[] { 60 });
+
+            Assert.True(dados.PrecisaConferir(70));
+            Assert.False(dados.PrecisaConferir(60));
+            Assert.Equal(2, dados.Conferir(new long[] { 60, 70, 71, 70 }));
+            Assert.Equal(0, dados.Conferir(new long[] { 70, 71 }));
+            Assert.False(dados.PrecisaConferir(71));
+        }
+
+        [Fact]
+        public void Desmarcar_detalhe_confere_e_marcar_tira_da_conferencia()
+        {
+            var dados = new DadosDasElevacoes();
+            dados.Conferir(new long[] { 60 });
+
+            dados.MarcarComoDetalhe(new long[] { 60 });
+            Assert.DoesNotContain(60, dados.Conferidas);
+
+            dados.MarcarComoDetalhe(new long[] { 60 }, detalhe: false);
+            Assert.False(dados.PrecisaConferir(60));
+        }
+
+        [Fact]
+        public void Elevacao_de_conjunto_desfeito_ja_fica_conferida()
+        {
+            var dados = new DadosDasElevacoes();
+            var removido = dados.Criar(1, Array.Empty<long>(), elevacao: 50);
+            dados.Criar(2, Array.Empty<long>(), elevacao: 51);
+
+            dados.Remover(removido);
+            dados.Criar(3, new long[] { 2 });
+
+            Assert.False(dados.PrecisaConferir(50));
+            Assert.False(dados.PrecisaConferir(51));
+        }
+
+        [Fact]
+        public void Vincular_um_detalhe_a_um_conjunto_tira_a_marca()
+        {
+            var dados = new DadosDasElevacoes();
+            dados.MarcarComoDetalhe(new long[] { 60, 61 });
+
+            dados.Criar(1, Array.Empty<long>(), elevacao: 60);
+            dados.Vincular(dados.Criar(2, Array.Empty<long>()), 61);
+
+            Assert.Empty(dados.Detalhes);
         }
 
         [Fact]
@@ -251,10 +391,93 @@ namespace JFSForge.Core.Tests.Elevacoes
         }
     }
 
+    public class RegrasDeDetalhePeloNomeTests
+    {
+        [Theory]
+        [InlineData("01 detalhe", true)]
+        [InlineData("Detalhe de reforços", true)]
+        [InlineData("DETALHE 3", true)]
+        [InlineData("Detalhé 3", false)]
+        [InlineData("PAR12", false)]
+        [InlineData("", false)]
+        public void Nome_com_o_texto_da_regra_e_detalhe_sem_diferenca_de_maiusculas(string nome, bool detalhe)
+        {
+            Assert.Equal(detalhe, new DadosDasElevacoes().DetalhePeloNome(nome));
+        }
+
+        [Fact]
+        public void Regras_do_usuario_valem_e_a_de_fabrica_pode_sair()
+        {
+            var dados = new DadosDasElevacoes { RegrasDeDetalhe = new List<string> { "det" } };
+
+            Assert.True(dados.DetalhePeloNome("DET-02"));
+            Assert.True(dados.DetalhePeloNome("Detalhe 1"));
+            dados.RegrasDeDetalhe.Clear();
+            Assert.False(dados.DetalhePeloNome("Detalhe 1"));
+        }
+
+        [Fact]
+        public void Detalhe_pelo_nome_ainda_precisa_de_conferencia_e_o_marcado_nao()
+        {
+            var dados = new DadosDasElevacoes();
+            dados.MarcarComoDetalhe(new long[] { 2 });
+
+            Assert.True(dados.EhDetalhe(1, "Detalhe 1"));
+            Assert.True(dados.PrecisaConferir(1));
+            Assert.False(dados.PrecisaConferir(2));
+            Assert.False(dados.EhDetalhe(3, "PAR3"));
+        }
+
+        [Theory]
+        [InlineData(new[] { "detalhe", " Detalhe " }, "duas vezes")]
+        [InlineData(new[] { "det", "  " }, "precisa de um texto")]
+        public void Problema_das_regras(string[] regras, string esperado)
+        {
+            Assert.Contains(esperado, RegrasDeDetalhePeloNome.Problema(regras));
+        }
+
+        [Fact]
+        public void Sem_regras_nao_e_problema()
+        {
+            Assert.Null(RegrasDeDetalhePeloNome.Problema(Array.Empty<string>()));
+        }
+    }
+
     public class EtapasDasElevacoesTests
     {
-        private static PendenciasDasElevacoes Pendencias(int quebrados = 0, int vinculaveis = 0, int semVinculo = 0, int faltam = 0) =>
-            new(quebrados, vinculaveis, semVinculo, faltam);
+        private static PendenciasDasElevacoes Pendencias(int quebrados = 0, int vinculaveis = 0, int semVinculo = 0, int faltam = 0, int naoConferidas = 0) =>
+            new(quebrados, vinculaveis, semVinculo, faltam, naoConferidas);
+
+        [Fact]
+        public void Detalhe_com_nome_fora_das_regras_trava_as_etapas()
+        {
+            var pendencias = new PendenciasDasElevacoes(0, 1, 1, 1, NaoConferidas: 0, DetalhesForaDasRegras: 2);
+
+            Assert.Contains("nome fora das regras", EtapasDasElevacoes.BloqueioDeVincular(pendencias));
+            Assert.Contains("nome fora das regras", EtapasDasElevacoes.BloqueioDeRenumerar(pendencias));
+        }
+
+        [Fact]
+        public void Filtro_desatualizado_quando_as_regras_mudam()
+        {
+            var dados = new DadosDasElevacoes { RegrasNoFiltro = new List<string> { "detalhe" } };
+            Assert.False(dados.FiltroDesatualizado());
+
+            dados.RegrasDeDetalhe.Add(" det ");
+            Assert.True(dados.FiltroDesatualizado());
+            dados.RegrasNoFiltro = new List<string> { "detalhe", "det" };
+            Assert.False(dados.FiltroDesatualizado());
+        }
+
+        [Fact]
+        public void Elevacao_nova_nao_conferida_trava_todas_as_etapas()
+        {
+            var pendencias = Pendencias(quebrados: 1, vinculaveis: 1, semVinculo: 1, naoConferidas: 1);
+
+            Assert.Contains("Confira antes", EtapasDasElevacoes.BloqueioDeVincular(pendencias));
+            Assert.Contains("Confira antes", EtapasDasElevacoes.BloqueioDeCriarTodas(pendencias));
+            Assert.Contains("Confira antes", EtapasDasElevacoes.BloqueioDeRenumerar(pendencias));
+        }
 
         [Fact]
         public void Vincular_espera_a_limpeza()
@@ -381,6 +604,26 @@ namespace JFSForge.Core.Tests.Elevacoes
         }
 
         [Fact]
+        public void Elevacao_longe_de_qualquer_parede_nao_acha_nenhuma()
+        {
+            var longe = new RecorteDaVista(0, 300, 0, 280, 3000);
+
+            Assert.Null(InferenciaDeParede.Escolher(longe, new[] { Parede(1, faceDaFrente: 20) }));
+            Assert.Equal(1, InferenciaDeParede.Escolher(longe, new[] { Parede(1, faceDaFrente: 3) }));
+        }
+
+        [Theory]
+        [InlineData(0.25, false)]
+        [InlineData(0.30, false)]
+        [InlineData(0.31, true)]
+        [InlineData(3, true)]
+        [InlineData(-0.5, true)]
+        public void Afastamento_alem_de_0_30_cm_fica_com_aviso(double afastamento, bool suspeito)
+        {
+            Assert.Equal(suspeito, InferenciaDeParede.AfastamentoSuspeito(afastamento));
+        }
+
+        [Fact]
         public void A_inteira_ganha_da_que_passa_do_crop()
         {
             var comprida = Parede(1, 0.25, xMin: -200, xMax: 500);
@@ -446,13 +689,6 @@ namespace JFSForge.Core.Tests.Elevacoes
             var retangulo = EnquadramentoDoCrop.Enquadrar(new[] { (1.0, 1.0), (2.0, 2.0) }, -5, -5, -5);
 
             Assert.Equal(new RetanguloDaVista(1, 1, 2, 2), retangulo);
-        }
-
-        [Fact]
-        public void Profundidade_ignora_pontos_atras_da_vista_e_respeita_o_minimo()
-        {
-            Assert.Equal(1.1, EnquadramentoDoCrop.ProfundidadeDistante(new[] { -4.0, 0.3, 1.0 }, folga: 0.1, minimo: 0.5), 6);
-            Assert.Equal(0.5, EnquadramentoDoCrop.ProfundidadeDistante(new[] { -4.0 }, folga: 0.1, minimo: 0.5), 6);
         }
     }
 }
