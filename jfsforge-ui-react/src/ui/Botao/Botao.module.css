@@ -1,6 +1,6 @@
 .botao {
-  height: 36px;
-  padding: 0 16px;
+  height: var(--altura-controle);
+  padding: 0 var(--e-lg);
   border-radius: var(--raio);
   font-weight: 500;
   cursor: pointer;
@@ -19,7 +19,7 @@
 }
 
 .secundario {
-  border: 1px solid var(--borda-forte);
+  border: 1px solid var(--borda-controle);
   background: transparent;
   color: var(--texto-forte);
 }
@@ -44,7 +44,7 @@
   border: none;
   background: transparent;
   color: var(--texto);
-  padding: 0 12px;
+  padding: 0 var(--e-md);
 }
 
 .texto:hover:not(:disabled) {

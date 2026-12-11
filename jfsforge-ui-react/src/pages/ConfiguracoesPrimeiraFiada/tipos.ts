@@ -6,7 +6,6 @@ export type Desempate = "MaisAntiga" | "MaisNova";
 export type ComportamentoForaDoModulo = "FolgaNaPontaLivre" | "DistribuirNasJuntas" | "NaoLancar";
 export type ModoDeOtimizacao = "SoRegra" | "Livre" | "ComLimiar";
 export type DirecaoDaDefasagem = "PorTrecho" | "ParedeInteira";
-export type FluxoDaEdicao = "SelecionarTudoAntes" | "ProcessarACadaClique";
 
 export type CustoDaPeca = {
   NoTrecho: number;
@@ -46,6 +45,7 @@ export type LimitesDoGerador = {
   EspeciaisPorTrecho: number;
   EspeciaisNoMeio: number;
   DefasagemDaSegundaFiadaCm: number;
+  DeslocamentoMaximoDaPecaDeTCm: number;
 };
 
 export type AjustesDaLinha = {
@@ -71,8 +71,9 @@ export type Configuracao = {
   Otimizacao: { Modo: ModoDeOtimizacao; Limiar: number };
   Aberturas: { ConsiderarNaModulacao: boolean; CompensadoresSobJanelas: boolean };
   SegundaFiada: { Direcao: DirecaoDaDefasagem };
-  CompletarFiadas: { AlturaDoBlocoEspecialCm: number; MenorBlocoEspecialCm: number };
-  Edicao: { Fluxo: FluxoDaEdicao; PausaNaEdicaoDeNosSegundos: number };
+  /** Autocompletar: ligado no rodapé da janela do Completar (docs/autocompletar.md). */
+  CompletarFiadas: { AlturaDoBlocoEspecialCm: number; MenorBlocoEspecialCm: number; ConsiderarBlocoDe11: boolean; Autocompletar: boolean };
+  Edicao: { PausaNaEdicaoDeNosSegundos: number };
   Substituicoes: { Revisar: boolean };
   Tolerancias: {
     ParalelismoGraus: number;

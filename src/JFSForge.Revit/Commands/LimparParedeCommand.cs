@@ -3,6 +3,7 @@ using Autodesk.Revit.DB;
 using Autodesk.Revit.UI;
 using JFSForge.Core.PrimeiraFiada.Configuracao;
 using JFSForge.Revit.Application;
+using JFSForge.Revit.Services.Fluxo;
 using JFSForge.Revit.Services.PrimeiraFiada;
 
 namespace JFSForge.Revit.Commands
@@ -65,6 +66,7 @@ namespace JFSForge.Revit.Commands
                 transacao.Start();
                 paredes.Apagar(blocos.DasParedes(idsSelecionados));
                 MarcadorDeParedesForaDoModulo.Desmarcar(documento.ActiveView, paredes.Processadas);
+                RepositorioDoFluxo.Zerar(documento, paredes.Processadas.Select(parede => parede.Parede));
                 transacao.Commit();
             }
 

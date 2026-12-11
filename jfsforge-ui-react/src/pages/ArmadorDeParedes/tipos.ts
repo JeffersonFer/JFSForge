@@ -5,8 +5,11 @@ export type PosicaoDaParede = "externa" | "interna" | "indefinida";
 
 export type ParedeLida = { id: number; nome: string; nivel: string; alturaCm: number; portas: number; janelas: number; posicao: PosicaoDaParede };
 
-/** Cota de uma cinta, medida da base da parede (cm). */
-export type CotaDeCinta = { cm: number; blocos: number[] };
+/**
+ * Cota de uma cinta, medida da base da parede (cm). soNoTrechoExterno: em parede só em parte no perímetro externo, a
+ * cinta fica só nos trechos externos (a barra termina no nó, como num L); desligado, vai na parede inteira.
+ */
+export type CotaDeCinta = { cm: number; blocos: number[]; soNoTrechoExterno: boolean };
 
 export type ResultadoDoCaso = {
   casoId: string;
@@ -83,6 +86,9 @@ export type Regras = {
   transpassePorBitolaCm: Record<string, number>;
 };
 
+/** Altura da fiada quando o Revit não informa (a cinta é chamada um módulo acima do bloco). */
+export const MODULO_PADRAO_CM = 20;
+
 /** Transpasse de cada barra depois da emenda (a sobreposição é o dobro), quando a bitola não tem valor próprio. */
 export const TRANSPASSE_PADRAO_CM = 30;
 
@@ -157,11 +163,12 @@ export type EstadoSalvo = {
 /** Revit → janela. */
 export type MensagemDoRevit =
   /** selecao: paredes do botão "Aço Horizontal Seleção" (null = Geral). */
-  | { tipo: "inicio"; nomeDoProjeto: string; tiposDeAco: string[]; estado: unknown; selecao: number[] | null }
+  /** moduloCm: altura da fiada; a cinta é chamada pela cota um módulo acima do bloco (bloco a 80 cm = cinta de 100). */
+  | { tipo: "inicio"; nomeDoProjeto: string; tiposDeAco: string[]; moduloCm?: number; estado: unknown; selecao: number[] | null }
   | { tipo: "paredes"; casoId: string | null; paredes: ParedeLida[]; doModelo: number[] }
   | { tipo: "paredesConferidas"; atuais: ParedeLida[]; removidas: number[]; novas: ParedeLida[]; doModelo: number[] }
   | { tipo: "paredesDescritas"; paredes: ParedeLida[] }
-  | { tipo: "cintas"; casoId: string; cotas: CotaDeCinta[]; foraDoCaso: number }
+  | { tipo: "cintas"; casoId: string; cotas: Omit<CotaDeCinta, "soNoTrechoExterno">[]; foraDoCaso: number }
   | { tipo: "selecaoCancelada"; casoId: string | null }
   | { tipo: "processado"; resultados: ResultadoDoCaso[] }
   /** paredes: as que foram limpas (as com aço em grupo ficam de fora). */
@@ -174,6 +181,8 @@ export type CasoParaProcessar = {
   nome: string;
   paredes: number[];
   cintasCm: number[];
+  /** As cotas de cintasCm que ficam só no trecho externo. */
+  cintasSoNoTrechoExternoCm: number[];
   referenciaCm: number;
   vergas: { portas: boolean; janelas: boolean; contravergas: boolean };
   marcarCanaleta: boolean;
@@ -190,7 +199,8 @@ export type MensagemParaORevit =
   | { tipo: "selecionarCintas"; casoId: string; paredes: number[]; preSelecionados: number[]; isolamento: IsolamentoDasCintas }
   | { tipo: "mostrar"; ids: number[] }
   | { tipo: "colorir"; casos: { cor: string; paredes: number[] }[] }
-  | { tipo: "processar"; regras: Regras; casos: CasoParaProcessar[] }
+  /** comentario e perimetro: para achar os trechos externos das paredes (cintas só no trecho externo). */
+  | { tipo: "processar"; regras: Regras; casos: CasoParaProcessar[]; comentario: string; perimetro: BaseDoPerimetro }
   /** Apaga o aço horizontal das paredes e põe SP_CANALETA = 0 nos blocos delas. */
   | { tipo: "limpar"; casoId: string | null; paredes: number[] };
 

@@ -4,6 +4,10 @@ using Autodesk.Revit.DB.Structure;
 using Autodesk.Revit.UI;
 using Autodesk.Revit.UI.Selection;
 using JFSForge.Revit.Application;
+using JFSForge.Revit.Domain;
+using JFSForge.Revit.Domain.SelectionFilters;
+using JFSForge.Revit.Services.Elevacoes;
+using JFSForge.Revit.Services.Agrupador;
 
 namespace JFSForge.Revit.Commands
 {
@@ -23,6 +27,22 @@ namespace JFSForge.Revit.Commands
             }
 
             var uiApp = commandData.Application;
+            var uidoc = uiApp.ActiveUIDocument;
+
+            // Sem perguntas: usa as paredes já selecionadas ou pede a seleção direto; Esc sai sem mensagem.
+            // No fim, só aparece mensagem se houver erro.
+            var paredesEscolhidas = ParedesEscolhidas(uidoc);
+            // Uma parede por grupo (como 1ª e 2ª fiada): as outras recebem os recortes pela replicação no OK.
+            if (paredesEscolhidas != null)
+                paredesEscolhidas = PortaoDoAgrupador.ResolverParaFiadas(uidoc, paredesEscolhidas, "Compatibilizar blocos");
+            if (paredesEscolhidas == null)
+                return Result.Cancelled;
+            return Compatibilizar(uiApp, paredesEscolhidas);
+        }
+
+        /// <summary>Compatibilizar sobre paredes já escolhidas: base do botão e da etapa do lote (que replica depois).</summary>
+        internal Result Compatibilizar(UIApplication uiApp, List<Wall> paredesEscolhidas)
+        {
             var app = uiApp.Application;
             var uidoc = uiApp.ActiveUIDocument;
             var doc = uidoc.Document;
@@ -34,38 +54,9 @@ namespace JFSForge.Revit.Commands
                 .Where(fs => _familyNamesBL14.Contains(fs.Name))
                 .ToDictionary(fs => fs.Name, fs => fs);
 
-            TaskDialog compatibilizarBlocos = new TaskDialog("Compatibilizador de Blocos")
-            {
-                MainInstruction = "Compatibilizador de Blocos - DESEJA PROSSEGUIR?",
-                MainContent = "Selecione as paredes. \n" +
-                    "O comando irá verificar as aberturas presentes nas paredes e compatibilizar com os blocos.\n\n" +
-                    "Para muitas paredes selecionadas, o Revit pode aparentar estar 'Não respondendo' durante o processamento — isso é esperado, aguarde a conclusão sem fechar o programa.",
-                CommonButtons = TaskDialogCommonButtons.Yes | TaskDialogCommonButtons.No,
-                DefaultButton = TaskDialogResult.No
-            };
-
-            if (compatibilizarBlocos.Show() != TaskDialogResult.Yes)
-            {
-                TaskDialog.Show("Cancelado", "Operação Cancelada");
-                return Result.Cancelled;
-            }
-
             try
             {
-                //Seleção de paredes
-                List<Parede> paredes;
-                try
-                {
-                    TaskDialog.Show("Procedimento", "Selecione as paredes.");
-                    ElementSelectionFilter wallFilter = new ElementSelectionFilter(e => e is Wall);
-                    paredes = uidoc.Selection.PickObjects(ObjectType.Element, wallFilter, "Selecione as paredes")
-                        .Select(w => new Parede((Wall)doc.GetElement(w), doc)).ToList();
-                }
-                catch (Autodesk.Revit.Exceptions.OperationCanceledException)
-                {
-                    TaskDialog.Show("Cancelado", "Operação Cancelada");
-                    return Result.Cancelled;
-                }
+                List<Parede> paredes = paredesEscolhidas.Select(parede => new Parede(parede, doc)).ToList();
 
                 //Lista de erros
                 List<string> errosProcessamento = new List<string>();
@@ -178,7 +169,7 @@ namespace JFSForge.Revit.Commands
                                             }
                                             catch (Exception exBloco)
                                             {
-                                                errosProcessamento.Add($"Id: {bloco.BlocoFamilyInstance.Id} - Erro ao processar bloco: {exBloco.Message}");
+                                                errosProcessamento.Add($"{NomesDasParedes.De(doc, parede.WallElement.Id)} — bloco {bloco.BlocoFamilyInstance.Id}: {exBloco.Message}");
                                             }
                                         }
 
@@ -189,7 +180,7 @@ namespace JFSForge.Revit.Commands
                                 }
                                 catch (Exception exJanela)
                                 {
-                                    errosProcessamento.Add($"Id: {janela.JanelaFamilyInstance.Id} - Erro ao processar janela: {exJanela.Message}");
+                                    errosProcessamento.Add($"{NomesDasParedes.De(doc, parede.WallElement.Id)} — janela {janela.JanelaFamilyInstance.Id}: {exJanela.Message}");
                                 }
                             }
 
@@ -270,7 +261,7 @@ namespace JFSForge.Revit.Commands
                                             }
                                             catch (Exception exBloco)
                                             {
-                                                errosProcessamento.Add($"Id: {bloco.BlocoFamilyInstance.Id} - Erro ao processar bloco: {exBloco.Message}");
+                                                errosProcessamento.Add($"{NomesDasParedes.De(doc, parede.WallElement.Id)} — bloco {bloco.BlocoFamilyInstance.Id}: {exBloco.Message}");
                                             }
                                         }
 
@@ -281,7 +272,7 @@ namespace JFSForge.Revit.Commands
                                 }
                                 catch (Exception exPorta)
                                 {
-                                    errosProcessamento.Add($"Id: {porta.PortaFamilyInstance.Id} - Erro ao processar porta: {exPorta.Message}");
+                                    errosProcessamento.Add($"{NomesDasParedes.De(doc, parede.WallElement.Id)} — porta {porta.PortaFamilyInstance.Id}: {exPorta.Message}");
                                 }
                             }
 
@@ -289,10 +280,17 @@ namespace JFSForge.Revit.Commands
                         }
                         catch (Exception exParede)
                         {
-                            errosProcessamento.Add($"Id: {parede.Id} - Erro ao processar parede: {exParede.Message}\"");
+                            errosProcessamento.Add($"{NomesDasParedes.De(doc, parede.WallElement.Id)}: {exParede.Message}");
                         }
                     }
 
+                    // G16: compatibilizar feito nas paredes escolhidas (reabre armar).
+                    using (var registro = new Transaction(doc, "Fluxo da parede · compatibilizar"))
+                    {
+                        registro.Start();
+                        JFSForge.Revit.Services.Fluxo.RepositorioDoFluxo.Concluir(doc, paredes.Select(p => p.WallElement), JFSForge.Core.Fluxo.EtapaDaParede.Compatibilizar);
+                        registro.Commit();
+                    }
                     transactionGroup.Assimilate();
 
                     if (errosProcessamento.Count > 0)
@@ -305,10 +303,6 @@ namespace JFSForge.Revit.Commands
                         };
                         resultadoDialog.Show();
                     }
-                    else
-                    {
-                        TaskDialog.Show("Compatibilizador de Blocos - Concluído", "Processamento concluído sem erros.");
-                    }
                 }
             }
             catch (Exception ex)
@@ -320,6 +314,25 @@ namespace JFSForge.Revit.Commands
 
             return Result.Succeeded;
 
+        }
+
+        /// <summary>Paredes já selecionadas; sem seleção, pede direto (Esc ou nada escolhido → null, sem mensagem).</summary>
+        private static List<Wall>? ParedesEscolhidas(UIDocument uidoc)
+        {
+            var doc = uidoc.Document;
+            var selecionadas = uidoc.Selection.GetElementIds().Select(doc.GetElement).OfType<Wall>().ToList();
+            if (selecionadas.Count > 0)
+                return selecionadas;
+            try
+            {
+                var escolhidas = uidoc.Selection.PickObjects(ObjectType.Element, new ElementSelectionFilter(e => e is Wall), "Selecione as paredes para compatibilizar")
+                    .Select(referencia => doc.GetElement(referencia)).OfType<Wall>().ToList();
+                return escolhidas.Count > 0 ? escolhidas : null;
+            }
+            catch (Autodesk.Revit.Exceptions.OperationCanceledException)
+            {
+                return null;
+            }
         }
 
         public void InstanciarBlocoNoCentroDoSolido(Bloco bloco,

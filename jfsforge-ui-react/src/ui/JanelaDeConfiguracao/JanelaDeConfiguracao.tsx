@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactNode } from "react";
+import { ParedeAnimada } from "../ParedeAnimada/ParedeAnimada";
 import styles from "./JanelaDeConfiguracao.module.css";
 
 export type ItemDeNavegacao<T extends string> = {
@@ -35,6 +36,8 @@ type Props<T extends string> = {
   /** Legenda da marca "alterado" no pé da navegação. */
   legendaDoAlterado?: string;
   estado: EstadoDoRodape;
+  /** Quando um processo está rodando: mostra a parede assentando + este texto no rodapé, no lugar do estado. */
+  ocupado?: string;
   /** Botões do rodapé, da esquerda para a direita (o principal por último). */
   acoes: ReactNode;
   /** Diálogos e notificações, por cima de tudo. */
@@ -102,7 +105,14 @@ export function JanelaDeConfiguracao<T extends string>(props: Props<T>) {
       </div>
 
       <footer className={styles.rodape}>
-        <span className={`${styles.estado} ${styles[props.estado.tom]}`}>{props.estado.texto}</span>
+        {props.ocupado ? (
+          <span className={styles.ocupado}>
+            <ParedeAnimada compacta />
+            {props.ocupado}
+          </span>
+        ) : (
+          <span className={`${styles.estado} ${styles[props.estado.tom]}`}>{props.estado.texto}</span>
+        )}
         <div className={styles.acoes}>{props.acoes}</div>
       </footer>
 
@@ -111,13 +121,26 @@ export function JanelaDeConfiguracao<T extends string>(props: Props<T>) {
   );
 }
 
-/** Tela de espera enquanto os dados chegam do Revit. */
+/** Tela de espera enquanto os dados chegam do Revit: só a mensagem (sem parede). */
 export function JanelaCarregando({ texto }: { texto: string }) {
   return (
     <div className={`temaJfs ${styles.janela}`}>
       <div className={styles.carregando}>
-        <span className={styles.giro} aria-hidden />
-        {texto}
+        <span className={styles.textoCarregando}>{texto}</span>
+      </div>
+    </div>
+  );
+}
+
+/** Tela de erro quando a leitura inicial do Revit falha — no lugar de ficar preso no carregamento. */
+export function JanelaErro({ titulo, detalhe }: { titulo: string; detalhe?: string }) {
+  return (
+    <div className={`temaJfs ${styles.janela}`}>
+      <div className={styles.carregando}>
+        <div className={styles.blocoErro}>
+          <span className={styles.erroTitulo}>{titulo}</span>
+          {detalhe ? <span className={styles.erroDetalhe}>{detalhe}</span> : null}
+        </div>
       </div>
     </div>
   );

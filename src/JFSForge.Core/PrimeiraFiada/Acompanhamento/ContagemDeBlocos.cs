@@ -14,9 +14,5 @@ namespace JFSForge.Core.PrimeiraFiada.Acompanhamento
 
         /// <summary>Área de parede, aço e graute do pavimento (nulo nos registros gravados antes das taxas).</summary>
         public AlvenariaDoRegistro? Alvenaria { get; set; }
-
-        /// <summary>Soma de todos os blocos de uma linha (ou 0 se a linha não tem registro).</summary>
-        public int TotalDaLinha(string linhaId)
-            => PorLinha.TryGetValue(linhaId, out var porComprimento) ? porComprimento.Values.Sum() : 0;
     }
 }

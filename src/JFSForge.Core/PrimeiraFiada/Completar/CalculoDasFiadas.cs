@@ -76,7 +76,8 @@ namespace JFSForge.Core.PrimeiraFiada.Completar
                 return new CalculoDasFiadas(alturaDaParedeCm, alturaDaFiada, inteiras, sobra, null, problema);
             }
 
-            var ehBlocoDe11 = Math.Abs(alturaDoBloco - opcoes.AlturaDoBlocoEspecialCm) <= ToleranciaDoBlocoDe11Cm;
+            // Sem o bloco de 11 (config), mesmo uma sobra de 11 cm vira bloco cortado.
+            var ehBlocoDe11 = opcoes.ConsiderarBlocoDe11 && Math.Abs(alturaDoBloco - opcoes.AlturaDoBlocoEspecialCm) <= ToleranciaDoBlocoDe11Cm;
             return new CalculoDasFiadas(alturaDaParedeCm, alturaDaFiada, inteiras, sobra, new FiadaEspecial(alturaDoBloco, ehBlocoDe11), null);
         }
 

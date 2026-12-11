@@ -1,6 +1,9 @@
 using Autodesk.Revit.DB;
 using Autodesk.Revit.UI;
+using JFSForge.Core.Fluxo;
 using JFSForge.Core.PrimeiraFiada.Configuracao;
+using JFSForge.Revit.Services.Agrupador;
+using JFSForge.Revit.Services.Fluxo;
 
 namespace JFSForge.Revit.Services.PrimeiraFiada
 {
@@ -35,7 +38,18 @@ namespace JFSForge.Revit.Services.PrimeiraFiada
                 }
 
                 var avisos = new List<string>(configuracaoCarregada.Avisos);
-                ordem = TirarAsPuladas(documentoDaInterface, ordem, configuracao, titulo, avisos, out var cancelado);
+                // Grupos (10/12): uma parede por grupo, na ordem escolhida; cada uma vê os nós das cópias e o grupo é replicado na
+                // hora (como no automático), sem editor de grupos.
+                var familiaDe = LancamentoAutomatico.Familias(documento, configuracao);
+                var bloqueadas = ordem.Select(parede => familiaDe(parede)).OfType<FamiliaLida>().Where(f => f.Avaliada.Bloqueada).Distinct().ToList();
+                if (bloqueadas.Count > 0)
+                {
+                    grupo.RollBack();
+                    PortaoDoAgrupador.AvisarBloqueio(documentoDaInterface, bloqueadas, titulo);
+                    return Result.Cancelled;
+                }
+                var unidades = LancamentoAutomatico.Ordenar(ordem, familiaDe, gruposMaioresPrimeiro: false);
+                ordem = TirarAsPuladas(documentoDaInterface, unidades.Select(unidade => unidade.Parede).ToList(), configuracao, titulo, avisos, out var cancelado);
                 if (cancelado || ordem.Count == 0)
                 {
                     grupo.RollBack();
@@ -44,23 +58,47 @@ namespace JFSForge.Revit.Services.PrimeiraFiada
                     return Result.Cancelled;
                 }
 
-                var resultados = ordem
-                    .Select(parede => ParedesEmSequencia.ProcessarEPintar(documentoDaInterface, parede, configuracao, FiadasDaEdicao.Primeira, cores, avisarSegundaAntiga: false))
-                    .ToList();
+                var unidadePorParede = unidades.ToDictionary(unidade => unidade.Parede.Id);
+                var resultados = new List<ResultadoDaEdicaoDaParede>();
+                var replicadas = new List<Wall>();
+                foreach (var parede in ordem)
+                {
+                    var unidade = unidadePorParede[parede.Id];
+                    var copias = LancamentoAutomatico.Copias(unidade);
+                    // Só a 1ª parede por parede; a 2ª vem no fim, de todas juntas (ficou ótima com portas e janelas).
+                    var resultado = ParedesEmSequencia.ProcessarEPintar(documentoDaInterface, parede, configuracao,
+                        FiadasDaEdicao.Primeira, cores, avisarSegundaAntiga: false, copias);
+                    resultados.Add(resultado);
+                    if (resultado.Erro == null)
+                        replicadas.AddRange(LancamentoAutomatico.ReplicarNaHora(documento, unidade, copias, configuracao, avisos));
+                }
                 ParedesEmSequencia.RestaurarCores(documento, cores, resultados, primeiraFoiRefeita: true);
-
-                // Direto: mantém a 1ª e, se pedido, lança a 2ª definitiva defasada sobre ela.
-                var resultadoDaSegunda = incluirSegunda
-                    ? RelancamentoDasFiadas.SegundaSobreAsLancadas(documento, ParedesLancadas(resultados), configuracao)
+                RegistrarEtapa(documento, ParedesLancadas(resultados).Concat(replicadas).ToList());
+                var idsLancados = ParedesLancadas(resultados).Select(parede => parede.Id).ToHashSet();
+                string? resultadoDaSegunda = incluirSegunda
+                    ? LancamentoAutomatico.SegundaDeTodasEReplicar(documento,
+                        ordem.Where(parede => idsLancados.Contains(parede.Id)).Select(parede => unidadePorParede[parede.Id]).ToList(), configuracao, avisos)
                     : null;
+                if (replicadas.Count > 0)
+                    avisos.Add($"{replicadas.Count} cópia(s) de grupo receberam os blocos na hora.");
 
                 grupo.Assimilate();
 
                 MostrarResumo(titulo, resultados, avisos, resultadoDaSegunda);
+                // Fluxo por lote: as paredes lançadas viram o lote da colmeia (docs/fluxo-por-lote.md).
+                var lancadasIds = ParedesLancadas(resultados).Select(parede => parede.Id).ToHashSet();
+                var semLote = SessaoDoLote.Iniciar(documentoDaInterface.Application,
+                    ordem.Where(parede => lancadasIds.Contains(parede.Id)).Select(parede => unidadePorParede[parede.Id]));
+                if (semLote != null)
+                    TaskDialog.Show(titulo, semLote);
 
                 var paredesLancadas = ParedesDoComando.TentarLer(documento, ParedesLancadas(resultados), configuracao, out _);
                 if (paredesLancadas != null)
                     RevisorDeSubstituicoes.Revisar(documentoDaInterface, paredesLancadas, configuracao, configuracao.AlturaDaFiadaCm);
+                if (!incluirSegunda)
+                    FiadasMudaram.Primeira(documentoDaInterface.Application, documento, ParedesLancadas(resultados).Concat(replicadas));
+                else
+                    FiadasMudaram.PrimeiraESegunda(documentoDaInterface.Application, documento, ParedesLancadas(resultados).Concat(replicadas));
 
                 return Result.Succeeded;
             }
@@ -94,6 +132,17 @@ namespace JFSForge.Revit.Services.PrimeiraFiada
 
             var lidas = paredes.Processadas.Where(parede => !puladas.Contains(parede.Eixo.Id)).Select(parede => parede.Parede.Id).ToHashSet();
             return ordem.Where(parede => lidas.Contains(parede.Id)).ToList();
+        }
+
+        /// <summary>G16: as paredes lançadas ficam com a etapa fiadas feita (e as seguintes reabertas).</summary>
+        private static void RegistrarEtapa(Document documento, List<Wall> lancadas)
+        {
+            if (lancadas.Count == 0)
+                return;
+            using var transacao = new Transaction(documento, "Fluxo da parede · fiadas");
+            transacao.Start();
+            RepositorioDoFluxo.Concluir(documento, lancadas, EtapaDaParede.Fiadas);
+            transacao.Commit();
         }
 
         /// <summary>As paredes que foram lançadas sem erro, na ordem.</summary>

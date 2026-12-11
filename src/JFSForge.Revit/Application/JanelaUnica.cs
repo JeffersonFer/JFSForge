@@ -48,6 +48,16 @@ namespace JFSForge.Revit.Application
         /// </param>
         public Result Mostrar(ExternalCommandData dados, ref string message, Func<IntPtr, THandler, ExternalEvent, ReactWindow> criar)
         {
+            var resultado = Mostrar(dados.Application, criar, out var erro);
+            if (erro != null)
+                message = erro;
+            return resultado;
+        }
+
+        /// <summary>O mesmo, fora de um comando (ex.: a colmeia do lote, no contexto de um evento externo).</summary>
+        public Result Mostrar(UIApplication aplicacao, Func<IntPtr, THandler, ExternalEvent, ReactWindow> criar, out string? erro)
+        {
+            erro = null;
             if (!ControleExpiracao.EstaValido())
             {
                 TaskDialog.Show("JFS Forge - Versão Expirada", ControleExpiracao.ObterMensagemExpiracao());
@@ -64,7 +74,7 @@ namespace JFSForge.Revit.Application
             {
                 var handler = new THandler();
                 var evento = ExternalEvent.Create(handler);
-                var janela = criar(dados.Application.MainWindowHandle, handler, evento);
+                var janela = criar(aplicacao.MainWindowHandle, handler, evento);
 
                 handler.Janela = janela;
                 janela.Closed += (_, _) =>
@@ -88,7 +98,7 @@ namespace JFSForge.Revit.Application
             catch (Exception ex)
             {
                 _aberta = null;
-                message = ex.Message;
+                erro = ex.Message;
                 TaskDialog.Show("JFS Forge - Erro", $"Não foi possível abrir {_nomeDaFerramenta}:\n{ex.Message}");
                 return Result.Failed;
             }

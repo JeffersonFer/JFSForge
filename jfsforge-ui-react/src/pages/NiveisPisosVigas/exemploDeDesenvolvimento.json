@@ -1,0 +1,167 @@
+{
+  "tipo": "estado",
+  "projeto": "Edifício Exemplo",
+  "vista": {
+    "nome": "Planta de forma - Térreo",
+    "aceitaCotas": true
+  },
+  "quantasVistas": {
+    "plantas": 12,
+    "elevacoes": 4,
+    "cortes": 6,
+    "vistas3D": 2
+  },
+  "tiposDeCota": [
+    {
+      "id": 101,
+      "nome": "Cota de nível: Alvo"
+    },
+    {
+      "id": 102,
+      "nome": "Cota de nível: Triângulo preenchido"
+    }
+  ],
+  "config": {
+    "referencia": "pontoBase",
+    "precisaoMm": 10,
+    "incluirPisos": true,
+    "incluirVigas": true,
+    "comentarioDasVigas": "Viga de concreto",
+    "vistasDosFiltros": {
+      "plantas": true,
+      "elevacoes": true,
+      "cortes": true,
+      "vistas3D": true
+    },
+    "tipoDeCotaDosPisos": null,
+    "tipoDeCotaDasVigas": null,
+    "cores": {},
+    "coresPreferenciais": [
+      "#E6194B",
+      "#8000FF",
+      "#FFBF00",
+      "#A4A500",
+      "#7FA300",
+      "#7FBFFF",
+      "#7F7F3F",
+      "#FF8080",
+      "#3CB44B",
+      "#4363D8",
+      "#F58231",
+      "#911EB4",
+      "#42D4F4",
+      "#F032E6",
+      "#BFEF45",
+      "#469990",
+      "#9A6324",
+      "#FFE119",
+      "#800000"
+    ],
+    "legenda": {
+      "nome": "LEGENDA DE NÍVEIS",
+      "titulo": "NÍVEIS DE PISOS E VIGAS",
+      "forma": "retangulo",
+      "tipoDeTextoDoTitulo": null,
+      "tipoDeTextoDosNiveis": null,
+      "linhaDaBorda": null
+    },
+    "naoColorir": []
+  },
+  "configGravada": true,
+  "niveis": [
+    {
+      "cotaMm": 6000,
+      "rotulo": "+6,000",
+      "pisos": 3,
+      "vigas": 18,
+      "cor": "#E6194B"
+    },
+    {
+      "cotaMm": 3000,
+      "rotulo": "+3,000",
+      "pisos": 4,
+      "vigas": 22,
+      "cor": "#8000FF"
+    },
+    {
+      "cotaMm": 2850,
+      "rotulo": "+2,850",
+      "pisos": 1,
+      "vigas": 2,
+      "cor": "#FFBF00"
+    },
+    {
+      "cotaMm": 0,
+      "rotulo": "±0,000",
+      "pisos": 2,
+      "vigas": 0,
+      "cor": "#A4A500"
+    },
+    {
+      "cotaMm": -150,
+      "rotulo": "-0,150",
+      "pisos": 0,
+      "vigas": 9,
+      "cor": "#7FA300"
+    }
+  ],
+  "tiposDeTexto": [
+    {
+      "id": 201,
+      "nome": "2.5mm Arial"
+    },
+    {
+      "id": 202,
+      "nome": "3.5mm Arial Negrito"
+    },
+    {
+      "id": 203,
+      "nome": "5mm Arial Negrito"
+    }
+  ],
+  "coresDeFabrica": [
+    "#E6194B",
+    "#8000FF",
+    "#FFBF00",
+    "#A4A500",
+    "#7FA300",
+    "#7FBFFF",
+    "#7F7F3F",
+    "#FF8080",
+    "#3CB44B",
+    "#4363D8",
+    "#F58231",
+    "#911EB4",
+    "#42D4F4",
+    "#F032E6",
+    "#BFEF45",
+    "#469990",
+    "#9A6324",
+    "#FFE119",
+    "#800000"
+  ],
+  "linhasDaBorda": [
+    {
+      "id": 301,
+      "nome": "<Linhas invisíveis>"
+    },
+    {
+      "id": 302,
+      "nome": "Linhas finas"
+    },
+    {
+      "id": 303,
+      "nome": "Linhas médias"
+    },
+    {
+      "id": 304,
+      "nome": "Linhas largas"
+    }
+  ],
+  "linhaPadraoDaBorda": 303,
+  "legenda": {
+    "nome": "LEGENDA DE NÍVEIS",
+    "existe": true,
+    "problema": null
+  }
+}

@@ -1,0 +1,188 @@
+/* Só o que é desta tela; o visual comum vem de src/ui. */
+
+.vazio {
+  padding: 18px 4px;
+  text-align: center;
+  color: var(--texto-fraco);
+  font-size: var(--fonte-sec);
+}
+
+.cota {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.numero {
+  font-variant-numeric: tabular-nums;
+}
+
+.zero {
+  color: var(--texto-fraco);
+}
+
+.opcoes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-md);
+  padding: var(--e-sm) var(--e-lg) var(--e-md);
+}
+
+.opcao {
+  display: flex;
+  align-items: center;
+  gap: var(--e-md);
+  font-size: var(--fonte-sec);
+}
+
+.opcaoDesligada {
+  color: var(--texto-fraco);
+}
+
+.motivo {
+  font-size: var(--fonte-cap);
+  color: var(--atencao);
+}
+
+/* ----- Cores preferenciais ----- */
+
+.paleta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e-md);
+  padding: var(--e-sm) var(--e-lg) var(--e-md);
+}
+
+.corPreferencial {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.ordemDaCor {
+  font-size: var(--fonte-micro);
+  color: var(--texto-fraco);
+  font-variant-numeric: tabular-nums;
+}
+
+.amostraGrande {
+  position: relative;
+  display: block;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--raio);
+  border: 1px solid var(--borda-forte);
+  padding: 0;
+  cursor: pointer;
+}
+
+.amostraEmEdicao {
+  outline: 2px solid var(--foco);
+  outline-offset: 2px;
+}
+
+.editorDaPreferencial {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 12px;
+  padding: 10px;
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+}
+
+.acoesDaCor {
+  display: flex;
+  gap: 2px;
+}
+
+.acoesDaCor button,
+.acrescentarCor {
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  color: var(--texto-fraco);
+  cursor: pointer;
+  font-size: var(--fonte-cap);
+  line-height: 1;
+  padding: 2px 5px;
+}
+
+.acoesDaCor button:hover:not(:disabled) {
+  color: var(--texto-forte);
+  border-color: var(--borda);
+}
+
+.acoesDaCor button:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.acrescentarCor {
+  width: 40px;
+  height: 40px;
+  margin-top: 18px;
+  border: 1px dashed var(--borda-forte);
+  font-size: 18px;
+}
+
+.acrescentarCor:hover {
+  color: var(--destaque-texto);
+  border-color: var(--destaque-borda);
+}
+
+.rodapeDasCores {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--e-md);
+  padding: 0 var(--e-lg) var(--e-md);
+}
+
+.resumoDasCores {
+  font-size: var(--fonte-cap);
+  color: var(--texto-fraco);
+}
+
+/* ----- Prévia da legenda (fundo claro, como no papel) ----- */
+
+.previa {
+  margin: var(--e-sm) var(--e-lg) var(--e-md);
+  padding: 16px 20px;
+  background: #fff;
+  color: #111;
+  border-radius: var(--raio);
+  font-family: Arial, sans-serif;
+  font-size: 12px;
+}
+
+.previa .vazio {
+  color: #777;
+}
+
+.previaTitulo {
+  font-weight: 700;
+  font-size: 14px;
+  margin-bottom: 12px;
+}
+
+.previaLinha {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+  white-space: pre;
+}
+
+.previaRetangulo {
+  display: inline-block;
+  width: 34px;
+  height: 14px;
+}
+
+.previaCirculo {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+}

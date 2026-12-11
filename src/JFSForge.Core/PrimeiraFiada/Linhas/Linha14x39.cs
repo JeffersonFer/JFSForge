@@ -115,6 +115,7 @@ namespace JFSForge.Core.PrimeiraFiada.Linhas
             EspeciaisPorTrecho = 4,
             EspeciaisNoMeio = 2,
             DefasagemDaSegundaFiadaCm = 20,
+            DeslocamentoMaximoDaPecaDeTCm = 20,      // o 54 ainda cobre a parede do T (20 + 14 + 20)
         };
 
         public static LinhaDeBlocos Criar() => new LinhaDeBlocos(

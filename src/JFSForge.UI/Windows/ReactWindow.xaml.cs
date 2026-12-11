@@ -64,6 +64,9 @@ public partial class ReactWindow : Window
         var ambiente = await CoreWebView2Environment.CreateAsync(null, pastaDeDados);
         await WebView.EnsureCoreWebView2Async(ambiente);
 
+        // Fundo do controle no navy do design system: mata o flash branco antes da página pintar.
+        WebView.DefaultBackgroundColor = System.Drawing.Color.FromArgb(0x16, 0x17, 0x1D);
+
         var assemblyFolder = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location);
         var pastaBase = Path.Combine(assemblyFolder!, "WebUI");
 
@@ -76,6 +79,14 @@ public partial class ReactWindow : Window
         {
             try
             {
+                // "interface-pronta" é só o sinal de carregamento (a React pintou): esconde o overlay e não repassa.
+                // Qualquer outra mensagem (inclusive "pronto", que é de negócio) SEGUE para o handler normal.
+                if (EhInterfacePronta(e.WebMessageAsJson))
+                {
+                    EsconderOverlay();
+                    return;
+                }
+
                 MensagemRecebida?.Invoke(e.WebMessageAsJson);
             }
             catch (Exception ex)
@@ -89,6 +100,38 @@ public partial class ReactWindow : Window
         };
 
         WebView.CoreWebView2.Navigate($"https://appassets/{paginaHtml}");
+
+        // Rede de segurança: se o "pronto" nunca chegar (bundle antigo), o overlay não pode travar.
+        var destravar = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };
+        destravar.Tick += (s, e) => { destravar.Stop(); EsconderOverlay(); };
+        destravar.Start();
+    }
+
+    /// <summary>Esconde o overlay de carregamento nativo (idempotente; sempre na thread de UI).</summary>
+    private void EsconderOverlay()
+    {
+        if (Overlay.Visibility != Visibility.Collapsed)
+            Overlay.Visibility = Visibility.Collapsed;
+    }
+
+    /// <summary>
+    /// A App React manda <c>{ "tipo": "interface-pronta" }</c> no primeiro paint — sinal só de carregamento.
+    /// NÃO confundir com <c>"pronto"</c>, que é mensagem de negócio (várias ferramentas pedem os dados com ela).
+    /// </summary>
+    private static bool EhInterfacePronta(string json)
+    {
+        try
+        {
+            using var doc = System.Text.Json.JsonDocument.Parse(json);
+            return doc.RootElement.ValueKind == System.Text.Json.JsonValueKind.Object
+                && doc.RootElement.TryGetProperty("tipo", out var tipo)
+                && tipo.ValueKind == System.Text.Json.JsonValueKind.String
+                && tipo.GetString() == "interface-pronta";
+        }
+        catch
+        {
+            return false;
+        }
     }
 
     /// <summary>

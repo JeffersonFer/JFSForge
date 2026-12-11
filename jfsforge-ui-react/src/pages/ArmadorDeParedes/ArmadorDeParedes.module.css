@@ -36,7 +36,7 @@
 
 .numeroDoCard {
   color: var(--texto-fraco);
-  font-weight: 600;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
 
@@ -52,7 +52,7 @@
   background: transparent;
   color: var(--texto-forte);
   font: inherit;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .nomeDoCard:hover {
@@ -110,7 +110,7 @@
   background: transparent;
   color: var(--texto-fraco);
   font: inherit;
-  font-size: 12px;
+  font-size: var(--fonte-cap);
   cursor: pointer;
 }
 
@@ -139,7 +139,7 @@
   justify-content: space-between;
   gap: 12px;
   padding: 12px 20px;
-  border-top: 1px solid var(--borda);
+  border-top: var(--borda-fina) solid var(--borda);
   background: var(--superficie-elevada);
 }
 
@@ -149,7 +149,7 @@
   gap: 8px;
   flex: 1;
   min-width: 0;
-  font-size: 12px;
+  font-size: var(--fonte-cap);
   color: var(--texto);
 }
 
@@ -176,7 +176,7 @@
 }
 
 .dicaDaBarra {
-  font-size: 12px;
+  font-size: var(--fonte-cap);
   color: var(--texto-fraco);
 }
 
@@ -194,4 +194,37 @@
   font-size: inherit;
   text-decoration: underline;
   cursor: pointer;
+}
+
+/* "só externo" / "inteira" dentro do chip da cinta: clique troca. */
+.marcaDaCinta {
+  height: 18px;
+  padding: 0 7px;
+  border: 1px solid var(--borda);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--texto-fraco);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.marcaDaCintaLigada {
+  border-color: var(--destaque-borda);
+  background: var(--destaque);
+  color: var(--texto-sobre-destaque, #0b1a14);
+}
+
+.marcaDaCinta:hover:not(:disabled) {
+  border-color: var(--texto-forte);
+}
+
+.marcaDaCinta:focus-visible {
+  outline: none;
+  box-shadow: var(--foco);
+}
+
+.marcaDaCinta:disabled {
+  cursor: default;
+  opacity: 0.6;
 }

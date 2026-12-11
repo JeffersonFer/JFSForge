@@ -12,6 +12,8 @@ type Props = {
   ocupado: Ocupado;
   configuracaoOk: boolean;
   referenciaPadraoCm: number;
+  /** Altura da fiada: a cinta aparece pela cota um módulo acima do bloco escolhido. */
+  moduloCm: number;
   alterar: (patch: Partial<Caso>) => void;
   trocarCor: () => void;
   /** Sem ele (modo Seleção), as paredes do caso não mudam por aqui. */
@@ -91,6 +93,7 @@ export function CardDoCaso(props: Props) {
         explicacao={<>
           <p>Selecione um bloco de cada cinta de amarração (um por altura basta), numa vista 3D com os blocos de uma parede do caso (muda em Configurações › Seleção no Revit). A cota é medida da base da parede, então serve para todos os pavimentos do caso.</p>
           <p>Cada cota vira uma linha de aço horizontal em todas as paredes do caso, cortada nas aberturas e com dobras nos encontros.</p>
+          <p><strong>só externo / inteira</strong> (clique para trocar): em parede que está só em parte no perímetro externo, a cinta “só externo” fica apenas no trecho externo (a barra termina no encontro e dobra como num L); “inteira” vai na parede toda. Nas outras paredes não muda nada.</p>
         </>}
         apagado={!temParedes}
         dica={caso.blocosForaDoCaso > 0 ? `${contar(caso.blocosForaDoCaso, "bloco")} fora das paredes do caso, ignorado(s)` : undefined}
@@ -98,9 +101,15 @@ export function CardDoCaso(props: Props) {
         {temCintas && (
           <span className={styles.chips}>
             {caso.cintas.map((cota) => (
-              <span key={cota.cm} className={styles.chip} title={`${contar(cota.blocos.length, "bloco")} nessa altura`}>
-                {formatar(cota.cm)} cm
-                <BotaoIcone tom="perigo" pequeno rotulo={`Tirar a cinta a ${formatar(cota.cm)} cm`} disabled={travado}
+              <span key={cota.cm} className={styles.chip} title={`${contar(cota.blocos.length, "bloco")} a ${formatar(cota.cm)} cm (cinta chamada um módulo acima)`}>
+                {formatar(cota.cm + props.moduloCm)} cm
+                <button type="button" className={`${styles.marcaDaCinta} ${cota.soNoTrechoExterno ? styles.marcaDaCintaLigada : ""}`}
+                  aria-pressed={cota.soNoTrechoExterno} disabled={travado}
+                  title={cota.soNoTrechoExterno ? "Só no trecho externo das paredes parcialmente externas. Clique para a parede inteira." : "Parede inteira. Clique para só no trecho externo."}
+                  onClick={() => props.alterar({ cintas: caso.cintas.map((c) => (c === cota ? { ...c, soNoTrechoExterno: !c.soNoTrechoExterno } : c)) })}>
+                  {cota.soNoTrechoExterno ? "só externo" : "inteira"}
+                </button>
+                <BotaoIcone tom="perigo" pequeno rotulo={`Tirar a cinta a ${formatar(cota.cm + props.moduloCm)} cm`} disabled={travado}
                   onClick={() => props.alterar({ cintas: caso.cintas.filter((c) => c !== cota) })}>×</BotaoIcone>
               </span>
             ))}

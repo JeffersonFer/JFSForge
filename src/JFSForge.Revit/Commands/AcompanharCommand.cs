@@ -36,6 +36,8 @@ namespace JFSForge.Revit.Commands
                 case "carregar":
                 case "atualizar":
                 case "limpar":
+                case "lerParede":
+                case "lerParedes":
                     handler.Acao = tipo;
                     break;
                 case "alternarUso":
@@ -44,6 +46,20 @@ namespace JFSForge.Revit.Commands
                     handler.Comprimento = raiz.GetProperty("comprimento").GetInt32();
                     handler.Campo = raiz.GetProperty("campo").GetString();
                     handler.Ligado = raiz.GetProperty("ligado").GetBoolean();
+                    break;
+                case "configAberturas":
+                    handler.Acao = tipo;
+                    handler.Campo = raiz.GetProperty("campo").GetString();
+                    handler.Ligado = raiz.GetProperty("ligado").GetBoolean();
+                    break;
+                case "configDeslocamentoDoT":
+                    handler.Acao = tipo;
+                    handler.Linha = raiz.GetProperty("linha").GetString();
+                    handler.Valor = raiz.GetProperty("valor").GetDouble();
+                    break;
+                case "abrirLeitura":
+                    handler.Acao = tipo;
+                    handler.Arquivo = raiz.GetProperty("arquivo").GetString();
                     break;
                 default:
                     return;

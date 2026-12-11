@@ -41,9 +41,13 @@ namespace JFSForge.Core.PrimeiraFiada.Nos
         /// <summary>Portas e janelas da parede (D17), em ordem do início para o fim.</summary>
         public IReadOnlyList<AberturaNaParede> Aberturas { get; private init; } = Array.Empty<AberturaNaParede>();
 
+        /// <summary>Como a parede é citada nas mensagens ao usuário: o nome da elevação dela (a camada Revit preenche).</summary>
+        public string Nome { get => _nome ?? $"Parede {Id}"; init => _nome = value; }
+        private readonly string? _nome;
+
         /// <summary>O mesmo eixo com estas aberturas (ordenadas pelo início).</summary>
         public EixoDeParede ComAberturas(IEnumerable<AberturaNaParede> aberturas)
-            => new(Id, Inicio, Fim, EspessuraCm, Ordem) { Aberturas = aberturas.OrderBy(abertura => abertura.InicioCm).ToList() };
+            => new(Id, Inicio, Fim, EspessuraCm, Ordem) { Aberturas = aberturas.OrderBy(abertura => abertura.InicioCm).ToList(), Nome = Nome };
 
         public double ComprimentoCm => Inicio.DistanciaAte(Fim);
 

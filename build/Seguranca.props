@@ -1,0 +1,103 @@
+<Project>
+
+  <!--
+    ============================================================================================================
+    INTERRUPTORES DE SEGURANÇA DO JFS FORGE — o ÚNICO lugar onde se liga/desliga cada trava.
+    ============================================================================================================
+
+    Cada interruptor é independente (true/false). Valores abaixo são os PADRÕES por configuração; para mudar:
+      - em todo build: edite o padrão aqui;
+      - num build só: passe na linha de comando, que sempre vence:
+            dotnet build src/JFSForge.Revit -c "Release R25" -p:Platform=x64 -p:TravaRelogio=false
+
+    | Interruptor           | O que faz                                                         | Release | Debug |
+    |=======================|===================================================================|=========|=======|
+    | TravaDataFixa         | Camada 0 — bloqueia depois de ControleExpiracao.DataExpiracao     |   on    |  on   |
+    | TravaVerificacaoCore  | Camada 6 — 2ª checagem da data, dentro do Core (ofuscado)         |   on    |  off  |
+    | TravaRedundancia      | Camada 1 — bloqueia se apagarem uma cópia do estado               |   on    |  off  |
+    | TravaProtecao         | Camada 2 — estado cifrado (DPAPI) + selado (HMAC)                 |   on    |  off  |
+    | TravaImpressao        | Camada 3 — selo do estado amarrado a esta máquina                 |   on    |  off  |
+    | TravaRelogio          | Camada 4 — bloqueia relógio atrasado (UTC, com tolerância)        |   on    |  off  |
+    | HonrarLicenca         | Camada 5 — licença assinada válida libera acima do trial          |   on    |  off  |
+    | FimDeTeste            | ao vencer por data, o ajudante desinstala o plugin                |   on    |  off  |
+    | Diagnostico           | código de suporte no aviso + %ProgramData%\JFSForge\diagnostico.log |   on    |  on   |
+    | Ofuscacao             | ofusca a saída com ConfuserEx2 (ver obfuscation/README.md)        |   on    |  off  |
+
+    Atalhos:
+      -p:SemTravas=true     desliga TODAS as travas (+ licença e fim-de-teste). NÃO mexe na ofuscação
+                            → "só ofuscação" = Release com -p:SemTravas=true.
+      -p:SemOfuscacao=true  desliga só a ofuscação.
+    Um interruptor passado explicitamente vence o atalho (ex.: -p:SemTravas=true -p:TravaDataFixa=true = só a data).
+
+    Códigos de suporte (aparecem no aviso de bloqueio quando Diagnostico=true):
+      JF-10 data fixa vencida · JF-20 checagem no Core · JF-31 cópia do estado apagada · JF-41 relógio atrasado
+
+    Cada interruptor vira um símbolo de compilação (TRAVA_DATA_FIXA, …), lido SÓ por
+    src/JFSForge.Revit/Application/Seguranca/PoliticaAtual.cs. Nenhum outro arquivo tem #if de segurança.
+  -->
+
+  <PropertyGroup>
+    <_SegurancaPropsImportado>true</_SegurancaPropsImportado>
+    <_SegurancaRelease>false</_SegurancaRelease>
+    <_SegurancaRelease Condition="$(Configuration.Contains('Release'))">true</_SegurancaRelease>
+  </PropertyGroup>
+
+  <!-- Atalho: sem travas (o -p: explícito de um interruptor ainda vence, por ser propriedade global). -->
+  <PropertyGroup Condition="'$(SemTravas)' == 'true'">
+    <TravaDataFixa>false</TravaDataFixa>
+    <TravaVerificacaoCore>false</TravaVerificacaoCore>
+    <TravaRedundancia>false</TravaRedundancia>
+    <TravaProtecao>false</TravaProtecao>
+    <TravaImpressao>false</TravaImpressao>
+    <TravaRelogio>false</TravaRelogio>
+    <HonrarLicenca>false</HonrarLicenca>
+    <FimDeTeste>false</FimDeTeste>
+  </PropertyGroup>
+
+  <!-- Atalho: sem ofuscação. -->
+  <PropertyGroup Condition="'$(SemOfuscacao)' == 'true'">
+    <Ofuscacao>false</Ofuscacao>
+  </PropertyGroup>
+
+  <!-- Padrões do Release (só preenche o que ainda não foi definido). -->
+  <PropertyGroup Condition="'$(_SegurancaRelease)' == 'true'">
+    <TravaDataFixa Condition="'$(TravaDataFixa)' == ''">true</TravaDataFixa>
+    <TravaVerificacaoCore Condition="'$(TravaVerificacaoCore)' == ''">true</TravaVerificacaoCore>
+    <TravaRedundancia Condition="'$(TravaRedundancia)' == ''">true</TravaRedundancia>
+    <TravaProtecao Condition="'$(TravaProtecao)' == ''">true</TravaProtecao>
+    <TravaImpressao Condition="'$(TravaImpressao)' == ''">true</TravaImpressao>
+    <TravaRelogio Condition="'$(TravaRelogio)' == ''">true</TravaRelogio>
+    <HonrarLicenca Condition="'$(HonrarLicenca)' == ''">true</HonrarLicenca>
+    <FimDeTeste Condition="'$(FimDeTeste)' == ''">true</FimDeTeste>
+    <Diagnostico Condition="'$(Diagnostico)' == ''">true</Diagnostico>
+    <Ofuscacao Condition="'$(Ofuscacao)' == ''">true</Ofuscacao>
+  </PropertyGroup>
+
+  <!-- Padrões do Debug (comportamento de sempre: só a data fixa trava). -->
+  <PropertyGroup Condition="'$(_SegurancaRelease)' != 'true'">
+    <TravaDataFixa Condition="'$(TravaDataFixa)' == ''">true</TravaDataFixa>
+    <TravaVerificacaoCore Condition="'$(TravaVerificacaoCore)' == ''">false</TravaVerificacaoCore>
+    <TravaRedundancia Condition="'$(TravaRedundancia)' == ''">false</TravaRedundancia>
+    <TravaProtecao Condition="'$(TravaProtecao)' == ''">false</TravaProtecao>
+    <TravaImpressao Condition="'$(TravaImpressao)' == ''">false</TravaImpressao>
+    <TravaRelogio Condition="'$(TravaRelogio)' == ''">false</TravaRelogio>
+    <HonrarLicenca Condition="'$(HonrarLicenca)' == ''">false</HonrarLicenca>
+    <FimDeTeste Condition="'$(FimDeTeste)' == ''">false</FimDeTeste>
+    <Diagnostico Condition="'$(Diagnostico)' == ''">true</Diagnostico>
+    <Ofuscacao Condition="'$(Ofuscacao)' == ''">false</Ofuscacao>
+  </PropertyGroup>
+
+  <!-- Interruptor → símbolo de compilação (lido só pelo PoliticaAtual.cs). -->
+  <PropertyGroup>
+    <DefineConstants Condition="'$(TravaDataFixa)' == 'true'">$(DefineConstants);TRAVA_DATA_FIXA</DefineConstants>
+    <DefineConstants Condition="'$(TravaVerificacaoCore)' == 'true'">$(DefineConstants);TRAVA_VERIFICACAO_CORE</DefineConstants>
+    <DefineConstants Condition="'$(TravaRedundancia)' == 'true'">$(DefineConstants);TRAVA_REDUNDANCIA</DefineConstants>
+    <DefineConstants Condition="'$(TravaProtecao)' == 'true'">$(DefineConstants);TRAVA_PROTECAO</DefineConstants>
+    <DefineConstants Condition="'$(TravaImpressao)' == 'true'">$(DefineConstants);TRAVA_IMPRESSAO</DefineConstants>
+    <DefineConstants Condition="'$(TravaRelogio)' == 'true'">$(DefineConstants);TRAVA_RELOGIO</DefineConstants>
+    <DefineConstants Condition="'$(HonrarLicenca)' == 'true'">$(DefineConstants);HONRAR_LICENCA</DefineConstants>
+    <DefineConstants Condition="'$(FimDeTeste)' == 'true'">$(DefineConstants);FIM_DE_TESTE</DefineConstants>
+    <DefineConstants Condition="'$(Diagnostico)' == 'true'">$(DefineConstants);DIAGNOSTICO_SEGURANCA</DefineConstants>
+  </PropertyGroup>
+
+</Project>

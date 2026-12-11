@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Ferramenta de linha de comando para EMITIR licenças (Camada 5). Usa a CHAVE PRIVADA, que é
+    segredo do autor e NUNCA entra no plugin. Fica de propósito FORA do JFSForge.sln para não afetar
+    os 4 builds do plugin. Reusa JFSForge.Core, então o formato do .lic nunca diverge do verificador.
+    Rodar com "dotnet run" apontando este projeto; ver o README desta pasta para os comandos.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <PlatformTarget>x64</PlatformTarget>
+    <AssemblyName>jfsforge-licenca</AssemblyName>
+    <RootNamespace>JFSForge.Licenca</RootNamespace>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\JFSForge.Core\JFSForge.Core.csproj" />
+  </ItemGroup>
+
+</Project>

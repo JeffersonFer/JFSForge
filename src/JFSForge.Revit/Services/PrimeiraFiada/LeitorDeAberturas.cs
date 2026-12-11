@@ -49,7 +49,7 @@ namespace JFSForge.Revit.Services.PrimeiraFiada
 
         private static AberturaNaParede? Converter(FamilyInstance instancia, TipoDeAbertura tipo, EixoDeParede eixo, double cotaDaBaseDaParedeCm, List<string> avisos)
         {
-            var nome = $"{tipo} {instancia.Id.Value} ({instancia.Symbol.FamilyName}: {instancia.Symbol.Name}) na parede {eixo.Id}";
+            var nome = $"{tipo} {instancia.Id.Value} ({instancia.Symbol.FamilyName}: {instancia.Symbol.Name}) na parede {eixo.Nome}";
 
             var (parametroDaLargura, parametroDaAltura) = tipo == TipoDeAbertura.Porta
                 ? (BuiltInParameter.DOOR_WIDTH, BuiltInParameter.DOOR_HEIGHT)

@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  Aviso, Botao, DialogoDeConfirmacao, JanelaCarregando, JanelaDeConfiguracao, Notificacao, Selo,
+  Aviso, Botao, DialogoDeConfirmacao, JanelaCarregando, JanelaErro, JanelaDeConfiguracao, Notificacao, Selo,
   type DadosDaNotificacao, type EstadoDoRodape, type GrupoDeNavegacao,
 } from "../../ui";
 import { AvisoDoModelo } from "./AvisoDoModelo";
 import { CardDoCaso } from "./CardDoCaso";
 import {
-  assinatura, atualizarComSelecao, corNova, faltasDoCaso, gerarCasos, idsEmCasos, novoCasoPersonalizado, paraProcessar, recortar, redistribuir,
+  assinatura, atualizarComSelecao, cintasDaSelecao, corNova, faltasDoCaso, gerarCasos, idsEmCasos, novoCasoPersonalizado, paraProcessar, recortar, redistribuir,
   situacaoDoCaso,
 } from "./casos";
 import { aplicarConferencia, paredesConhecidas, restaurarEstado, semPendencias, type Pendencias } from "./estadoSalvo";
@@ -16,7 +16,7 @@ import { CAMPOS_DA_IDENTIFICACAO, contarRegrasInvalidas, identificacaoDeFabrica,
 import { SecaoIdentificacao, SecaoRegras, SecaoSelecao } from "./SecoesDeConfiguracao";
 import { contar, juntar } from "./textos";
 import {
-  CONFIGURACOES_DE_FABRICA, REGRAS_DE_FABRICA,
+  CONFIGURACOES_DE_FABRICA, MODULO_PADRAO_CM, REGRAS_DE_FABRICA,
   type BaseDoPerimetro, type Caso, type Configuracoes, type MensagemDoRevit, type Ocupado, type ParedeLida, type ResultadoDoCaso,
 } from "./tipos";
 import { enviarAoRevit as enviar, useRespostasDoRevit } from "./useRevit";
@@ -38,7 +38,8 @@ const ESPERA_DAS_CORES_MS = 300;
  * (recortados nelas). Mudar cintas e vergas muda o caso do Geral; processar arma só as paredes escolhidas.
  */
 export function ArmadorDeParedes() {
-  const [inicio, setInicio] = useState<{ nomeDoProjeto: string; tiposDeAco: string[] } | null>(null);
+  const [inicio, setInicio] = useState<{ nomeDoProjeto: string; tiposDeAco: string[]; moduloCm: number } | null>(null);
+  const [erroInicial, setErroInicial] = useState<string | null>(null);
   const [config, setConfig] = useState<Configuracoes>(CONFIGURACOES_DE_FABRICA);
   const [secao, setSecao] = useState<Secao>("paredes");
   const [paredes, setParedes] = useState<ParedeLida[]>([]);
@@ -78,7 +79,9 @@ export function ArmadorDeParedes() {
       case "paredesDescritas": return receberSelecao(mensagem.paredes);
       case "cintas":
         setOcupado(null);
-        alterarCaso(mensagem.casoId, { cintas: mensagem.cotas, blocosForaDoCaso: mensagem.foraDoCaso });
+        setCasos((anteriores) => anteriores.map((c) => (c.id === mensagem.casoId
+          ? { ...c, cintas: cintasDaSelecao(mensagem.cotas, c.cintas), blocosForaDoCaso: mensagem.foraDoCaso }
+          : c)));
         if (mensagem.foraDoCaso > 0)
           setNotificacao({ tom: "aviso", titulo: `${contar(mensagem.foraDoCaso, "bloco")} fora das paredes do caso`, detalhes: ["Foram ignorados. Escolha blocos que estejam nas paredes deste caso."] });
         return;
@@ -87,12 +90,13 @@ export function ArmadorDeParedes() {
       case "limpo": return receberLimpeza(mensagem);
       case "erro":
         setOcupado(null);
+        setErroInicial(mensagem.mensagem);
         return setNotificacao({ tom: "erro", titulo: "O Revit não concluiu a ação", detalhes: [mensagem.mensagem] });
     }
   }
 
   function receberInicio(mensagem: Extract<MensagemDoRevit, { tipo: "inicio" }>) {
-    setInicio({ nomeDoProjeto: mensagem.nomeDoProjeto, tiposDeAco: mensagem.tiposDeAco });
+    setInicio({ nomeDoProjeto: mensagem.nomeDoProjeto, tiposDeAco: mensagem.tiposDeAco, moduloCm: mensagem.moduloCm ?? MODULO_PADRAO_CM });
     const estado = restaurarEstado(mensagem.estado);
     const configuracoes = estado?.config ?? CONFIGURACOES_DE_FABRICA;
     if (estado) {
@@ -295,7 +299,10 @@ export function ArmadorDeParedes() {
 
   const fecharNotificacao = useCallback(() => setNotificacao(null), []);
 
-  if (!inicio) return <JanelaCarregando texto="Conectando ao Revit…" />;
+  if (!inicio) {
+    if (erroInicial) return <JanelaErro titulo="Não foi possível conectar ao Revit" detalhe={erroInicial} />;
+    return <JanelaCarregando texto="Conectando ao Revit…" />;
+  }
 
   // ---------- Ações ----------
 
@@ -368,7 +375,10 @@ export function ArmadorDeParedes() {
     setNotificacao(null);
     setOcupado({ acao: "processar", casoId: alvos.length === 1 ? alvos[0].id : null });
     assinaturasEnviadas.current = new Map(alvos.map((caso) => [caso.id, assinaturaAtual(caso)]));
-    enviar({ tipo: "processar", regras: config.regras, casos: alvos.map((caso) => paraProcessar(caso, config.referenciaPadraoCm)) });
+    enviar({
+      tipo: "processar", regras: config.regras, casos: alvos.map((caso) => paraProcessar(caso, config.referenciaPadraoCm)),
+      comentario: config.comentarioParedes, perimetro: config.perimetro,
+    });
   };
 
   const processarCaso = (caso: Caso) => {
@@ -448,6 +458,11 @@ export function ArmadorDeParedes() {
     : alterados > 0 ? { tom: "naoSalvo", texto: `${contar(alterados, "caso alterado", "casos alterados")} depois de processar · reprocesse` }
     : { tom: "salvo", texto: "Todos os casos processados · Ctrl+Z no Revit desfaz" };
 
+  // Só os processos de fundo mostram a parede; "paredes" aguarda a seleção do usuário no Revit.
+  const ocupadoTexto = ocupado
+    ? ({ conferir: "Conferindo as paredes com o modelo…", processar: "Processando os casos…", limpar: "Limpando o caso…" } as Record<string, string>)[ocupado.acao]
+    : undefined;
+
   const paredesSelecionadas = visiveis.reduce((soma, c) => soma + c.paredes.length, 0);
   const avisoDaSelecao = selecao && (
     <Aviso tom="informacao" titulo={`Seleção: ${contar(paredesSelecionadas, "parede")} em ${contar(visiveis.length, "caso")}`}>
@@ -471,6 +486,7 @@ export function ArmadorDeParedes() {
       aoEscolher={(id) => { if (id === "casos") setEntrouEmCasos(true); setSecao(id); }}
       legendaDoAlterado="Diferente do padrão ou com mudança"
       estado={estado}
+      ocupado={ocupadoTexto || undefined}
       acoes={<>
         <Botao variante="refazer" disabled={!podeProcessar || processados === 0} title={motivoGeral ?? (processados === 0 ? "Nenhum caso processado ainda." : undefined)} onClick={reprocessarTodos}>
           Reprocessar todos
@@ -512,7 +528,7 @@ export function ArmadorDeParedes() {
           {visiveis.map((caso, indice) => (
             <CardDoCaso
               key={caso.id} caso={caso} numero={indice + 1} situacao={situacaoDoCaso(caso, assinaturaAtual(caso))}
-              ocupado={ocupado} configuracaoOk={configuracaoOk} referenciaPadraoCm={config.referenciaPadraoCm}
+              ocupado={ocupado} configuracaoOk={configuracaoOk} referenciaPadraoCm={config.referenciaPadraoCm} moduloCm={inicio.moduloCm}
               alterar={(patch) => alterarCaso(caso.id, patch)}
               trocarCor={() => alterarCaso(caso.id, { cor: corNova(casos.map((c) => c.cor), caso.cor) })}
               selecionarParedes={selecao ? undefined : () => { setOcupado({ acao: "paredes", casoId: caso.id }); enviar({ tipo: "selecionarParedes", casoId: caso.id, comentario: config.comentarioParedes, perimetro: config.perimetro, preSelecionadas: caso.paredes.map((p) => p.id), isolar: config.isolarParedes }); }}

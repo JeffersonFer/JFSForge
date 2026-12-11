@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  Botao, DialogoDeConfirmacao, JanelaCarregando, JanelaDeConfiguracao, Notificacao, Selo, SeparadorDeAcoes,
+  Botao, DialogoDeConfirmacao, JanelaCarregando, JanelaErro, JanelaDeConfiguracao, Notificacao, Selo, SeparadorDeAcoes,
   type DadosDaNotificacao, type EstadoDoRodape,
 } from "../../ui";
 import { definir, iguais, obter } from "./caminhos";
@@ -45,6 +45,7 @@ export function ConfiguracoesPrimeiraFiada() {
   const [notificacao, setNotificacao] = useState<DadosDaNotificacao | null>(null);
   const [confirmandoRestaurar, setConfirmandoRestaurar] = useState(false);
   const [salvando, setSalvando] = useState<Destino | null>(null);
+  const [erroInicial, setErroInicial] = useState<string | null>(null);
 
   // ── Mensagens do Revit ─────────────────────────────────────────────────────────
   useEffect(() => {
@@ -82,6 +83,7 @@ export function ConfiguracoesPrimeiraFiada() {
           : { tom: "sucesso", titulo: "Configuração removida do projeto", detalhes: [`O projeto passa a usar: ${ROTULO_DA_ORIGEM[mensagem.origem]}.`] });
       } else if (mensagem.tipo === "erro") {
         setSalvando(null);
+        setErroInicial(mensagem.mensagem);
         setNotificacao({ tom: "erro", titulo: "Não foi possível concluir", detalhes: [mensagem.mensagem] });
       }
     };
@@ -128,7 +130,10 @@ export function ConfiguracoesPrimeiraFiada() {
     return () => window.removeEventListener("keydown", aoTeclar);
   }, [salvar]);
 
-  if (!estado) return <JanelaCarregando texto="Carregando a configuração do Revit…" />;
+  if (!estado) {
+    if (erroInicial) return <JanelaErro titulo="Não foi possível carregar a configuração" detalhe={erroInicial} />;
+    return <JanelaCarregando texto="Carregando a configuração do Revit…" />;
+  }
 
   const contexto: ContextoDaJanela = { configuracao: estado.configuracao, fabrica: estado.fabrica, metadados: estado.metadados, erros, alterar };
   const secao = TODAS_AS_SECOES.find((candidata) => candidata.id === secaoAtual) ?? TODAS_AS_SECOES[0];
@@ -156,6 +161,7 @@ export function ConfiguracoesPrimeiraFiada() {
         aoEscolher={setSecaoAtual}
         legendaDoAlterado="diferente da fábrica"
         estado={estadoDoRodape}
+        ocupado={salvando ? "Salvando no Revit…" : undefined}
         acoes={
           <>
             <Botao variante="texto" onClick={() => setConfirmandoRestaurar(true)}>Restaurar fábrica</Botao>

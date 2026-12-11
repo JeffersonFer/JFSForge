@@ -4,6 +4,9 @@ using Autodesk.Revit.UI;
 using JFSForge.Core.PrimeiraFiada.Configuracao;
 using JFSForge.Core.PrimeiraFiada.Nos;
 using JFSForge.Revit.Application;
+using JFSForge.Core.Fluxo;
+using JFSForge.Revit.Services.Agrupador;
+using JFSForge.Revit.Services.Fluxo;
 using JFSForge.Revit.Services.PrimeiraFiada;
 
 namespace JFSForge.Revit.Commands
@@ -69,6 +72,8 @@ namespace JFSForge.Revit.Commands
             try
             {
                 var escolhidas = escolherParedes(documentoDaInterface, cores, titulo);
+                if (escolhidas != null && escolhidas.Count >= 2)
+                    escolhidas = PortaoDoAgrupador.ResolverParaFiadas(documentoDaInterface, escolhidas, titulo, umaPorGrupo: false);
                 if (escolhidas == null || escolhidas.Count < 2)
                     return Cancelar(grupo);
 
@@ -101,6 +106,7 @@ namespace JFSForge.Revit.Commands
                 }
 
                 RestaurarCores(documento, cores, resultados);
+                RegistrarEtapa(documento, resultados.Where(r => r.Erro == null).SelectMany(r => r.Paredes).DistinctBy(p => p.Id).ToList());
                 grupo.Assimilate();
             }
             catch (Exception erro)
@@ -122,8 +128,20 @@ namespace JFSForge.Revit.Commands
             var paredesParaRevisar = ParedesDoComando.TentarLer(documento, paredesEditadas, configuracao, out _);
             if (paredesParaRevisar != null)
                 RevisorDeSubstituicoes.Revisar(documentoDaInterface, paredesParaRevisar, configuracao, configuracao.AlturaDaFiadaCm);
+            FiadasMudaram.PrimeiraESegunda(commandData.Application, documento, paredesEditadas);
 
             return Result.Succeeded;
+        }
+
+        /// <summary>G16: nó refeito conta como etapa fiadas nas paredes do nó (reabre completar, compatibilizar e armar).</summary>
+        private static void RegistrarEtapa(Document documento, List<Wall> paredes)
+        {
+            if (paredes.Count == 0)
+                return;
+            using var transacao = new Transaction(documento, "Fluxo da parede · nós");
+            transacao.Start();
+            RepositorioDoFluxo.Concluir(documento, paredes, EtapaDaParede.Fiadas);
+            transacao.Commit();
         }
 
         private static Result Cancelar(TransactionGroup grupo)

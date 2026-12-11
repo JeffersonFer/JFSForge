@@ -10,7 +10,7 @@ namespace JFSForge.Core.PrimeiraFiada.Regras
     /// </summary>
     public static class PosicaoNoTrecho
     {
-        private static bool EhPrimeira(Candidato candidato, int indice) => indice == 0;
+        private static bool EhPrimeira(int indice) => indice == 0;
 
         private static bool EhUltima(Candidato candidato, int indice) => indice == candidato.Pecas.Count - 1;
 
@@ -19,11 +19,11 @@ namespace JFSForge.Core.PrimeiraFiada.Regras
         {
             var segmento = candidato.Segmento;
 
-            if ((EhPrimeira(candidato, indice) && segmento.PontaInicio == TipoDePonta.Canto)
+            if ((EhPrimeira(indice) && segmento.PontaInicio == TipoDePonta.Canto)
                 || (EhUltima(candidato, indice) && segmento.PontaFim == TipoDePonta.Canto))
                 return LugarDaPeca.NaQuina;
 
-            if ((EhPrimeira(candidato, indice) && segmento.PontaInicio == TipoDePonta.Livre)
+            if ((EhPrimeira(indice) && segmento.PontaInicio == TipoDePonta.Livre)
                 || (EhUltima(candidato, indice) && segmento.PontaFim == TipoDePonta.Livre))
                 return LugarDaPeca.NaPontaLivre;
 
@@ -44,7 +44,7 @@ namespace JFSForge.Core.PrimeiraFiada.Regras
 
         /// <summary>Na ponta que para num L, perpendicular ao bloco que entra no nó (amarração do L).</summary>
         public static bool NaAmarracaoDoL(Candidato candidato, int indice)
-            => (EhPrimeira(candidato, indice) && candidato.Segmento.PontaEhAmarracaoDeL(doInicio: true))
+            => (EhPrimeira(indice) && candidato.Segmento.PontaEhAmarracaoDeL(doInicio: true))
             || (EhUltima(candidato, indice) && candidato.Segmento.PontaEhAmarracaoDeL(doInicio: false));
 
         /// <summary>
@@ -71,7 +71,7 @@ namespace JFSForge.Core.PrimeiraFiada.Regras
             var segmento = candidato.Segmento;
             var quantidade = 0;
 
-            if (EhPrimeira(candidato, indice) && segmento.PontaInicio == TipoDePonta.PecaFixa) quantidade++;
+            if (EhPrimeira(indice) && segmento.PontaInicio == TipoDePonta.PecaFixa) quantidade++;
             if (EhUltima(candidato, indice) && segmento.PontaFim == TipoDePonta.PecaFixa) quantidade++;
             if (indice > 0 && pecas[indice - 1].Cumpre(PapelPeca.T)) quantidade++;
             if (indice < pecas.Count - 1 && pecas[indice + 1].Cumpre(PapelPeca.T)) quantidade++;
@@ -124,7 +124,7 @@ namespace JFSForge.Core.PrimeiraFiada.Regras
 
         /// <summary>Na ponta que para encostada, perpendicular, no 54 de um T ou de uma cruz.</summary>
         public static bool EncostadaPerpendicularNo54(Candidato candidato, int indice)
-            => (EhPrimeira(candidato, indice) && candidato.Segmento.PontaEncostaNo54(doInicio: true))
+            => (EhPrimeira(indice) && candidato.Segmento.PontaEncostaNo54(doInicio: true))
             || (EhUltima(candidato, indice) && candidato.Segmento.PontaEncostaNo54(doInicio: false));
     }
 }

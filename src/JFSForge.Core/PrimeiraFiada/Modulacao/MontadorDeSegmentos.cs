@@ -87,7 +87,16 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
             public PecaDaLinha? PecaFixa;
 
             public No? No;
+
+            /// <summary>Peça fixa: quanto ela pode sair do centro do nó e ainda cobrir a outra parede inteira.</summary>
+            public double FolgaParaDeslocar;
         }
+
+        /// <summary>Trecho mais curto que isto é modulado na montagem para saber se fecha (os longos sempre fecham).</summary>
+        private const double ComprimentoParaConferirSeFechaCm = 80;
+
+        /// <summary>Passo da busca do deslocamento da peça de T.</summary>
+        private const double PassoDoDeslocamentoCm = 0.5;
 
         public static SegmentosDaFiada Montar(
             LinhaDeModulacao linha,
@@ -96,7 +105,8 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
             Func<No, IReadOnlySet<string>> quemPassa,
             ConfiguracaoPrimeiraFiada configuracao,
             string descricao,
-            int numeroDaFiada = 1)
+            int numeroDaFiada = 1,
+            CacheDeModulacao? cache = null)
         {
             var tolerancias = configuracao.Tolerancias;
             var baseDaFiada = (numeroDaFiada - 1) * configuracao.AlturaDaFiadaCm;
@@ -147,7 +157,11 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
                     if ((no.Tipo is TipoDeNo.T or TipoDeNo.Cruz) && encontroReto && pecaDeT != null)
                     {
                         var metadeDaPeca = pecaDeT.ComprimentoCm / 2.0;
-                        eventos.Add(new EventoNaLinha { Inicio = posicaoNaLinha - metadeDaPeca, Fim = posicaoNaLinha + metadeDaPeca, PecaFixa = pecaDeT, No = no });
+                        eventos.Add(new EventoNaLinha
+                        {
+                            Inicio = posicaoNaLinha - metadeDaPeca, Fim = posicaoNaLinha + metadeDaPeca, PecaFixa = pecaDeT, No = no,
+                            FolgaParaDeslocar = Math.Max(0, (pecaDeT.ComprimentoCm - espessuraDaOutra) / 2.0),
+                        });
                     }
                 }
                 else
@@ -167,6 +181,14 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
             TipoDeNo? noDoSegmentoAtual = linha.NoInicial.Tipo;
             var numeroDaParte = 1;
 
+            SegmentoDeModulacao NovoSegmento(double inicio, double fim, TipoDePonta pontaDoInicioDele, TipoDePonta pontaDoFimDele,
+                                             TipoDeNo? noDoInicioDele, TipoDeNo? noDoFimDele, int parte)
+            {
+                var vaos = AberturasDaLinha.NoSegmento(aberturasDaLinha, inicio, fim, baseDaFiada, topoDaFiada, configuracao.Aberturas.CompensadoresSobJanelas);
+                return new SegmentoDeModulacao(blocos, fim - inicio, pontaDoInicioDele, pontaDoFimDele, $"{descricao}, parte {parte}",
+                                               noDoInicioDele, noDoFimDele, vaos, numeroDaFiada);
+            }
+
             void FecharSegmento(double fimDoSegmento, TipoDePonta pontaDoFimDoSegmento, TipoDeNo? noDoFimDoSegmento)
             {
                 var comprimento = fimDoSegmento - inicioDoSegmentoAtual;
@@ -179,13 +201,78 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
 
                 if (comprimento > tolerancias.FechamentoCm)
                 {
-                    var vaos = AberturasDaLinha.NoSegmento(aberturasDaLinha, inicioDoSegmentoAtual, fimDoSegmento,
-                                                            baseDaFiada, topoDaFiada, configuracao.Aberturas.CompensadoresSobJanelas);
-                    var segmento = new SegmentoDeModulacao(blocos, comprimento, pontaDoSegmentoAtual, pontaDoFimDoSegmento, $"{descricao}, parte {numeroDaParte}",
-                                                           noDoSegmentoAtual, noDoFimDoSegmento, vaos, numeroDaFiada);
+                    var segmento = NovoSegmento(inicioDoSegmentoAtual, fimDoSegmento, pontaDoSegmentoAtual, pontaDoFimDoSegmento,
+                                                noDoSegmentoAtual, noDoFimDoSegmento, numeroDaParte);
                     segmentos.Add(new SegmentoPosicionado(segmento, inicioDoSegmentoAtual));
                     numeroDaParte++;
                 }
+            }
+
+            // Um trecho fecha se é vazio, longo, ou se a modulação encontra solução para ele (não fica sem peças). Com
+            // "comJuntaNormal", a solução também não pode ter junta variável.
+            bool Fecha(double inicio, double fim, TipoDePonta pontaDoInicioDele, TipoDePonta pontaDoFimDele,
+                       TipoDeNo? noDoInicioDele, TipoDeNo? noDoFimDele, int parte, bool comJuntaNormal = false)
+            {
+                var comprimento = fim - inicio;
+                if (comprimento < -tolerancias.FechamentoCm)
+                    return false;
+                if (comprimento <= tolerancias.FechamentoCm || comprimento >= ComprimentoParaConferirSeFechaCm)
+                    return true;
+
+                var segmento = NovoSegmento(inicio, fim, pontaDoInicioDele, pontaDoFimDele, noDoInicioDele, noDoFimDele, parte);
+                var resultado = cache != null ? cache.Modular(segmento) : AvaliadorDeModulacao.Modular(segmento, configuracao);
+                return resultado.Escolhido != null && !(comJuntaNormal && resultado.Escolhido.Candidato.TemJuntasVariaveis);
+            }
+
+            // Peça de T (regra do usuário, PAR17): se o trecho de um lado ficaria vazio, o 54 sai do centro do T para o
+            // outro lado o mínimo que faz os dois trechos fecharem, até o limite da linha (e sem descobrir a outra parede).
+            double DeslocamentoDaPecaDeT(int indice)
+            {
+                var evento = eventos[indice];
+                var limite = Math.Min(blocos.Limites.DeslocamentoMaximoDaPecaDeTCm, evento.FolgaParaDeslocar);
+                if (limite <= 0)
+                    return 0;
+
+                var (fimDoDepois, pontaDoDepois, noDoDepois) = indice + 1 < eventos.Count
+                    ? eventos[indice + 1].PecaFixa == null
+                        ? (eventos[indice + 1].Inicio, TipoDePonta.Encontro, eventos[indice + 1].No?.Tipo)
+                        : (eventos[indice + 1].Inicio - junta, TipoDePonta.PecaFixa, eventos[indice + 1].No?.Tipo)
+                    : (posicaoDoFim, pontaDoFim, linha.NoFinal.Tipo);
+
+                bool AntesFecha(double deslocamento, bool comJuntaNormal = false) => Fecha(inicioDoSegmentoAtual, evento.Inicio + deslocamento - junta, pontaDoSegmentoAtual,
+                                                              TipoDePonta.PecaFixa, noDoSegmentoAtual, evento.No?.Tipo, numeroDaParte, comJuntaNormal);
+                bool DepoisFecha(double deslocamento, bool comJuntaNormal = false) => Fecha(evento.Fim + deslocamento + junta, fimDoDepois, TipoDePonta.PecaFixa,
+                                                               pontaDoDepois, evento.No?.Tipo, noDoDepois, numeroDaParte + 1, comJuntaNormal);
+
+                // Só o trecho que ficaria vazio (tem comprimento, mas nenhuma peça cabe). O 54 que não cabe entre os
+                // encontros (trecho negativo) continua sem peça de T, com aviso, como antes.
+                if (evento.Inicio - junta < inicioDoSegmentoAtual - tolerancias.FechamentoCm
+                    || evento.Fim + junta > fimDoDepois + tolerancias.FechamentoCm)
+                    return 0;
+
+                var antesFecha = AntesFecha(0);
+                var depoisFecha = DepoisFecha(0);
+                if (antesFecha && depoisFecha)
+                    return 0;
+
+                // Para longe do trecho que ficaria vazio; se os dois ficariam, tenta os dois sentidos. Primeiro o menor
+                // deslocamento que fecha com junta normal (o trecho que ficaria vazio não ganha junta variável); se nenhum,
+                // o menor que fecha.
+                var sentidos = !antesFecha && !depoisFecha ? new[] { +1, -1 } : !antesFecha ? new[] { +1 } : new[] { -1 };
+                foreach (var comJuntaNormal in new[] { true, false })
+                {
+                    for (var passo = PassoDoDeslocamentoCm; passo <= limite + 1e-9; passo += PassoDoDeslocamentoCm)
+                    {
+                        foreach (var sentido in sentidos)
+                        {
+                            var deslocamento = sentido * passo;
+                            if (AntesFecha(deslocamento, comJuntaNormal && !antesFecha) && DepoisFecha(deslocamento, comJuntaNormal && !depoisFecha))
+                                return deslocamento;
+                        }
+                    }
+                }
+
+                return 0;
             }
 
             for (var indice = 0; indice < eventos.Count; indice++)
@@ -200,6 +287,14 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
                     pontaDoSegmentoAtual = TipoDePonta.Encontro;
                     noDoSegmentoAtual = evento.No?.Tipo;
                     continue;
+                }
+
+                var deslocamentoDoT = DeslocamentoDaPecaDeT(indice);
+                if (deslocamentoDoT != 0)
+                {
+                    evento.Inicio += deslocamentoDoT;
+                    evento.Fim += deslocamentoDoT;
+                    avisos.Add($"{descricao}: a peça de T em {evento.No!.Posicao} saiu {Math.Abs(deslocamentoDoT):0.#} cm do centro do T para o trecho vizinho não ficar vazio.");
                 }
 
                 var cabe = evento.Inicio - junta >= inicioDoSegmentoAtual - tolerancias.FechamentoCm

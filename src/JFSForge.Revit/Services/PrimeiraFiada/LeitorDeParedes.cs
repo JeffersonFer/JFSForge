@@ -1,4 +1,5 @@
 using Autodesk.Revit.DB;
+using JFSForge.Revit.Services.Elevacoes;
 using JFSForge.Core.PrimeiraFiada.Configuracao;
 using JFSForge.Core.PrimeiraFiada.Geometria;
 using JFSForge.Core.PrimeiraFiada.Nos;
@@ -42,7 +43,7 @@ namespace JFSForge.Revit.Services.PrimeiraFiada
         /// <summary>Converte a parede; devolve null (e um aviso) se ela não puder ser usada.</summary>
         public static ParedeLida? Ler(Wall parede, List<string> avisos)
         {
-            var nomeDaParede = $"Parede {parede.Id.Value} ({parede.WallType.Name})";
+            var nomeDaParede = $"{NomesDasParedes.De(parede.Document, parede.Id)} ({parede.WallType.Name})";
 
             if (parede.IsStackedWall)
             {
@@ -78,7 +79,7 @@ namespace JFSForge.Revit.Services.PrimeiraFiada
                 new Vetor2(EmCentimetros(inicio.X), EmCentimetros(inicio.Y)),
                 new Vetor2(EmCentimetros(fim.X), EmCentimetros(fim.Y)),
                 Math.Round(EmCentimetros(parede.Width), 2),
-                ordem: parede.Id.Value);
+                ordem: parede.Id.Value) { Nome = NomesDasParedes.De(parede.Document, parede.Id) };
 
             var cotaDaBaseCm = EmCentimetros(CotaDaBase(parede));
             eixo = eixo.ComAberturas(LeitorDeAberturas.Ler(parede, eixo, cotaDaBaseCm, avisos));

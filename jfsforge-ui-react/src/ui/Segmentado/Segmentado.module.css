@@ -4,7 +4,7 @@
   justify-content: flex-end;
   gap: 2px;
   padding: 3px;
-  border: 1px solid var(--borda);
+  border: var(--borda-fina) solid var(--borda);
   border-radius: 10px;
   background: var(--entrada-fundo);
 }
@@ -13,8 +13,8 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 28px;
-  padding: 0 12px;
+  height: var(--altura-controle-sm);
+  padding: 0 var(--e-md);
   border: none;
   border-radius: 7px;
   background: transparent;
@@ -37,12 +37,11 @@
 }
 
 .selo {
-  padding: 1px 6px;
+  padding: 1px 8px;
   border-radius: 999px;
   background: var(--destaque-suave);
-  color: var(--destaque);
-  font-size: 10px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  color: var(--destaque-texto);
+  font-size: var(--fonte-micro);
+  font-weight: 500;
+  letter-spacing: 0;
 }

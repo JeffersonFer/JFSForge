@@ -2,9 +2,9 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: start;
-  gap: 24px;
-  padding: 16px 20px;
-  border-top: 1px solid var(--borda);
+  gap: var(--e-2xl);
+  padding: var(--e-lg) var(--e-xl);
+  border-top: var(--borda-fina) solid var(--borda);
 }
 
 .comErro {
@@ -18,13 +18,13 @@
 .linhaDoRotulo {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--e-sm);
 }
 
 .rotulo {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--e-sm);
   font-weight: 500;
   color: var(--texto-forte);
 }
@@ -39,7 +39,7 @@
 .ajuda {
   margin: 4px 0 0;
   max-width: 52ch;
-  font-size: 12px;
+  font-size: var(--fonte-cap);
   color: var(--texto);
 }
 
@@ -60,14 +60,14 @@
 .dica {
   margin: 0;
   max-width: 340px;
-  font-size: 11px;
+  font-size: var(--fonte-micro);
   color: var(--texto-fraco);
   text-align: right;
 }
 
 .erro {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--fonte-cap);
   color: var(--erro);
   text-align: right;
 }
@@ -81,7 +81,7 @@
 @media (max-width: 760px) {
   .campo {
     grid-template-columns: 1fr;
-    gap: 12px;
+    gap: var(--e-md);
   }
 
   .controle {

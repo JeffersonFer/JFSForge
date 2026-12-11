@@ -1,4 +1,5 @@
 using Autodesk.Revit.DB;
+using JFSForge.Revit.Services.Elevacoes;
 using Autodesk.Revit.UI;
 
 namespace JFSForge.Revit.Services.PrimeiraFiada
@@ -45,7 +46,7 @@ namespace JFSForge.Revit.Services.PrimeiraFiada
 
                     var janela = new TaskDialog($"{nomeDaFiada} — parede com blocos")
                     {
-                        MainInstruction = $"A parede {parede.Eixo.Id} (destacada) já tem {nomeDaFiada} ({quantidadeDeBlocosPorParede[parede.Eixo.Id]} blocos).",
+                        MainInstruction = $"{NomesDasParedes.De(documentoDaInterface.Document, parede.Eixo.Id)} (destacada) já tem {nomeDaFiada} ({quantidadeDeBlocosPorParede[parede.Eixo.Id]} blocos).",
                         MainContent = $"Parede {indice + 1} de {comBlocos.Count} com blocos.\n\n" +
                                       $"Processar: apaga a {nomeDaFiada} dela e lança de novo.\n" +
                                       "Pular: mantém os blocos; ela entra como vizinha (os blocos dela mandam nos encontros).",

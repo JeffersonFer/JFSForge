@@ -1,7 +1,7 @@
 /* Só o que é desta janela; o visual comum vem de src/ui. */
 
 .valor {
-  font-weight: 600;
+  font-weight: 500;
   color: var(--texto-forte);
   font-variant-numeric: tabular-nums;
 }
@@ -9,4 +9,174 @@
 .lista {
   margin: 0;
   padding-left: 16px;
+}
+
+/* Conteúdo do card com espaçamento consistente (o corpo do Grupo não tem padding próprio). */
+.corpoDoCard {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px 20px;
+}
+
+/* Cabeçalho do card: a altura é o herói; o resto são átomos separados. */
+.cabecalhoDoCard {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-bottom: 14px;
+  border-bottom: 0.5px solid var(--borda);
+}
+.rotuloAltura {
+  display: block;
+  font-size: var(--fonte-cap);
+  color: var(--texto-fraco);
+  margin-bottom: 2px;
+}
+.altura {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 500;
+  color: var(--texto-forte);
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.metaDoCard {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.chip {
+  font-size: var(--fonte-cap);
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 0.5px solid var(--borda);
+  color: var(--texto);
+  white-space: nowrap;
+}
+.chipAtencao {
+  font-size: var(--fonte-cap);
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--atencao-suave);
+  color: var(--atencao);
+  white-space: nowrap;
+}
+.nomesDasParedes { font-size: var(--fonte-cap); color: var(--texto-fraco); }
+
+/* Barra de reconciliação: altura da parede x pilha montada. */
+.reconciliacao {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border: 0.5px solid var(--borda);
+  border-radius: var(--raio);
+  font-size: var(--fonte-sec);
+}
+.reconciliacao b { color: var(--texto-forte); font-weight: 500; }
+.reconciliacao .resultado { margin-left: auto; font-weight: 500; }
+.bate { border-color: var(--destaque-borda); background: var(--destaque-suave); }
+.bate .resultado, .bate .icone { color: var(--destaque); }
+.falta, .passa { border-color: var(--erro); background: var(--erro-suave); }
+.falta .resultado, .falta .icone, .passa .resultado, .passa .icone { color: var(--erro); }
+
+/* Pilha de fiadas. */
+.pilha { display: flex; flex-direction: column; gap: 6px; }
+.fiada {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px;
+  border: 0.5px solid var(--borda);
+  border-radius: var(--raio);
+}
+.fiadaTravada { background: transparent; color: var(--texto); }
+.numero {
+  width: 72px;
+  flex-shrink: 0;
+  font-size: var(--fonte-cap);
+  color: var(--texto-fraco);
+  font-variant-numeric: tabular-nums;
+}
+.tipoFiada { flex: 1; }
+.rotuloBloco { width: 78px; flex-shrink: 0; font-size: var(--fonte-cap); color: var(--texto-fraco); }
+.noModelo { flex: 1; font-size: var(--fonte-cap); color: var(--texto); }
+
+/* Selo da fiada afetada por interferência. */
+.selo {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--fonte-micro);
+  padding: 3px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+  background: var(--atencao-suave);
+  color: var(--atencao);
+}
+
+/* Interferências. */
+.cabecalhoInterf {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 4px;
+}
+.interferencia {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 9px 12px;
+  border: 0.5px solid var(--borda);
+  border-radius: var(--raio);
+}
+.interfIgnorada { opacity: 0.45; }
+.interfInfo { flex: 1; min-width: 180px; font-size: var(--fonte-sec); }
+.interfTitulo { font-weight: 500; color: var(--texto-forte); }
+.trecho { font-size: var(--fonte-cap); color: var(--texto-fraco); }
+.notaIgnorar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fonte-cap);
+  color: var(--atencao);
+}
+
+/* Linha dos toggles booleanos (destravar / ignorar) com ressalva. */
+.linhaEscape {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: var(--fonte-cap);
+  color: var(--texto);
+}
+.ressalva { color: var(--atencao); }
+
+.togglesPorTipo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 8px;
+  padding-left: 2px;
+}
+
+.bloco11Rodape {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--fonte-cap);
+  color: var(--texto);
+}
+.bloco11Dica { color: var(--texto-fraco); }
+.bloco11Ligado .bloco11Dica { color: var(--atencao); }
+.autocompletarLigado .bloco11Dica { color: var(--destaque-texto); }
+
+.acoesDaPilha {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
 }

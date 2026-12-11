@@ -1,0 +1,69 @@
+<Project>
+
+  <!--
+    Camada 6 — integração da ofuscação (ConfuserEx2) no build.
+
+    Interruptor PRÓPRIO, independente das travas: "Ofuscacao" em build/Seguranca.props. Logo:
+      - Debug → não ofusca (padrão).
+      - Release → ofusca (padrão), inclusive com -p:SemTravas=true ("só ofuscação").
+      - Release com -p:SemOfuscacao=true (ou -p:Ofuscacao=false) → não ofusca.
+
+    SEM a ferramenta instalada o target NÃO falha: só avisa (Message) e deixa a saída sem ofuscar, para
+    os builds seguirem verdes. Para ligar, aponte o Confuser.CLI.exe:
+      - env CONFUSEREX_CLI = C:\ferramentas\ConfuserEx2\Confuser.CLI.exe   (ou)
+      - dotnet build ... -p:ConfuserCli=C:\...\Confuser.CLI.exe
+
+    Cada projeto que importa este arquivo define:
+      OfuscacaoCrproj = caminho do .crproj template (com o token __OUTDIR__)
+      OfuscacaoNome   = nome curto p/ o crproj gerado em obj\
+  -->
+
+  <!-- Os interruptores (incluindo "Ofuscacao") vêm de build/Seguranca.props; importa se o projeto ainda não importou. -->
+  <Import Project="$(MSBuildThisFileDirectory)..\build\Seguranca.props" Condition="'$(_SegurancaPropsImportado)' != 'true'" />
+
+  <PropertyGroup>
+    <ConfuserCli Condition="'$(ConfuserCli)' == ''">$(CONFUSEREX_CLI)</ConfuserCli>
+    <OfuscacaoAtiva Condition="'$(Ofuscacao)' == 'true'">true</OfuscacaoAtiva>
+  </PropertyGroup>
+
+  <Target Name="OfuscarSaida"
+          AfterTargets="Build"
+          Condition="'$(OfuscacaoAtiva)' == 'true' And '$(OfuscacaoCrproj)' != ''">
+
+    <Message Condition="'$(ConfuserCli)' == '' Or !Exists('$(ConfuserCli)')"
+             Importance="high"
+             Text="Camada 6: ofuscador ausente — '$(MSBuildProjectName)' ($(Configuration)) NÃO foi ofuscado. Defina CONFUSEREX_CLI ou -p:ConfuserCli=...\Confuser.CLI.exe para ligar." />
+
+    <CallTarget Condition="'$(ConfuserCli)' != '' And Exists('$(ConfuserCli)')" Targets="_RodarConfuser" />
+  </Target>
+
+  <Target Name="_RodarConfuser">
+    <PropertyGroup>
+      <_CrprojGerado>$(IntermediateOutputPath)$(OfuscacaoNome).confuser.crproj</_CrprojGerado>
+      <_PastaConfusa>$(TargetDir)Confused</_PastaConfusa>
+    </PropertyGroup>
+
+    <!-- Gera o crproj efetivo trocando __OUTDIR__ pela pasta de saída real deste Release. -->
+    <ReadLinesFromFile File="$(OfuscacaoCrproj)">
+      <Output TaskParameter="Lines" ItemName="_TplLinhas" />
+    </ReadLinesFromFile>
+    <WriteLinesToFile
+        File="$(_CrprojGerado)"
+        Overwrite="true"
+        Lines="@(_TplLinhas->'$([System.String]::Copy(`%(Identity)`).Replace(`__OUTDIR__`,`$(TargetDir)`))')" />
+
+    <Message Importance="high" Text="Camada 6: ofuscando '$(MSBuildProjectName)' ($(Configuration)) com ConfuserEx2…" />
+    <Exec Command="&quot;$(ConfuserCli)&quot; -n &quot;$(_CrprojGerado)&quot;" />
+
+    <!-- Copia os binários ofuscados de volta por cima dos originais e limpa a pasta temporária. -->
+    <ItemGroup>
+      <_Confusos Include="$(_PastaConfusa)\**\*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(_Confusos)"
+          DestinationFiles="@(_Confusos->'$(TargetDir)%(RecursiveDir)%(Filename)%(Extension)')"
+          OverwriteReadOnlyFiles="true" />
+    <RemoveDir Directories="$(_PastaConfusa)" />
+    <Message Importance="high" Text="Camada 6: '$(MSBuildProjectName)' ($(Configuration)) ofuscado." />
+  </Target>
+
+</Project>

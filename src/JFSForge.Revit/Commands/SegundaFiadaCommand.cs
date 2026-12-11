@@ -1,10 +1,14 @@
 using Autodesk.Revit.Attributes;
 using Autodesk.Revit.DB;
 using Autodesk.Revit.UI;
+using JFSForge.Revit.Services.Elevacoes;
 using JFSForge.Core.PrimeiraFiada.Configuracao;
 using JFSForge.Core.PrimeiraFiada.Existentes;
 using JFSForge.Core.PrimeiraFiada.Modulacao;
 using JFSForge.Revit.Application;
+using JFSForge.Core.Fluxo;
+using JFSForge.Revit.Services.Agrupador;
+using JFSForge.Revit.Services.Fluxo;
 using JFSForge.Revit.Services.PrimeiraFiada;
 
 namespace JFSForge.Revit.Commands
@@ -31,6 +35,8 @@ namespace JFSForge.Revit.Commands
             var documento = documentoDaInterface.Document;
 
             var paredesSelecionadas = SelecaoDeParedesEstruturais.Obter(documentoDaInterface, Titulo, "Selecione as paredes estruturais para a 2ª fiada");
+            if (paredesSelecionadas != null)
+                paredesSelecionadas = PortaoDoAgrupador.ResolverParaFiadas(documentoDaInterface, paredesSelecionadas, Titulo);
             if (paredesSelecionadas == null)
                 return Result.Cancelled;
 
@@ -48,15 +54,11 @@ namespace JFSForge.Revit.Commands
             // Parede sem 1ª fiada: não tem sobre o que gerar a 2ª.
             var semPrimeira = paredes.Processadas.Where(parede => !primeiraFiada.PorParede.ContainsKey(parede.Eixo.Id)).Select(parede => parede.Eixo.Id).ToHashSet();
             foreach (var paredeId in semPrimeira)
-                paredes.Avisos.Add($"Parede {paredeId}: não tem 1ª fiada — lance a 1ª antes. Ignorada.");
+                paredes.Avisos.Add($"{NomesDasParedes.De(documento, paredeId)}: não tem 1ª fiada — lance a 1ª antes. Ignorada.");
             paredes.TornarVizinhas(semPrimeira);
 
-            // D4: parede que já tem 2ª fiada.
-            var puladas = PerguntaDeParedeComBlocos.Perguntar(documentoDaInterface, paredes.Processadas, "2ª fiada",
-                segundaFiada.PorParede.ToDictionary(item => item.Key, item => item.Value.Count), out var cancelado);
-            if (cancelado)
-                return Result.Cancelled;
-            paredes.TornarVizinhas(puladas);
+            // 11/12 (regra do usuário): a 2ª é sempre recriada a partir da 1ª que está no modelo, sem perguntar — a 1ª pode ter
+            // sido editada à mão. A 2ª antiga das paredes processadas é apagada no lançamento.
 
             if (paredes.Processadas.Count == 0)
             {
@@ -83,6 +85,7 @@ namespace JFSForge.Revit.Commands
                     paredes.ProcessadasPorId, configuracao);
 
                 MarcadorDeParedesForaDoModulo.Marcar(documento, documento.ActiveView, paredes.Processadas, foraDoModulo, desmarcarAsQueFecham: false);
+                RepositorioDoFluxo.Concluir(documento, paredes.Processadas.Select(parede => parede.Parede), EtapaDaParede.Fiadas);
                 transacao.Commit();
             }
 
@@ -95,6 +98,7 @@ namespace JFSForge.Revit.Commands
             TaskDialog.Show(Titulo, texto);
 
             RevisorDeSubstituicoes.Revisar(documentoDaInterface, paredes, configuracao, configuracao.AlturaDaFiadaCm);
+            FiadasMudaram.PrimeiraESegunda(commandData.Application, documento, paredes.Processadas.Select(parede => parede.Parede));
             return Result.Succeeded;
         }
 

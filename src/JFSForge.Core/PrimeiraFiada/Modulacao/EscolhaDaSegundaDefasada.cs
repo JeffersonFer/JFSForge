@@ -33,7 +33,9 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
             var defasagem = segunda.Blocos.Limites.DefasagemDaSegundaFiadaCm;
             var lados = new[] { +1, -1 };
 
-            var porLado = lados.ToDictionary(lado => lado, lado => segunda.Segmentos.Select(posicionado => Resultado(posicionado, primeira, lado * defasagem)).ToList());
+            var porLado = lados.ToDictionary(lado => lado, lado => segunda.Segmentos
+                .Select(posicionado => MelhorVariante(posicionado, primeira, lado * defasagem, juntasDaPrimeira))
+                .ToList());
 
             IReadOnlyList<int> ladoDeCadaTrecho;
             if (configuracao.SegundaFiada.Direcao == DirecaoDaDefasagem.ParedeInteira)
@@ -92,15 +94,34 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
             return juntas;
         }
 
-        /// <summary>O trecho defasado para um lado, avaliado pelas regras (guardado pelo que a 1ª tem em volta dele).</summary>
-        private ResultadoDaModulacao Resultado(SegmentoPosicionado posicionado, IReadOnlyList<PecaDaPrimeira> primeira, double deslocamento)
+        /// <summary>
+        /// O trecho defasado para um lado, montado de dois jeitos — acertando os batentes que a defasagem quebrou e com a 1ª
+        /// deslocada atravessando os batentes — e fica o de menor custo (regras + amarração com a 1ª). A junta a prumo custa
+        /// muito mais que o batente fora do lugar: o acerto do batente só vence quando não quebra a defasagem
+        /// (docs/segunda-fiada-com-aberturas.md). Se nenhum fecha, o trecho é modulado do zero, com aviso.
+        /// </summary>
+        private ResultadoDaModulacao MelhorVariante(SegmentoPosicionado posicionado, IReadOnlyList<PecaDaPrimeira> primeira, double deslocamento,
+                                                    IReadOnlyList<double> juntasDaPrimeira)
+        {
+            var variantes = new[] { true, false }
+                .Select(acertarBatentes => Resultado(posicionado, primeira, deslocamento, acertarBatentes))
+                .OfType<ResultadoDaModulacao>()
+                .ToList();
+            if (variantes.Count == 0)
+                return cache.Modular(posicionado.Segmento).ComAviso($"{posicionado.Segmento.Descricao}: não foi possível defasar a 1ª; trecho modulado do zero.");
+            return variantes.OrderBy(variante => CustoDoTrecho(posicionado, variante, juntasDaPrimeira)).First();
+        }
+
+        /// <summary>O trecho defasado para um lado, avaliado pelas regras (guardado pelo que a 1ª tem em volta dele); null se não fecha.</summary>
+        private ResultadoDaModulacao? Resultado(SegmentoPosicionado posicionado, IReadOnlyList<PecaDaPrimeira> primeira, double deslocamento,
+                                                bool acertarBatentes)
         {
             var margem = Math.Abs(deslocamento) + posicionado.Segmento.Linha.ModuloCm * 2;
             var emVolta = primeira
                 .Where(peca => peca.FimNaLinhaCm > posicionado.InicioNaLinhaCm - margem && peca.InicioNaLinhaCm < posicionado.FimNaLinhaCm + margem)
                 .ToList();
 
-            var chave = $"{CacheDeModulacao.ChaveDo(posicionado.Segmento)}|{posicionado.InicioNaLinhaCm:F2}|{deslocamento:F2}|" +
+            var chave = $"{CacheDeModulacao.ChaveDo(posicionado.Segmento)}|{posicionado.InicioNaLinhaCm:F2}|{deslocamento:F2}|{acertarBatentes}|" +
                         string.Join(",", emVolta.Select(peca => $"{peca.Peca.ComprimentoCm}@{peca.InicioNaLinhaCm:F2}"));
             if (cache.TrechosDaSegundaDefasada.TryGetValue(chave, out var guardado))
                 return guardado;
@@ -108,15 +129,11 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
             if (!preenchedores.TryGetValue(posicionado.Segmento, out var preenchedor))
                 preenchedores[posicionado.Segmento] = preenchedor = new PreenchedorDeZonas(posicionado.Segmento, configuracao, acertarBatentes: true, cache);
 
-            var candidato = GeradorDaSegundaDefasada.Gerar(posicionado, emVolta, deslocamento, configuracao, preenchedor);
+            var candidato = GeradorDaSegundaDefasada.Gerar(posicionado, emVolta, deslocamento, configuracao, preenchedor, acertarBatentes);
 
-            // Sempre defasada (D18); se as zonas não fecharem de jeito nenhum, o trecho é modulado do zero, com aviso.
-            var resultado = candidato != null ? AvaliadorDeModulacao.Avaliar(posicionado.Segmento, configuracao, new[] { candidato }) : null;
-
-            if (resultado?.Escolhido == null)
-            {
-                resultado = cache.Modular(posicionado.Segmento).ComAviso($"{posicionado.Segmento.Descricao}: não foi possível defasar a 1ª; trecho modulado do zero.");
-            }
+            // Null quando as zonas não fecham: a outra variante (ou o "modulado do zero") decide em MelhorVariante.
+            var avaliado = candidato != null ? AvaliadorDeModulacao.Avaliar(posicionado.Segmento, configuracao, new[] { candidato }) : null;
+            var resultado = avaliado?.Escolhido != null ? avaliado : null;
 
             cache.TrechosDaSegundaDefasada[chave] = resultado;
             return resultado;

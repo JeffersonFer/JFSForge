@@ -337,6 +337,11 @@ Core/PrimeiraFiada/
     os trechos no cache do planejamento. A previsão escolhe só a 1ª (a 2ª sai dela); o botão 2ª Fiada lê a 1ª dos blocos
     do modelo e usa a mesma função (teste: dá a mesma 2ª da previsão). Relatórios mostram o lado (→ ←) de cada trecho.
   - Tempo: aleatória ~8,5 s, modular ~4,8 s (antes ~6 s e ~3 s) — a otimizar depois.
+- **Com portas e janelas (10/12/2026): a defasagem vence o acerto do batente.** Não pode haver junta a prumo com a 1ª,
+  nem na linha do batente (uma das fiadas atravessa e o compatibilizador corta); peças especiais o mínimo possível; junta
+  a prumo só se a parede não tiver nenhuma outra solução (raríssimo). `EscolhaDaSegundaDefasada.MelhorVariante` monta
+  cada trecho acertando os batentes e com a 1ª deslocada atravessando-os, e fica o de menor custo (regras + amarração).
+  Detalhes e o caso real (PAR4): `docs/segunda-fiada-com-aberturas.md`.
 
 ### D19 — Completar fiadas (até o topo da parede)
 - Parte das paredes com 1ª e 2ª fiada no modelo. **Apaga tudo acima da 2ª** (com pergunta) e repete as fiadas para cima
@@ -362,7 +367,7 @@ Core/PrimeiraFiada/
     `SP_H_BLOCO`; nomes em `ParametrosDoBloco`). Altura da parede = topo da caixa − base. Blocos de cada parede seguem
     o dono geométrico (D6): a quina vai com a parede que a faz.
 
-### D20 — Edição: refazer fiadas parede por parede, na ordem dos cliques
+### D20 — Edição: refazer fiadas parede por parede, na ordem dos cliques (comando removido em 10/12/2026)
 - Botão **Edição** (painel Blocos, depois da 2ª Fiada). O usuário escolhe **1ª, 2ª ou 1ª + 2ª fiada** e clica as
   paredes; cada uma é processada **sozinha, na ordem dos cliques**: a parede pronta vira vizinha com blocos para a
   próxima, e os encontros seguem esses blocos (D5). É assim que o usuário controla quem passa sem mexer nas regras.
@@ -377,9 +382,10 @@ Core/PrimeiraFiada/
 - Sem relatórios no meio: **só um resumo no fim** (por parede, na ordem: blocos, juntas variáveis, avisos, erros).
 - Tudo num `TransactionGroup` assimilado: **um Ctrl+Z desfaz a edição inteira** (cores incluídas). Esc antes de
   processar qualquer parede, ou Cancelar na pergunta da fiada, desfaz as cores e não muda nada.
-- **Implementado** (falta o teste no Revit): `EdicaoCommand`, `EdicaoDeParede` (uma parede, sem diálogos),
+- **Removido em 10/12/2026:** o botão já tinha saído da faixa; o `EdicaoCommand` e a opção `Edicao.Fluxo` foram
+  apagados. Ficam `EdicaoDeParede` (uma parede, sem diálogos; usado pela cadeia do editor de grupos),
   `CoresDaEdicao` (guarda a sobreposição original), `PlanejamentoDasFiadas` (cálculo da 1ª e da 2ª sobre o modelo,
-  agora comum aos botões 1ª Fiada, 2ª Fiada e Edição), configuração `Edicao.Fluxo`.
+  agora comum aos botões 1ª Fiada e 2ª Fiada).
 
 ### D21 — 1ª Fiada em três variações: todas juntas, pela parede inicial, pela ordem
 - O botão **1ª Fiada** vira um botão com lista (o último usado fica em cima):
@@ -700,3 +706,41 @@ Core/PrimeiraFiada/
 - Considerar a 2ª fiada na escolha da 1ª.
 - Famílias e nomes de tipos de bloco.
 - Projeto de testes para o Core.
+
+### Orientação do bloco de 34 (10/12/2026)
+- Regra do usuário: o bloco de 34, quando está **num nó ou numa ponta livre**, tem a **esquerda da família** (−X da
+  coordenada da família) apontando sempre **para o nó / a ponta**.
+- **No batente de porta ou janela é o inverso:** a **direita da família** (+X) aponta para o batente. Se o 34 toca um nó
+  e um batente, vale o nó. Fora disso, orientação normal.
+- O bloco é lançado pelo centro e girado pelo ângulo da linha (o −X da família aponta para o início da linha). O 34 que
+  é a 1ª peça do trecho com ponta em nó ou livre fica assim; o que é a última ganha meia volta (180°). No batente, o 34
+  com o batente na face do fim fica assim e o com o batente na face do início ganha meia volta. Ponta de batente
+  (zona dentro do vão) não conta como nó. Se ele é a única peça do trecho, vale o início.
+- `OrientacaoDasPecas` (Core: `LadoDoNo`, `LadoDoBatente`, `MeiaVolta`), usado por `LancadorDeBlocos.LancarFiada` (1ª, 2ª e
+  relançamentos). Cópias do Completar e do agrupador copiam os blocos como estão. Teste: `OrientacaoDasPecasTests`.
+
+### Blocos de 34 divididos nas pontas (10/12/2026)
+- Regra do usuário: em trecho **sem portas nem janelas**, os blocos de 34 vão para as **pontas** e se **dividem**:
+  4 → 2 + 2, 3 → 2 + 1, 2 → 1 + 1. Vale **por trecho entre nós** (numa parede com um T no meio, cada metade divide os
+  seus).
+- **Ponta solta** fica com a metade maior: 1 → na ponta solta, 3 → 2 na ponta solta e 1 no nó.
+- Preferência forte: `Regras/Preferencias/BlocosDe34NasPontas` (id `blocos-de-34-nas-pontas`, peso na janela de
+  configurações), 300 por 34 no miolo ou do lado errado — acima das outras preferências de posição; só uma restrição
+  (peça proibida num lugar) ganha dela. Com aberturas a regra não se aplica (os batentes mandam).
+- Testes: `BlocosDe34NasPontasTests` (PAR4 sem janelas e parede com ponta solta de 200 a 400 cm, com o 4 e o 9
+  desligados para forçar mais 34).
+
+### Peça de T deslocada para não deixar trecho vazio (10/12/2026)
+- Caso raro (PAR17): L no canto e T a 50 cm. Com o 54 centrado no T sobravam 29 cm até o canto e nenhuma peça cabia
+  (34 longo demais, 19 + 9 = 30 cm, o 4 proibido no canto): canto e trecho ficavam vazios ("trecho sem modulação").
+- Regra do usuário: **só quando o trecho ao lado do T ficaria vazio**, o 54 sai do centro do T para o outro lado o
+  **mínimo que fecha** — primeiro com junta normal; se nenhum deslocamento fechar assim, o mínimo que fecha com junta
+  variável. Na PAR17: 5 cm, 34 de −7 a 27, junta de 1 cm, 54 de 28 a 82 (o T vai de 43 a 57).
+- Limite: `LimitesDoGerador.DeslocamentoMaximoDaPecaDeTCm`, **20 cm de fábrica** (o 54 ainda cobre a parede do T
+  inteira: 20 + 14 + 20), nunca além do que descobriria a outra parede. 0 = sempre centrado. Fica nas configurações
+  (Avançado › Limites do gerador, por linha) e no Acompanhar (grupo "Peça de T", mesma configuração do projeto).
+- O 54 que não cabe entre os encontros (sairia da parede ou invadiria o nó vizinho) continua sem peça de T, com aviso,
+  como antes — a regra não o desloca.
+- Código: `MontadorDeSegmentos.Montar` (`DeslocamentoDaPecaDeT`; só trechos curtos, < 80 cm, são modulados na montagem
+  para saber se fecham; passo de 0,5 cm). Aviso no relatório: "a peça de T em … saiu N cm do centro do T…". Testes:
+  `PecaDeTDeslocadaTests`.

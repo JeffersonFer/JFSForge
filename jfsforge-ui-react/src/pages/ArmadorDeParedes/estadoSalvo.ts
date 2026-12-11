@@ -22,6 +22,7 @@ export function restaurarEstado(guardado: unknown): EstadoSalvo | null {
       ...salvo,
       cor,
       vergas: { ...base.vergas, ...salvo.vergas },
+      cintas: (salvo.cintas ?? []).map((cota) => ({ ...cota, soNoTrechoExterno: cota.soNoTrechoExterno ?? true })),
       processado,
       assinaturaProcessada: processado ? salvo.assinaturaProcessada ?? null : null,
       resultado: processado ? salvo.resultado ?? null : null,

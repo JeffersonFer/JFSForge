@@ -258,9 +258,41 @@ namespace JFSForge.Revit.Services.Elevacoes
         /// prefixo contando do 1 (transação aberta). Só depois do Vincular: elevação sem vínculo fica de fora (o bloqueio
         /// das etapas impede chegar aqui com alguma). Se algum nome final já é de outra vista, nada muda e o nome vem no problema.
         /// </summary>
-        public static (Dictionary<string, int> PorPrefixo, string? Problema) Renumerar(Document doc, DadosDasElevacoes dados)
+        public static (Dictionary<string, int> PorPrefixo, string? Problema) Renumerar(Document doc, DadosDasElevacoes dados) =>
+            Nomear(doc, ElevacoesNumeradas(doc, dados).Select(item => (item.Vista, item.Prefixo)).ToList());
+
+        /// <summary>
+        /// Renumerador legado, para projetos em andamento: todas as elevações do projeto (menos as de detalhe), sem
+        /// conjuntos nem etapas. O prefixo vem do nome do tipo da parede que a elevação mostra (a do conjunto, se tiver;
+        /// senão a inferida, de qualquer categoria); sem parede achada, a elevação fica como está e vai em SemParede.
+        /// Nada é gravado no projeto além dos nomes (transação aberta): não destrava o Organizar das folhas.
+        /// </summary>
+        public static (Dictionary<string, int> PorPrefixo, List<string> SemParede, string? Problema) RenumerarLegado(Document doc, DadosDasElevacoes dados)
         {
-            var elevacoes = ElevacoesNumeradas(doc, dados);
+            var elevacoes = new List<(ViewSection Vista, string Prefixo)>();
+            var semParede = new List<string>();
+            foreach (var vista in new FilteredElementCollector(doc).OfClass(typeof(ViewSection)).Cast<ViewSection>()
+                         .Where(vista => !vista.IsTemplate && vista.ViewType == ViewType.Elevation && !dados.EhDetalhe(vista.Id.Value, vista.Name)))
+            {
+                var parede = dados.ConjuntoDaElevacao(vista.Id.Value) is { } conjunto
+                    ? doc.GetElement(new ElementId(conjunto.ParedeDeReferencia)) as Wall
+                    : null;
+                parede ??= ServicoDeElevacoes.ParedeInferida(doc, dados, vista, qualquerCategoria: true);
+                if (parede == null)
+                    semParede.Add(vista.Name);
+                else
+                    elevacoes.Add((vista, dados.PrefixoDoTipo(parede.WallType.Name)));
+            }
+            var (porPrefixo, problema) = Nomear(doc, elevacoes);
+            return (porPrefixo, semParede, problema);
+        }
+
+        /// <summary>
+        /// Dá os nomes pela regra do Renumerador (cada prefixo do 1; horizontais de cima para baixo, depois verticais).
+        /// Se algum nome final já é de outra vista, nada muda e o nome vem no problema.
+        /// </summary>
+        private static (Dictionary<string, int> PorPrefixo, string? Problema) Nomear(Document doc, List<(ViewSection Vista, string Prefixo)> elevacoes)
+        {
             var nomes = RenumeracaoDeElevacoes.Numerar(elevacoes.Select(item =>
             {
                 var origem = item.Vista.Origin;

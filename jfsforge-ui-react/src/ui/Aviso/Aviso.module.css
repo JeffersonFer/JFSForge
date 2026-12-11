@@ -1,8 +1,8 @@
 .aviso {
   display: flex;
-  gap: 12px;
-  padding: 12px 16px;
-  border: 1px solid var(--borda);
+  gap: var(--e-md);
+  padding: var(--e-md) var(--e-lg);
+  border: var(--borda-fina) solid var(--borda);
   border-radius: var(--raio-grande);
 }
 
@@ -23,8 +23,8 @@
   display: grid;
   place-items: center;
   border-radius: 50%;
-  font-size: 12px;
-  font-weight: 700;
+  font-size: var(--fonte-cap);
+  font-weight: 500;
   font-style: italic;
   background: var(--destaque);
   color: var(--fundo);
@@ -39,15 +39,15 @@
   display: block;
   margin-bottom: 2px;
   color: var(--texto-forte);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .texto {
-  font-size: 12px;
+  font-size: var(--fonte-cap);
 }
 
 .notaDeRodape {
   margin: -8px 0 0;
-  font-size: 11px;
+  font-size: var(--fonte-micro);
   color: var(--texto-fraco);
 }

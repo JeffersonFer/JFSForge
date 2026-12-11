@@ -162,8 +162,9 @@ export type MensagemParaORevit =
   | { tipo: "salvarCategorias"; categorias: Pick<CategoriaDeParede, "id" | "nome" | "comentario" | "incluir">[] }
   | { tipo: "responder" }
   | { tipo: "cancelarPergunta" }
-  | { tipo: "ajustarSelecionadas" }
+  | { tipo: "ajustarTodas" }
   | { tipo: "alternarCrop" }
+  | { tipo: "renumerarLegado" }
   | { tipo: "novoConjunto"; criarElevacao: boolean }
   | { tipo: "adicionarParedes"; conjunto: string }
   | { tipo: "vincularParede"; elevacao: number }

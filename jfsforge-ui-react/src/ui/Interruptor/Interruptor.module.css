@@ -22,6 +22,11 @@
   transition: transform 0.15s ease, background-color 0.15s ease;
 }
 
+.interruptor:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
 .ligado {
   background: var(--destaque);
   border-color: var(--destaque);

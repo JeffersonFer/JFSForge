@@ -9,8 +9,8 @@
   border-radius: 50%;
   background: transparent;
   color: var(--texto-fraco);
-  font-size: 10px;
-  font-weight: 600;
+  font-size: var(--fonte-micro);
+  font-weight: 500;
   line-height: 1;
   cursor: pointer;
   transition: color 0.12s ease, border-color 0.12s ease, background-color 0.12s ease;
@@ -41,13 +41,13 @@
 
 .titulo {
   margin: 0 0 4px;
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--fonte-cap);
+  font-weight: 500;
   color: var(--texto-forte);
 }
 
 .texto {
-  font-size: 12px;
+  font-size: var(--fonte-cap);
   line-height: 1.5;
   color: var(--texto);
 }
@@ -62,7 +62,7 @@
 }
 
 .texto ul {
-  padding-left: 16px;
+  padding-left: var(--e-lg);
 }
 
 .texto strong {

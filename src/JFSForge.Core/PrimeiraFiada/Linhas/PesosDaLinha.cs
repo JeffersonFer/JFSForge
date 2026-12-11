@@ -71,5 +71,12 @@ namespace JFSForge.Core.PrimeiraFiada.Linhas
         /// Meio bloco: 20 cm nas famílias de módulo 40. Família nova, valor novo.
         /// </summary>
         public double DefasagemDaSegundaFiadaCm { get; init; } = 20;
+
+        /// <summary>
+        /// Quanto a peça de T (54) pode sair do centro do T, para longe de um trecho vizinho que ficaria vazio (nenhuma peça
+        /// cabe), até caber uma peça (o mínimo que fecha). Regra do usuário, caso raro (PAR17, 10/12/2026). 20 cm no 54:
+        /// ele ainda cobre a parede do T inteira (54 = 20 + 14 + 20). 0 = o 54 sempre centrado.
+        /// </summary>
+        public double DeslocamentoMaximoDaPecaDeTCm { get; init; } = 20;
     }
 }

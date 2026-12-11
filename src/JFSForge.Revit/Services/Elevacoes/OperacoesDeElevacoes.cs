@@ -134,6 +134,37 @@ namespace JFSForge.Revit.Services.Elevacoes
         }
 
         /// <summary>
+        /// Renumerador legado (projetos em andamento): renomeia todas as elevações pelo prefixo do tipo da parede, sem
+        /// conjuntos nem etapas e sem gravar nada do plugin no projeto — por isso não destrava o Organizar das folhas.
+        /// </summary>
+        public static ResultadoDeElevacoes RenumerarLegado(Document doc)
+        {
+            using var transacao = new Transaction(doc, "Elevações · renumerador legado");
+            transacao.Start();
+            var (porPrefixo, semParede, problema) = GestaoDeElevacoes.RenumerarLegado(doc, RepositorioDeElevacoes.Carregar(doc));
+            if (problema != null)
+            {
+                transacao.RollBack();
+                return ResultadoDeElevacoes.Erro("Nada foi renumerado", new[] { problema });
+            }
+            if (porPrefixo.Count == 0)
+            {
+                transacao.RollBack();
+                return ResultadoDeElevacoes.Aviso("Nada foi renumerado",
+                    new[] { semParede.Count == 0 ? "Nenhuma elevação no projeto." : $"Nenhuma parede achada à frente de: {Resumir(semParede)}." });
+            }
+            transacao.Commit();
+
+            var detalhes = porPrefixo.OrderBy(item => item.Key, StringComparer.Ordinal)
+                .Select(item => $"{item.Key}1 a {item.Key}{item.Value}")
+                .Append("O renumerador legado não destrava o Organizar das folhas.")
+                .ToList();
+            if (semParede.Count > 0)
+                detalhes.Add($"Ficaram como estavam (nenhuma parede paralela à frente): {Resumir(semParede)}.");
+            return ResultadoDeElevacoes.SucessoOuAviso(semParede.Count > 0, $"{porPrefixo.Values.Sum()} elevação(ões) renumerada(s) (legado)", detalhes);
+        }
+
+        /// <summary>
         /// O passo Vincular: liga cada elevação sem vínculo à parede que ela mostra, se a parede ainda não tem elevação. As
         /// que sobram (sem parede sugerida ou duplicadas) ficam na lista para vincular outra parede ou apagar.
         /// </summary>
@@ -171,11 +202,19 @@ namespace JFSForge.Revit.Services.Elevacoes
             return ResultadoDeElevacoes.SucessoOuAviso(problemas.Count > 0, $"{ajustes.Count - problemas.Count} crop(s) ajustado(s)", problemas);
         }
 
-        /// <summary>Ajusta o crop de elevações avulsas; as sem vínculo são ligadas antes à parede que mostram.</summary>
-        public static ResultadoDeElevacoes AjustarElevacoes(Document doc, IReadOnlyCollection<ViewSection> vistas)
+        /// <summary>
+        /// Ajusta o crop de todas as elevações do projeto (menos as de detalhe), sem depender de seleção; as sem vínculo
+        /// são ligadas antes à parede que mostram.
+        /// </summary>
+        public static ResultadoDeElevacoes AjustarTodas(Document doc)
         {
+            OperacoesDeDetalhes.SoltarDetalhesPeloNome(doc);
+            var dados = RepositorioDeElevacoes.Carregar(doc);
+            var vistas = new FilteredElementCollector(doc).OfClass(typeof(ViewSection)).Cast<ViewSection>()
+                .Where(vista => !vista.IsTemplate && vista.ViewType == ViewType.Elevation && !dados.EhDetalhe(vista.Id.Value, vista.Name))
+                .ToList();
             if (vistas.Count == 0)
-                return ResultadoDeElevacoes.Aviso("Nenhuma elevação na seleção");
+                return ResultadoDeElevacoes.Aviso("Nenhuma elevação no projeto");
 
             var (ajustadas, vinculadas, problemas) = RepositorioDeElevacoes.NaTransacao(doc, "Elevações · ajustar crop",
                 dados => ServicoDeElevacoes.AjustarElevacoes(doc, dados, vistas));

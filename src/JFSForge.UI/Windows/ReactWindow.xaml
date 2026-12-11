@@ -8,6 +8,48 @@
         mc:Ignorable="d"
         Title="JFS Forge - Renumerador de Elevações" Height="450" Width="800">
     <Grid>
+        <!-- Cores batem com tema.css (design system): fundo, texto, borda, destaque. -->
+        <Grid.Resources>
+            <SolidColorBrush x:Key="Fundo" Color="#16171D" />
+            <SolidColorBrush x:Key="Texto" Color="#ABB1BC" />
+            <SolidColorBrush x:Key="Trilho" Color="#2A2C35" />
+            <SolidColorBrush x:Key="Destaque" Color="#13E8AF" />
+        </Grid.Resources>
+
         <wv2:WebView2 x:Name="WebView" />
+
+        <!-- Overlay nativo de carregamento: cobre o branco do WebView2 até a React pintar ("pronto").
+             Mesma mensagem da tela React da fase de dados, então a troca é imperceptível. -->
+        <Border x:Name="Overlay" Background="{StaticResource Fundo}">
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                <TextBlock Text="Conectando ao Revit…"
+                           Foreground="{StaticResource Texto}"
+                           FontFamily="Segoe UI"
+                           FontSize="14"
+                           HorizontalAlignment="Center" />
+                <!-- Barra indeterminada fina: um retângulo teal deslizando num trilho recortado. -->
+                <Border Width="160" Height="2" Margin="0,16,0,0"
+                        Background="{StaticResource Trilho}"
+                        CornerRadius="1" ClipToBounds="True">
+                    <Rectangle Width="56" Height="2" HorizontalAlignment="Left"
+                               Fill="{StaticResource Destaque}" RadiusX="1" RadiusY="1">
+                        <Rectangle.RenderTransform>
+                            <TranslateTransform x:Name="BarraTransform" X="-56" />
+                        </Rectangle.RenderTransform>
+                    </Rectangle>
+                </Border>
+            </StackPanel>
+            <Border.Triggers>
+                <EventTrigger RoutedEvent="Border.Loaded">
+                    <BeginStoryboard>
+                        <Storyboard RepeatBehavior="Forever">
+                            <DoubleAnimation Storyboard.TargetName="BarraTransform"
+                                             Storyboard.TargetProperty="X"
+                                             From="-56" To="160" Duration="0:0:1.1" />
+                        </Storyboard>
+                    </BeginStoryboard>
+                </EventTrigger>
+            </Border.Triggers>
+        </Border>
     </Grid>
 </Window>

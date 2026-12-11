@@ -1,0 +1,191 @@
+/* Seletor de cor da tabela de níveis: amostra clicável e o balão com as cores preferenciais. */
+
+.seletorDeCor {
+  position: relative;
+  display: inline-block;
+}
+
+.amostra {
+  display: inline-block;
+  width: 34px;
+  height: 18px;
+  padding: 0;
+  border-radius: 4px;
+  border: 1px solid var(--borda-forte);
+  cursor: pointer;
+  vertical-align: middle;
+}
+
+/* "Não colorir": amostra vazia riscada (vem depois de .amostra para valer sobre ela). */
+.semCor {
+  background: linear-gradient(to top right, transparent calc(50% - 1px), #d64545 calc(50% - 1px), #d64545 calc(50% + 1px), transparent calc(50% + 1px)), var(--superficie);
+  border: 1px dashed var(--borda-forte);
+}
+
+/* Fixo na tela: não é cortado pela área com rolagem da tabela. */
+.balao {
+  position: fixed;
+  z-index: 50;
+  padding: 10px;
+  background: var(--superficie-elevada);
+  border: 1px solid var(--borda-forte);
+  border-radius: var(--raio);
+  box-shadow: var(--sombra);
+  width: max-content;
+}
+
+.grade {
+  display: grid;
+  grid-template-columns: repeat(6, 22px);
+  gap: 6px;
+}
+
+.corDaGrade {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border-radius: 4px;
+  border: 1px solid var(--borda-forte);
+  cursor: pointer;
+}
+
+.corDaGrade:hover {
+  transform: scale(1.12);
+}
+
+.corAtual {
+  outline: 2px solid var(--foco);
+  outline-offset: 1px;
+}
+
+.semPreferenciais {
+  margin: 0 0 6px;
+  font-size: var(--fonte-cap);
+  color: var(--texto-fraco);
+}
+
+.outraCor {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  padding: 8px 0 0;
+  background: none;
+  border: none;
+  border-top: 1px solid var(--borda);
+  font: inherit;
+  font-size: var(--fonte-cap);
+  color: var(--texto-fraco);
+  cursor: pointer;
+  text-align: center;
+}
+
+.outraCor:hover {
+  color: var(--texto-forte);
+}
+
+/* ----- Editor R, G, B ----- */
+
+.editor {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--borda);
+}
+
+.linhaDoEditor {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+.previaDaCor {
+  width: 28px;
+  height: 28px;
+  flex: none;
+  border-radius: 4px;
+  border: 1px solid var(--borda-forte);
+}
+
+.canal {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: var(--fonte-cap);
+  color: var(--texto-fraco);
+}
+
+.canal input {
+  width: 44px;
+  padding: 3px 4px;
+  font: inherit;
+  color: var(--texto-forte);
+  background: var(--superficie);
+  border: 1px solid var(--borda-forte);
+  border-radius: 4px;
+}
+
+.canal input:focus {
+  outline: 2px solid var(--foco);
+  outline-offset: -1px;
+}
+
+.canal .hex {
+  width: 72px;
+  text-transform: uppercase;
+}
+
+.canal input[aria-invalid="true"] {
+  border-color: #d64545;
+}
+
+.botaoDoEditor {
+  padding: 4px 8px;
+  font: inherit;
+  font-size: var(--fonte-cap);
+  color: var(--texto-forte);
+  background: none;
+  border: 1px solid var(--borda-forte);
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.usar {
+  margin-left: auto;
+  background: var(--destaque);
+  border-color: var(--destaque);
+  color: var(--texto-sobre-destaque);
+}
+
+.usar:hover {
+  background: var(--destaque-hover);
+}
+
+.naoColorir {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  margin-top: 6px;
+  padding: 4px 0 0;
+  background: none;
+  border: none;
+  font: inherit;
+  font-size: var(--fonte-cap);
+  color: var(--texto-fraco);
+  cursor: pointer;
+}
+
+.naoColorir:hover,
+.naoColorirAtivo {
+  color: var(--texto-forte);
+}
+
+.amostraPequena {
+  display: inline-block;
+  width: 14px;
+  height: 10px;
+  border-radius: 2px;
+}

@@ -5,9 +5,9 @@
   width: min(380px, calc(100% - 48px));
   display: flex;
   align-items: flex-start;
-  gap: 12px;
-  padding: 12px 12px 12px 16px;
-  border: 1px solid var(--borda);
+  gap: var(--e-md);
+  padding: var(--e-md) var(--e-md) var(--e-md) var(--e-lg);
+  border: var(--borda-fina) solid var(--borda);
   border-left-width: 3px;
   border-radius: var(--raio);
   background: var(--superficie-elevada);
@@ -16,7 +16,7 @@
   animation: subir 0.16s ease;
 }
 
-.sucesso { border-left-color: var(--destaque); }
+.sucesso { border-left-color: var(--sucesso); }
 .aviso { border-left-color: var(--atencao); }
 .erro { border-left-color: var(--erro); }
 
@@ -27,8 +27,8 @@
 
 .detalhes {
   margin: 6px 0 0;
-  padding-left: 16px;
-  font-size: 12px;
+  padding-left: var(--e-lg);
+  font-size: var(--fonte-cap);
   color: var(--texto);
 }
 
@@ -40,7 +40,7 @@
   background: transparent;
   color: var(--texto);
   cursor: pointer;
-  font-size: 16px;
+  font-size: var(--fonte-titulo);
   line-height: 1;
 }
 

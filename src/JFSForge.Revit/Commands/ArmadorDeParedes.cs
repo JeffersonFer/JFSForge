@@ -32,19 +32,34 @@ namespace JFSForge.Revit.Commands
             {
                 if (selecionar != null)
                     handler.Selecao = selecionar(commandData.Application.ActiveUIDocument);
-
-                var janela = new ReactWindow("index.html#/armador-de-paredes", largura: 1080, altura: 780, tamanhoFixo: false, donoHandle: dono);
-                janela.MensagemRecebida += mensagemJson =>
-                {
-                    if (handler.Preparar(mensagemJson))
-                        evento.Raise();
-                };
-                janela.Closed += (_, _) =>
-                {
-                    handler.PrepararFechamento(); // tira as cores das paredes e grava o estado no projeto
-                    evento.Raise();
-                };
-                return janela;
+                return CriarJanela(dono, handler, evento);
             });
+
+        /// <summary>
+        /// Lote (docs/fluxo-por-lote.md): abre no modo Seleção só com os representantes do lote; ao processar, o handler
+        /// devolve as paredes ao lote, que replica. Se a janela já está aberta, ela só volta para a frente.
+        /// </summary>
+        internal static void AbrirParaLote(UIApplication aplicacao, IReadOnlyList<ElementId> paredes) =>
+            Janela.Mostrar(aplicacao, (dono, handler, evento) =>
+            {
+                handler.Selecao = paredes;
+                return CriarJanela(dono, handler, evento);
+            }, out _);
+
+        private static ReactWindow CriarJanela(IntPtr dono, ArmadorDeParedesHandler handler, ExternalEvent evento)
+        {
+            var janela = new ReactWindow("index.html#/armador-de-paredes", largura: 1080, altura: 780, tamanhoFixo: false, donoHandle: dono);
+            janela.MensagemRecebida += mensagemJson =>
+            {
+                if (handler.Preparar(mensagemJson))
+                    evento.Raise();
+            };
+            janela.Closed += (_, _) =>
+            {
+                handler.PrepararFechamento(); // tira as cores das paredes e grava o estado no projeto
+                evento.Raise();
+            };
+            return janela;
+        }
     }
 }

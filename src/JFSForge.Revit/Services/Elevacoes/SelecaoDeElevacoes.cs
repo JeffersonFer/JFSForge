@@ -5,8 +5,7 @@ using Autodesk.Revit.UI.Selection;
 namespace JFSForge.Revit.Services.Elevacoes
 {
     /// <summary>
-    /// O que o usuário escolhe no Revit para as operações de elevação: paredes, marcadores e as elevações
-    /// selecionadas. Esc numa escolha obrigatória lança OperationCanceledException (quem chama trata).
+    /// O que o usuário escolhe no Revit para as operações de elevação: paredes e marcadores. Esc numa escolha obrigatória lança OperationCanceledException (quem chama trata).
     /// </summary>
     internal static class SelecaoDeElevacoes
     {
@@ -31,24 +30,6 @@ namespace JFSForge.Revit.Services.Elevacoes
 
         public static ElevationMarker EscolherMarcador(UIDocument uidoc, string instrucao) =>
             (ElevationMarker)uidoc.Document.GetElement(uidoc.Selection.PickObject(ObjectType.Element, new FiltroDeMarcador(), instrucao));
-
-        /// <summary>
-        /// As elevações selecionadas no Revit (vistas no navegador ou marcadores); sem seleção, a vista ativa se for uma
-        /// elevação; senão, os marcadores escolhidos agora.
-        /// </summary>
-        public static List<ViewSection> ElevacoesEscolhidas(UIDocument uidoc)
-        {
-            var doc = uidoc.Document;
-            var vistas = ServicoDeElevacoes.ElevacoesDe(doc, uidoc.Selection.GetElementIds());
-            if (vistas.Count == 0 && uidoc.ActiveView is ViewSection { ViewType: ViewType.Elevation } ativa)
-                vistas.Add(ativa);
-            if (vistas.Count > 0)
-                return vistas;
-
-            var marcadores = uidoc.Selection.PickObjects(ObjectType.Element, new FiltroDeMarcador(),
-                "Selecione os marcadores das elevações para ajustar o crop (Concluir)");
-            return ServicoDeElevacoes.ElevacoesDe(doc, marcadores.Select(marcador => marcador.ElementId));
-        }
 
         private sealed class FiltroDeParede : ISelectionFilter
         {

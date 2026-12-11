@@ -112,5 +112,59 @@ namespace JFSForge.Core.Tests.PrimeiraFiada
         {
             Assert.Contains("A", Externas(Parede("A", 0, 0, 300, 0)));
         }
+
+        // ===== Faixas externas (armar só o trecho externo) =====
+
+        private static IReadOnlyDictionary<string, IReadOnlyList<FaixaExterna>> Faixas(params EixoDeParede[] paredes)
+            => DetectorDePerimetro.FaixasExternas(MontadorDeGrafo.Montar(paredes, new Tolerancias()));
+
+        [Fact]
+        public void Faixas_ParedeDoContorno_UmaFaixaDePontaAPonta()
+        {
+            var faixa = Assert.Single(Faixas(Caixa())["S"]);
+
+            Assert.True(faixa.ParedeInteira);
+            Assert.Equal(0, faixa.InicioCm, 1);
+            Assert.Equal(600, faixa.FimCm, 1);
+        }
+
+        [Fact]
+        public void Faixas_ParedeInternaNaoTemFaixa()
+        {
+            Assert.False(Faixas(Caixa().Append(Parede("I", 300, 0, 300, 400)).ToArray()).ContainsKey("I"));
+        }
+
+        [Fact]
+        public void Faixas_ParedeParcialmenteExterna_SoOTrechoDoContorno()
+        {
+            // Planta em L em que a parede C segue para dentro depois do encontro com D (em x = 400).
+            var faixas = Faixas(
+                Parede("A", 0, 0, 800, 0),
+                Parede("B", 800, 0, 800, 300),
+                Parede("C", 800, 300, 0, 300),
+                Parede("D", 400, 300, 400, 700),
+                Parede("E", 400, 700, 0, 700),
+                Parede("F", 0, 700, 0, 0));
+
+            var faixa = Assert.Single(faixas["C"]);
+            Assert.Equal(0, faixa.InicioCm, 1);
+            Assert.Equal(400, faixa.FimCm, 1);
+            Assert.True(faixa.NaPontaInicial);
+            Assert.False(faixa.NaPontaFinal);
+            Assert.Equal(new[] { "D" }, faixa.ParedesNasDivisas);
+            Assert.True(Assert.Single(faixas["A"]).ParedeInteira);
+            Assert.Empty(faixas["A"][0].ParedesNasDivisas);
+        }
+
+        [Fact]
+        public void Faixas_ParedeQueAtravessaACaixa_DuasFaixasNasPontas()
+        {
+            // J sai 200 cm para cada lado da caixa: só os pedaços de fora são externos.
+            var faixas = Faixas(Caixa().Append(Parede("J", -200, 200, 800, 200)).ToArray())["J"];
+
+            Assert.Equal(2, faixas.Count);
+            Assert.Equal((0, 200, true, false), (Math.Round(faixas[0].InicioCm), Math.Round(faixas[0].FimCm), faixas[0].NaPontaInicial, faixas[0].NaPontaFinal));
+            Assert.Equal((800, 1000, false, true), (Math.Round(faixas[1].InicioCm), Math.Round(faixas[1].FimCm), faixas[1].NaPontaInicial, faixas[1].NaPontaFinal));
+        }
     }
 }

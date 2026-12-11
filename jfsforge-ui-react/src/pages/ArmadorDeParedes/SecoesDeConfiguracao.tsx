@@ -64,7 +64,7 @@ export function SecaoIdentificacao(props: {
           rotulo="Armar o lintel como"
           explicacao={<>
             <p><strong>Só no vão</strong>: uma barra em cima da abertura, com o apoio de cada lado, como uma verga.</p>
-            <p><strong>Cinta na parede</strong>: uma cinta na parede inteira, na cota dos blocos logo acima da abertura, toda com o aço do lintel. Se outra cinta do caso já cai nessa cota, ela passa a usar o aço do lintel nessa parede.</p>
+            <p><strong>Cinta na parede</strong>: uma cinta na parede inteira, na cota dos blocos logo acima da abertura, toda com o aço do lintel e sempre com a dobra de 10 nas pontas (no encontro com outra parede não vira dobra de 35, mas o reto cresce o mesmo acréscimo de uma cinta comum). Se outra cinta do caso já cai nessa cota, ela passa a usar o aço do lintel nessa parede.</p>
           </>}
           alterado={regras.lintelComoCinta !== REGRAS_DE_FABRICA.lintelComoCinta}
         >

@@ -271,23 +271,23 @@ namespace JFSForge.Core.PrimeiraFiada.Configuracao
 
         /// <summary>Bloco de ajuste menor que isto não é lançado: o topo fica sem bloco e o card mostra o erro.</summary>
         public double MenorBlocoEspecialCm { get; set; } = FaixaMenorBloco.Fabrica;
+
+        /// <summary>
+        /// Ligada: a sobra de 11 cm usa o bloco especial da indústria (BLOCO11 = sim). Desligada (projetos sem esse bloco):
+        /// não existe bloco de 11 — toda sobra, inclusive 11 cm, vira bloco cortado (SP_H_*), e a janela esconde a opção.
+        /// </summary>
+        public bool ConsiderarBlocoDe11 { get; set; } = true;
+
+        /// <summary>
+        /// Autocompletar (docs/autocompletar.md): ligado, toda vez que a 1ª/2ª fiada de uma parede muda, o completar roda
+        /// sozinho nela se as fiadas batem (detector sem alerta). Desligado por padrão; liga no rodapé da janela do Completar.
+        /// </summary>
+        public bool Autocompletar { get; set; }
     }
 
-    /// <summary>Como o comando Edição recebe as paredes (D20).</summary>
-    public enum FluxoDaEdicao
-    {
-        /// <summary>Clica todas as paredes (ficam azuis), escolhe a fiada e processa na ordem dos cliques.</summary>
-        SelecionarTudoAntes,
-
-        /// <summary>Escolhe a fiada primeiro; cada parede clicada é processada na hora. Esc termina.</summary>
-        ProcessarACadaClique
-    }
-
-    /// <summary>Comando Edição (D20): refazer a 1ª e/ou a 2ª fiada parede por parede, na ordem escolhida.</summary>
+    /// <summary>Opções da edição das fiadas (hoje, só a pausa da Edição de nós).</summary>
     public sealed class OpcoesDaEdicao
     {
-        public FluxoDaEdicao Fluxo { get; set; } = FluxoDaEdicao.SelecionarTudoAntes;
-
         public static readonly FaixaValida FaixaPausaNaEdicaoDeNos =
             new(0, 10, 0.1, "s", "Edição de nós: quanto tempo a vista fica parada em cada nó, antes e depois de inverter (0 = sem pausa).");
 

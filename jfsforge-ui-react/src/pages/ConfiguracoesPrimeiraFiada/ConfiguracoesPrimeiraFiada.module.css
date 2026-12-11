@@ -42,9 +42,8 @@
   border-radius: var(--raio);
   background: transparent;
   color: var(--texto-fraco);
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  font-size: var(--fonte-micro);
+  letter-spacing: 0;
   cursor: pointer;
 }
 

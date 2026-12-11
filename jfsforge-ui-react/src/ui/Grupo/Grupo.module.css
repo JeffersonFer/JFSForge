@@ -1,5 +1,5 @@
 .grupo {
-  border: 1px solid var(--borda);
+  border: var(--borda-fina) solid var(--borda);
   border-radius: var(--raio-grande);
   background: var(--superficie);
   overflow: hidden;
@@ -8,15 +8,14 @@
 .titulo,
 .tituloDeBloco {
   margin: 0;
-  font-size: 12px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  font-size: var(--fonte-cap);
+  font-weight: 500;
+  letter-spacing: 0;
   color: var(--texto-fraco);
 }
 
 .titulo {
-  padding: 14px 20px 0;
+  padding: var(--e-lg) var(--e-xl) 0;
 }
 
 .tituloLinha {
@@ -24,7 +23,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding-right: 20px;
+  padding-right: var(--e-xl);
 }
 
 .tituloDeBloco {
@@ -33,8 +32,8 @@
 
 .descricao {
   margin: 0;
-  padding: 8px 20px 4px;
-  font-size: 12px;
+  padding: var(--e-sm) var(--e-xl) var(--e-xs);
+  font-size: var(--fonte-cap);
   color: var(--texto-fraco);
 }
 
@@ -51,13 +50,13 @@
 .cabecalhoDeSecao {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--e-xs);
 }
 
 .tituloDeSecao {
   margin: 0;
-  font-size: 20px;
-  font-weight: 600;
+  font-size: var(--fonte-titulo-g);
+  font-weight: 500;
   line-height: 1.25;
   letter-spacing: -0.015em;
   color: var(--texto-forte);

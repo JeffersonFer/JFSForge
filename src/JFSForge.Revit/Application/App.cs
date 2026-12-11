@@ -8,11 +8,9 @@ public class App : IExternalApplication
 {
     public Result OnStartup(UIControlledApplication application)
     {
-        if (!ControleExpiracao.EstaValido())
-        {
-            TaskDialog.Show("JFS Forge - Versão Expirada", ControleExpiracao.ObterMensagemExpiracao());
+        // Segurança: um portão só. Quais travas rodam é decidido pelos interruptores de build/Seguranca.props.
+        if (!Seguranca.PortaoDeSeguranca.AvaliarInicio())
             return Result.Failed;
-        }
 
         try
         {
@@ -34,11 +32,49 @@ public class App : IExternalApplication
                 "Agrupa elementos de alvenaria estrutural relacionados a uma parede",
                 "AgruparParedes32.png", "AgruparParedes16.png");
 
-            // Placeholder: a edição de grupos será desenvolvida depois (botão sem lógica, só o tooltip).
-            CreateButton(application, "JFS-Alvenaria", "Grupos", "EditarGrupoButton",
+            // Agrupador avançado (docs/agrupador.md): liga/desliga, pré-requisitos e grupos.
+            CreateButton(application, "JFS-Alvenaria", "Grupos", "AgrupadorAvancadoButton",
+                "Agrupador\navançado", "JFSForge.Revit.Commands.AgrupadorAvancadoCommand",
+                "Paredes iguais (grupos com uma parede) compartilham o trabalho: edita-se qualquer uma e as outras recebem a cópia. Desligado por padrão",
+                "AgrupadorAvancado32.png", "AgrupadorAvancado16.png");
+
+            // Editor de grupos: colmeia aberta até o Sair; OK replica, Cancelar restaura (rodadas).
+            var editorDeGrupos = CreateButton(application, "JFS-Alvenaria", "Grupos", "EditarGrupoButton",
                 "Edição", "JFSForge.Revit.Commands.EditarGrupoCommand",
-                "Editar Grupo",
-                "Edicao32.png", "Edicao16.png");
+                "Editor de grupos: edite qualquer parede de qualquer grupo com qualquer ferramenta; a colmeia registra (duplo clique abre a elevação). OK replica a última editada de cada grupo, Cancelar desfaz, Sair fecha",
+                "EditorDeGrupos32.png", "EditorDeGrupos16.png");
+            if (editorDeGrupos != null) // só acende com o Agrupador avançado ligado no projeto (o "Ligar" confere os pré-requisitos)
+                editorDeGrupos.AvailabilityClassName = typeof(JFSForge.Revit.Services.Agrupador.DisponibilidadeDoEditor).FullName;
+            JFSForge.Revit.Services.Agrupador.BotaoDoEditor.Registrar(editorDeGrupos);
+
+            // Todo o trabalho com elevações (criar, vincular, crop, limpar, renumerar) fica no Gerenciador.
+            CreateButton(application, "JFS-Alvenaria", "Elevações", "GerenciadorDeElevacoesButton",
+                "Gerenciar\nElevações", "JFSForge.Revit.Commands.GerenciadorDeElevacoesCommand",
+                "Cria todas as elevações (uma por parede ou por conjunto de paredes alinhadas), vincula, ajusta e oculta o crop, limpa e renumera pelo prefixo de cada tipo de parede. Os vínculos entre paredes e elevações ficam guardados no projeto",
+                "GerenciadorDeElevacoes32.png", "GerenciadorDeElevacoes16.png");
+
+            // Atalhos das operações do Gerenciador, sem abrir a janela: só ícone (o nome vira o título do tooltip), três por coluna.
+            CreateStackedIconButtons(application, "JFS-Alvenaria", "Elevações",
+                ("CriarElevacoesButton", "Criar elevações", "JFSForge.Revit.Commands.CriarElevacoesCommand",
+                    "Cria todas as que faltam (uma por parede ou conjunto), com o crop ajustado. Categorias de parede conforme o Gerenciador",
+                    "CriarElevacoes32.png", "CriarElevacoes16.png"),
+                ("AnexarParedesButton", "Anexar paredes", "JFSForge.Revit.Commands.AnexarParedesCommand",
+                    "A primeira parede escolhida é a principal; as alinhadas escolhidas depois são anexadas à elevação dela. Se alguma já tem elevação, pergunta se apaga",
+                    "AnexarParedes32.png", "AnexarParedes16.png"),
+                ("AjustarCropButton", "Ajustar crop", "JFSForge.Revit.Commands.AjustarCropCommand",
+                    "Enquadra os elementos das paredes em todas as elevações do projeto (menos as de detalhe); as sem vínculo são ligadas à parede que mostram",
+                    "AjustarCropElevacoes32.png", "AjustarCropElevacoes16.png"));
+
+            CreateStackedIconButtons(application, "JFS-Alvenaria", "Elevações",
+                ("AlternarCropButton", "Ligar/desligar crop", "JFSForge.Revit.Commands.AlternarCropCommand",
+                    "Liga ou desliga o contorno do crop em todas as elevações: se algum está visível, desliga todos; se nenhum, liga todos",
+                    "OcultarCropElevacoes32.png", "OcultarCropElevacoes16.png"),
+                ("LimparElevacoesButton", "Limpar elevações", "JFSForge.Revit.Commands.LimparElevacoesCommand",
+                    "Apaga marcadores vazios e desfaz vínculos com elevação ou parede excluída",
+                    "LimparElevacoes32.png", "LimparElevacoes16.png"),
+                ("RenumerarElevacoesButton", "Renumerar elevações", "JFSForge.Revit.Commands.RenumerarElevacoesCommand",
+                    "Todas as do projeto, com o prefixo do tipo da parede (PAR, PLAT…) contando do 1",
+                    "RenumerarElevacoes32.png", "RenumerarElevacoes16.png"));
 
             // Painel Blocos, na ordem do trabalho: 1ª+2ª → 1ª → 2ª → completar → limpar → compatibilizar; configurar por último.
             // Ícones: fonte editável em resources\icons\ribbon\svg.
@@ -55,22 +91,16 @@ public class App : IExternalApplication
                     "Lança a 1ª fiada (todas as paredes juntas, com relatório) e, em seguida, a 2ª definitiva defasada sobre ela",
                     "PrimeiraESegundaFiada32.png", "PrimeiraESegundaFiada16.png"));
 
-            // 1ª Fiada com três variações (D21) num botão com lista; o último usado fica em cima.
-            // Ordem: parede inicial (mais eficiente) → pela ordem → todas juntas.
-            CreateSplitButton(application, "JFS-Alvenaria", "Blocos", "PrimeiraFiadaSplit", "1ª Fiada",
-                ("PrimeiraFiadaPelaParedeInicialButton", "1ª Fiada pela\nparede inicial", "JFSForge.Revit.Commands.PrimeiraFiadaPelaParedeInicialCommand",
-                    "Seleciona as paredes e clica a inicial: a modulação começa nela e espalha pelos encontros, parede por parede",
-                    "PrimeiraFiadaPelaParedeInicial32.png", "PrimeiraFiadaPelaParedeInicial16.png"),
-                ("PrimeiraFiadaPelaOrdemButton", "1ª Fiada\npela ordem", "JFSForge.Revit.Commands.PrimeiraFiadaPelaOrdemCommand",
-                    "Clica as paredes na ordem em que devem ser moduladas: cada uma segue os blocos das anteriores",
-                    "PrimeiraFiadaPelaOrdem32.png", "PrimeiraFiadaPelaOrdem16.png"),
-                ("PrimeiraFiadaButton", "1ª Fiada", "JFSForge.Revit.Commands.PrimeiraFiadaCommand",
-                    "Calcula a 1ª fiada das paredes estruturais selecionadas, todas juntas, mostra o relatório e lança os blocos",
-                    "PrimeiraFiada32.png", "PrimeiraFiada16.png"));
+            // 1ª + 2ª automático (10/12): no lugar do antigo botão da 1ª fiada sozinha — grupos mais numerosos primeiro,
+            // replicação na hora, sem editor de grupos.
+            CreateButton(application, "JFS-Alvenaria", "Blocos", "PrimeiraESegundaFiadaAutomaticoButton",
+                "1ª + 2ª\nautomático", "JFSForge.Revit.Commands.PrimeiraESegundaFiadaAutomaticoCommand",
+                "Lança a 1ª e a 2ª fiada das paredes selecionadas sem parede inicial: os grupos com mais paredes vão primeiro e são replicados na hora; cada parede segue os blocos que já encontra em volta dela e das cópias do grupo. Um Ctrl+Z desfaz",
+                "PrimeiraESegundaFiada32.png", "PrimeiraESegundaFiada16.png");
 
             CreateButton(application, "JFS-Alvenaria", "Blocos", "SegundaFiadaButton",
                 "2ª Fiada", "JFSForge.Revit.Commands.SegundaFiadaCommand",
-                "Gera a 2ª fiada das paredes selecionadas sobre a 1ª fiada que já está no modelo",
+                "Recria a 2ª fiada das paredes selecionadas a partir da 1ª que está no modelo (a 2ª antiga é substituída); útil depois de editar a 1ª à mão",
                 "SegundaFiada32.png", "SegundaFiada16.png");
 
             CreateSplitButton(application, "JFS-Alvenaria", "Blocos", "EdicaoDeNosSplit", "Edição de Nós",
@@ -161,35 +191,6 @@ public class App : IExternalApplication
                 "Mantém o número das barras cujo código não mudou, reiniciando em 1 a cada parede",
                 "SoAlteradosPorParede32.png", "SoAlteradosPorParede16.png");
 
-            // Todo o trabalho com elevações (criar, vincular, crop, limpar, renumerar) fica no Gerenciador.
-            CreateButton(application, "JFS-Alvenaria", "Elevações", "GerenciadorDeElevacoesButton",
-                "Gerenciar\nElevações", "JFSForge.Revit.Commands.GerenciadorDeElevacoesCommand",
-                "Cria todas as elevações (uma por parede ou por conjunto de paredes alinhadas), vincula, ajusta e oculta o crop, limpa e renumera pelo prefixo de cada tipo de parede. Os vínculos entre paredes e elevações ficam guardados no projeto",
-                "GerenciadorDeElevacoes32.png", "GerenciadorDeElevacoes16.png");
-
-            // Atalhos das operações do Gerenciador, sem abrir a janela: só ícone (o nome vira o título do tooltip), três por coluna.
-            CreateStackedIconButtons(application, "JFS-Alvenaria", "Elevações",
-                ("CriarElevacoesButton", "Criar elevações", "JFSForge.Revit.Commands.CriarElevacoesCommand",
-                    "Cria todas as que faltam (uma por parede ou conjunto), com o crop ajustado. Categorias de parede conforme o Gerenciador",
-                    "CriarElevacoes32.png", "CriarElevacoes16.png"),
-                ("AnexarParedesButton", "Anexar paredes", "JFSForge.Revit.Commands.AnexarParedesCommand",
-                    "A primeira parede escolhida é a principal; as alinhadas escolhidas depois são anexadas à elevação dela. Se alguma já tem elevação, pergunta se apaga",
-                    "AnexarParedes32.png", "AnexarParedes16.png"),
-                ("AjustarCropButton", "Ajustar crop", "JFSForge.Revit.Commands.AjustarCropCommand",
-                    "Enquadra os elementos das paredes nas elevações selecionadas (ou na vista ativa, ou nos marcadores escolhidos)",
-                    "AjustarCropElevacoes32.png", "AjustarCropElevacoes16.png"));
-
-            CreateStackedIconButtons(application, "JFS-Alvenaria", "Elevações",
-                ("AlternarCropButton", "Ligar/desligar crop", "JFSForge.Revit.Commands.AlternarCropCommand",
-                    "Liga ou desliga o contorno do crop em todas as elevações: se algum está visível, desliga todos; se nenhum, liga todos",
-                    "OcultarCropElevacoes32.png", "OcultarCropElevacoes16.png"),
-                ("LimparElevacoesButton", "Limpar elevações", "JFSForge.Revit.Commands.LimparElevacoesCommand",
-                    "Apaga marcadores vazios e desfaz vínculos com elevação ou parede excluída",
-                    "LimparElevacoes32.png", "LimparElevacoes16.png"),
-                ("RenumerarElevacoesButton", "Renumerar elevações", "JFSForge.Revit.Commands.RenumerarElevacoesCommand",
-                    "Todas as do projeto, com o prefixo do tipo da parede (PAR, PLAT…) contando do 1",
-                    "RenumerarElevacoes32.png", "RenumerarElevacoes16.png"));
-
             // O texto dos atalhos só some pela API do ribbon (AdWindows): agora e de novo quando o Revit terminar de abrir.
             EsconderTextos();
             application.ControlledApplication.ApplicationInitialized += (_, _) => EsconderTextos();
@@ -197,6 +198,8 @@ public class App : IExternalApplication
             // Parede de referência apagada: pergunta na hora se apaga a elevação ou vincula outra parede.
             JFSForge.Revit.Services.Elevacoes.VigiaDeParedesApagadas.Registrar(application);
             JFSForge.Revit.Services.Elevacoes.VigiaDoFiltroDeDetalhes.Registrar(application);
+            JFSForge.Revit.Services.Agrupador.RecuperacaoDaEdicao.Registrar(application);
+            JFSForge.Revit.Services.Agrupador.DisponibilidadeDoEditor.Registrar(application);
 
             CreateButton(application, "JFS-Alvenaria", "Filtros DWG", "AtivarFiltrosDWGButton",
                 "Ativar", "JFSForge.Revit.Commands.AtivarFiltrosDWGCommand",
@@ -217,6 +220,11 @@ public class App : IExternalApplication
                 "Unir\nEstrutura", "JFSForge.Revit.Commands.UnirElementosEstruturaisCommand",
                 "Une blocos de fundação, pilares, vigas e lajes na ordem de prioridade: Bloco de fundação > Pilar > Viga > Laje",
                 "UnirElementosEstruturais32.png", "UnirElementosEstruturais16.png");
+
+            CreateButton(application, "JFS-Concreto", "Estrutura", "NiveisPisosVigasButton",
+                "Níveis de\nPisos e Vigas", "JFSForge.Revit.Commands.NiveisPisosVigasCommand",
+                "Agrupa pisos e vigas pela cota de topo (a partir do ponto base, configurável): cota de nível num representante de cada nível na planta ativa, um filtro colorido por nível e a legenda. Configurações guardadas no projeto",
+                "NiveisPisosVigas32.png", "NiveisPisosVigas16.png");
         }
         catch (System.Exception ex)
         {
@@ -228,6 +236,8 @@ public class App : IExternalApplication
 
     public Result OnShutdown(UIControlledApplication application)
     {
+        // Fim de teste: a última sessão rodou normal; ao sair, se a data venceu (e não há licença), remove o plugin.
+        Seguranca.PortaoDeSeguranca.AoEncerrar();
         return Result.Succeeded;
     }
 
@@ -243,7 +253,7 @@ public class App : IExternalApplication
         }
     }
 
-    private static void CreateButton(
+    private static PushButton? CreateButton(
         UIControlledApplication application,
         string tabName,
         string panelName,
@@ -271,7 +281,7 @@ public class App : IExternalApplication
         if (smallImageFile is not null)
             buttonData.Image = LoadImage(smallImageFile);
 
-        panel.AddItem(buttonData);
+        return panel.AddItem(buttonData) as PushButton;
     }
 
     /// <summary>Botão com lista (split button): cada item é um comando; o último usado fica em cima.</summary>

@@ -16,6 +16,7 @@ namespace JFSForge.Core.PrimeiraFiada.Configuracao
         public static readonly FaixaValida FaixaEspeciaisPorTrecho = new(1, 6, 1, "", "Peças especiais por trecho, sem contar as da quina.");
         public static readonly FaixaValida FaixaEspeciaisNoMeio = new(0, 3, 0, "", "Peças especiais no meio do trecho.");
         public static readonly FaixaValida FaixaDefasagem = new(1, 39, 20, "cm", "Quanto a 2ª fiada é a 1ª deslocada ao longo da parede (meio bloco).");
+        public static readonly FaixaValida FaixaDeslocamentoDaPecaDeT = new(0, 20, 20, "cm", "Quanto o 54 pode sair do centro do T para não deixar um trecho vazio (0 = sempre centrado).");
         public static readonly FaixaValida FaixaDistanciaEntreJuntas = new(0, 40, 0, "cm", "Distância entre juntas de fiadas vizinhas.");
 
         /// <summary>Comprimento da peça (cm) → custo por lugar e cuidados.</summary>
@@ -139,6 +140,7 @@ namespace JFSForge.Core.PrimeiraFiada.Configuracao
                 EspeciaisPorTrecho = (int)FaixaEspeciaisPorTrecho.Ajustar(Limites.EspeciaisPorTrecho),
                 EspeciaisNoMeio = (int)FaixaEspeciaisNoMeio.Ajustar(Limites.EspeciaisNoMeio),
                 DefasagemDaSegundaFiadaCm = FaixaDefasagem.Ajustar(Limites.DefasagemDaSegundaFiadaCm),
+                DeslocamentoMaximoDaPecaDeTCm = FaixaDeslocamentoDaPecaDeT.Ajustar(Limites.DeslocamentoMaximoDaPecaDeTCm),
             };
             if (limitesCorrigidos != Limites)
             {

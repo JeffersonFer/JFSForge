@@ -30,7 +30,7 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
                $"{(comDescricao ? segmento.Descricao : "")}|{segmento.NumeroDaFiada}|{string.Join(",", segmento.Vaos.Select(vao => vao.Chave))}";
 
         /// <summary>Trechos da 2ª fiada já defasados (D18), pela chave que <see cref="EscolhaDaSegundaDefasada"/> monta.</summary>
-        internal Dictionary<string, ResultadoDaModulacao> TrechosDaSegundaDefasada { get; } = new();
+        internal Dictionary<string, ResultadoDaModulacao?> TrechosDaSegundaDefasada { get; } = new();
 
         /// <summary>
         /// Zona (segmento pequeno do <see cref="PreenchedorDeZonas"/>): a chave não leva a descrição, então a mesma zona serve

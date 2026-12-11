@@ -3,6 +3,9 @@ using Autodesk.Revit.UI;
 using JFSForge.Core.PrimeiraFiada.Configuracao;
 using JFSForge.Core.PrimeiraFiada.Existentes;
 using JFSForge.Core.PrimeiraFiada.Modulacao;
+using JFSForge.Core.Fluxo;
+using JFSForge.Revit.Services.Agrupador;
+using JFSForge.Revit.Services.Fluxo;
 
 namespace JFSForge.Revit.Services.PrimeiraFiada
 {
@@ -20,14 +23,24 @@ namespace JFSForge.Revit.Services.PrimeiraFiada
             var documento = documentoDaInterface.Document;
 
             var paredesSelecionadas = SelecaoDeParedesEstruturais.Obter(documentoDaInterface, Titulo, "Selecione as paredes estruturais para a 1ª fiada");
+            if (paredesSelecionadas != null)
+                paredesSelecionadas = PortaoDoAgrupador.ResolverParaFiadas(documentoDaInterface, paredesSelecionadas, Titulo);
             if (paredesSelecionadas == null)
                 return Result.Cancelled;
 
             var configuracaoCarregada = RepositorioDeConfiguracao.Carregar(documento);
             var configuracao = configuracaoCarregada.Configuracao;
-            var paredes = ParedesDoComando.Ler(documento, paredesSelecionadas, configuracao, Titulo);
+            // Cadeia pelos grupos: as outras paredes dos grupos entram como vizinhas, para o cálculo ver os nós delas.
+            var copiasDosGrupos = PortaoDoAgrupador.CopiasDosRepresentantes(documento, paredesSelecionadas.Select(LeitorDeParedes.IdDoEixo).ToHashSet());
+            var idsDasCopias = copiasDosGrupos.Select(copia => copia.CopiaId).ToHashSet();
+            var paredesDasCopias = idsDasCopias
+                .Select(id => documento.GetElement(new ElementId(long.Parse(id))) as Wall)
+                .OfType<Wall>()
+                .Where(parede => paredesSelecionadas.All(selecionada => selecionada.Id != parede.Id));
+            var paredes = ParedesDoComando.Ler(documento, paredesSelecionadas.Concat(paredesDasCopias).ToList(), configuracao, Titulo);
             if (paredes == null)
                 return Result.Cancelled;
+            paredes.TornarVizinhas(idsDasCopias);
             paredes.Avisos.AddRange(configuracaoCarregada.Avisos);
 
             var primeiraFiada = paredes.BlocosDaFiada(1);
@@ -52,7 +65,7 @@ namespace JFSForge.Revit.Services.PrimeiraFiada
                 paredes.Avisos.Add($"Parede(s) pulada(s) — mantêm os blocos e entram como vizinhas: {string.Join(", ", paredesPuladas)}.");
 
             var encontrosDecididosPorBlocos = new HashSet<int>();
-            var plano = PlanejamentoDasFiadas.PlanejarPrimeira(paredes, primeiraFiada, encontrosDecididosPorBlocos);
+            var plano = PlanejamentoDasFiadas.PlanejarPrimeira(paredes, primeiraFiada, encontrosDecididosPorBlocos, copiasDosGrupos);
 
             if (!MostrarRelatorio(plano, paredes.Processadas, paredes.Vizinhas, paredes.Avisos, encontrosDecididosPorBlocos, configuracao.AlturaDaFiadaCm, incluirSegunda))
                 return Result.Succeeded;
@@ -72,6 +85,7 @@ namespace JFSForge.Revit.Services.PrimeiraFiada
                 paredes.Apagar(blocosParaApagar);
                 lancamento = LancadorDeBlocos.Lancar(documento, plano, paredes.ProcessadasPorId, configuracao, false);
                 vistaAceitouAMarca = MarcadorDeParedesForaDoModulo.Marcar(documento, documento.ActiveView, paredes.Processadas, foraDoModulo);
+                RepositorioDoFluxo.Concluir(documento, paredes.Processadas.Select(parede => parede.Parede), EtapaDaParede.Fiadas);
                 transacao.Commit();
             }
 
@@ -85,6 +99,10 @@ namespace JFSForge.Revit.Services.PrimeiraFiada
             MostrarResultadoDoLancamento(plano, lancamento, resultadoDaSegunda, foraDoModulo, vistaAceitouAMarca, documento.ActiveView.Name, configuracao);
 
             RevisorDeSubstituicoes.Revisar(documentoDaInterface, paredes, configuracao, configuracao.AlturaDaFiadaCm);
+            if (!incluirSegunda)
+                FiadasMudaram.Primeira(documentoDaInterface.Application, documento, paredes.Processadas.Select(parede => parede.Parede));
+            else
+                FiadasMudaram.PrimeiraESegunda(documentoDaInterface.Application, documento, paredes.Processadas.Select(parede => parede.Parede));
             return Result.Succeeded;
         }
 

@@ -87,6 +87,27 @@ namespace JFSForge.Revit.Services.PrimeiraFiada
             return Agrupar(blocos);
         }
 
+        /// <summary>
+        /// Paredes que tocam as vizinhas (segunda camada). Servem só para detectar o caso especial dos nós apertados (degrau na
+        /// fachada, NosApertados): o outro encontro a 20 cm costuma estar numa parede que não é vizinha da processada.
+        /// </summary>
+        public List<EixoDeParede> SegundaCamada()
+        {
+            if (_segundaCamada != null)
+                return _segundaCamada;
+            var avisos = new List<string>();
+            _segundaCamada = Vizinhas.Count == 0 ? new List<EixoDeParede>() : LeitorDeParedes.BuscarVizinhas(documento, Vizinhas, Configuracao)
+                .Select(parede => LeitorDeParedes.Ler(parede, avisos))
+                .OfType<ParedeLida>()
+                .Select(parede => parede.Eixo)
+                .Where(eixo => !EixosPorId.ContainsKey(eixo.Id))
+                .GroupBy(eixo => eixo.Id).Select(grupo => grupo.First())
+                .ToList();
+            return _segundaCamada;
+        }
+
+        private List<EixoDeParede>? _segundaCamada;
+
         /// <summary>Blocos de todas as fiadas, da base ao topo de cada parede processada.</summary>
         public BlocosLidos BlocosDeTodasAsFiadas()
             => Agrupar(LeitorDeBlocosExistentes.LerTodasAsFiadas(documento, Processadas, Configuracao.Tolerancias.MargemDeVizinhasCm));

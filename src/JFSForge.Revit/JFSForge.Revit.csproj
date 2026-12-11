@@ -22,6 +22,12 @@
 		<DefineConstants>$(DefineConstants);REVIT2025</DefineConstants>
 	</PropertyGroup>
 
+	<!--
+	  Travas de segurança: cada uma tem o seu interruptor em build/Seguranca.props (único lugar).
+	  Ex.: "só ofuscação" = -p:SemTravas=true · desligar uma trava = -p:TravaRelogio=false
+	-->
+	<Import Project="$(MSBuildThisFileDirectory)..\..\build\Seguranca.props" />
+
 	<ItemGroup Condition="$(Configuration.Contains('R25'))">
 		<PackageReference Include="Nice3point.Revit.Api.RevitAPI" Version="2025.4.0" />
 		<PackageReference Include="Nice3point.Revit.Api.RevitAPIUI" Version="2025.4.0" />
@@ -138,6 +144,31 @@
 		<None Include="..\..\resources\icons\ribbon\SegundaFiada16.png">
 			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
 			<Link>Resources\SegundaFiada16.png</Link>
+		</None>
+		<!-- Agrupador avançado e editor de grupos (desligado/ligado): gerados por ferramentas/PrototipoColmeia (argumento "icones <pasta>"). -->
+		<None Include="..\..\resources\icons\ribbon\AgrupadorAvancado32.png">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+			<Link>Resources\AgrupadorAvancado32.png</Link>
+		</None>
+		<None Include="..\..\resources\icons\ribbon\AgrupadorAvancado16.png">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+			<Link>Resources\AgrupadorAvancado16.png</Link>
+		</None>
+		<None Include="..\..\resources\icons\ribbon\EditorDeGrupos32.png">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+			<Link>Resources\EditorDeGrupos32.png</Link>
+		</None>
+		<None Include="..\..\resources\icons\ribbon\EditorDeGrupos16.png">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+			<Link>Resources\EditorDeGrupos16.png</Link>
+		</None>
+		<None Include="..\..\resources\icons\ribbon\EditorDeGruposLigado32.png">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+			<Link>Resources\EditorDeGruposLigado32.png</Link>
+		</None>
+		<None Include="..\..\resources\icons\ribbon\EditorDeGruposLigado16.png">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+			<Link>Resources\EditorDeGruposLigado16.png</Link>
 		</None>
 		<None Include="..\..\resources\icons\ribbon\Edicao32.png">
 			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
@@ -339,6 +370,14 @@
 			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
 			<Link>Resources\UnirElementosEstruturais16.png</Link>
 		</None>
+		<None Include="..\..\resources\icons\ribbon\NiveisPisosVigas32.png">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+			<Link>Resources\NiveisPisosVigas32.png</Link>
+		</None>
+		<None Include="..\..\resources\icons\ribbon\NiveisPisosVigas16.png">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+			<Link>Resources\NiveisPisosVigas16.png</Link>
+		</None>
 		<None Include="..\..\resources\icons\ribbon\Renumerar32.png">
 			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
 			<Link>Resources\Renumerar32.png</Link>
@@ -356,5 +395,12 @@
 			<Link>Resources\GrautearPeloCad16.png</Link>
 		</None>
 	</ItemGroup>
+
+	<!-- Ofuscação (ConfuserEx2): interruptor próprio "Ofuscacao" em build/Seguranca.props; inerte sem a ferramenta. -->
+	<PropertyGroup>
+		<OfuscacaoCrproj>$(MSBuildThisFileDirectory)..\..\obfuscation\JFSForge.Revit.crproj</OfuscacaoCrproj>
+		<OfuscacaoNome>JFSForge.Revit</OfuscacaoNome>
+	</PropertyGroup>
+	<Import Project="$(MSBuildThisFileDirectory)..\..\obfuscation\Ofuscacao.targets" />
 
 </Project>

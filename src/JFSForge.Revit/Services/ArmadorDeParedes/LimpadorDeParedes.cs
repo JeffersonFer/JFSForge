@@ -1,4 +1,5 @@
 using Autodesk.Revit.DB;
+using JFSForge.Revit.Services.Elevacoes;
 
 namespace JFSForge.Revit.Services.ArmadorDeParedes
 {
@@ -37,13 +38,14 @@ namespace JFSForge.Revit.Services.ArmadorDeParedes
 
             var apagar = new List<ElementId>();
             var liberadas = new List<Wall>();
+            var porDono = DonoDoAco.PorDono(doc);
             foreach (var parede in paredes)
             {
-                var acos = AcosDaParede(doc, parede);
+                var acos = AcosDaParede(doc, parede, porDono);
                 if (acos.Any(EstaEmGrupo))
                 {
                     resultado.Impedidas.Add(parede.Id);
-                    resultado.Erros.Add($"Parede {parede.Id}: há aço horizontal dentro de grupo. Desagrupe para limpar e armar esta parede.");
+                    resultado.Erros.Add($"{NomesDasParedes.De(doc, parede.Id)}: há aço horizontal dentro de grupo. Desagrupe para limpar e armar esta parede.");
                     continue;
                 }
 
@@ -71,8 +73,26 @@ namespace JFSForge.Revit.Services.ArmadorDeParedes
             if (distintos.Count > 0)
                 doc.Delete(distintos);
             resultado.AcosApagados = distintos.Count;
+            // G16: limpar aço volta as paredes limpas para a etapa armar.
+            JFSForge.Revit.Services.Fluxo.RepositorioDoFluxo.TirarAco(doc, paredes.Where(parede => !resultado.Impedidas.Contains(parede.Id)));
 
             transacao.Commit();
+            return resultado;
+        }
+
+        /// <summary>
+        /// Aço horizontal da parede: as barras marcadas com ela (<see cref="DonoDoAco"/>) e as sem marca que estão dentro
+        /// dela. Barra marcada com outra parede nunca entra, mesmo dentro desta (a que atravessa o nó é de onde nasceu).
+        /// </summary>
+        /// <param name="porDono">Marcas já lidas (<see cref="DonoDoAco.PorDono"/>), para ler o projeto uma vez só em laço.</param>
+        public static List<FamilyInstance> AcosDaParede(Document doc, Wall parede, Dictionary<string, List<FamilyInstance>>? porDono = null)
+        {
+            porDono ??= DonoDoAco.PorDono(doc);
+            var resultado = porDono.TryGetValue(parede.UniqueId, out var marcadas)
+                ? marcadas.Where(aco => aco.IsValidObject).ToList()
+                : new List<FamilyInstance>();
+            var ids = resultado.Select(aco => aco.Id).ToHashSet();
+            resultado.AddRange(AcosPelaPosicao(doc, parede).Where(aco => !ids.Contains(aco.Id) && DonoDoAco.Dono(aco) == null));
             return resultado;
         }
 
@@ -80,7 +100,7 @@ namespace JFSForge.Revit.Services.ArmadorDeParedes
         /// Aço horizontal da parede: o ponto de inserção (no eixo, onde o Armador põe a barra) cai dentro da parede
         /// (espessura e comprimento, com folga, entre a base e o topo) e a barra corre ao longo dela.
         /// </summary>
-        public static List<FamilyInstance> AcosDaParede(Document doc, Wall parede)
+        private static List<FamilyInstance> AcosPelaPosicao(Document doc, Wall parede)
         {
             if (parede.Location is not LocationCurve local || parede.get_BoundingBox(null) is not { } caixa)
                 return new List<FamilyInstance>();

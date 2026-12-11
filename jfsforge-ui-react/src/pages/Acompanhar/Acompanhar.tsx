@@ -1,11 +1,12 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  Abas, Botao, Celula, DialogoDeConfirmacao, Grupo, Interruptor, JanelaDeConfiguracao, Notificacao, Selo, Tabela,
+  Abas, Botao, Celula, DialogoDeConfirmacao, EntradaNumerica, Grupo, Interruptor, JanelaCarregando, JanelaDeConfiguracao, Notificacao, Selo, Tabela,
   TituloDeColuna, TituloDeLinha, type Aba, type DadosDaNotificacao, type EstadoDoRodape,
 } from "../../ui";
 import styles from "./Acompanhar.module.css";
+import { SecaoDesenvolvedor } from "./SecaoDesenvolvedor";
 import { SecaoTaxas } from "./SecaoTaxas";
-import type { LinhaData, MensagemDoRevit, MensagemParaORevit, Peca, Registro } from "./tipos";
+import type { LeituraDeParede, LinhaData, MensagemDoRevit, MensagemParaORevit, OpcoesDeAberturas, Peca, Registro } from "./tipos";
 
 /* ---------------------------------------------------------------------------
  * Janela "Acompanhar" (modeless). Os dados vêm do Revit: os interruptores de
@@ -14,12 +15,17 @@ import type { LinhaData, MensagemDoRevit, MensagemParaORevit, Peca, Registro } f
  * por pavimento, área de parede, aço e graute (seção "Taxas de alvenaria").
  * ------------------------------------------------------------------------- */
 
-type Secao = "blocos" | "taxas";
+type Secao = "blocos" | "taxas" | "desenvolvedor";
 const grupos = [{
   titulo: "Acompanhar",
   itens: [
     { id: "blocos" as Secao, titulo: "Blocos" },
     { id: "taxas" as Secao, titulo: "Taxas de alvenaria" },
+  ],
+}, {
+  titulo: "Desenvolvedor",
+  itens: [
+    { id: "desenvolvedor" as Secao, titulo: "Ferramentas de debug" },
   ],
 }];
 
@@ -39,12 +45,15 @@ function tendencia(ehModulo: boolean, atual: number, anterior: number | undefine
 export function Acompanhar() {
   const [linhas, setLinhas] = useState<LinhaData[]>([]);
   const [historico, setHistorico] = useState<Registro[]>([]);
+  const [aberturas, setAberturas] = useState<OpcoesDeAberturas | null>(null);
   const [linhaAtual, setLinhaAtual] = useState<string>("");
   const [secao, setSecao] = useState<Secao>("blocos");
   const [carregando, setCarregando] = useState(true);
   const [atualizando, setAtualizando] = useState(false);
   const [confirmandoLimpar, setConfirmandoLimpar] = useState(false);
   const [notificacao, setNotificacao] = useState<DadosDaNotificacao | null>(null);
+  const [leituras, setLeituras] = useState<LeituraDeParede[]>([]);
+  const [lendo, setLendo] = useState(false);
 
   useEffect(() => {
     const aoReceber = (evento: MessageEvent) => {
@@ -54,10 +63,17 @@ export function Acompanhar() {
         setAtualizando(false);
         setLinhas(mensagem.linhas);
         setHistorico(mensagem.historico);
+        setAberturas(mensagem.aberturas ?? null);
         setLinhaAtual((atual) => atual || mensagem.linhas[0]?.id || "");
+      } else if (mensagem.tipo === "leitura") {
+        setLendo(false);
+        setLeituras((antes) => [{ arquivo: mensagem.arquivo, resumo: mensagem.resumo }, ...antes]);
+      } else if (mensagem.tipo === "leituraCancelada") {
+        setLendo(false);
       } else if (mensagem.tipo === "erro") {
         setCarregando(false);
         setAtualizando(false);
+        setLendo(false);
         setNotificacao({ tom: "erro", titulo: "Não foi possível acompanhar", detalhes: [mensagem.mensagem] });
       }
     };
@@ -99,6 +115,34 @@ export function Acompanhar() {
     enviarParaORevit({ tipo: "alternarUso", linha: linhaAtual, comprimento: peca.comprimento, campo, ligado });
   };
 
+  const configurarAberturas = (campo: keyof OpcoesDeAberturas, ligado: boolean) => {
+    // Otimista: atualiza já; o Revit grava na configuração do projeto e reenvia o estado.
+    setAberturas((antes) => (antes ? { ...antes, [campo]: ligado } : antes));
+    enviarParaORevit({ tipo: "configAberturas", campo, ligado });
+  };
+
+  // Limite da peça de T: grava quando o valor é válido, depois de uma pausa na digitação (não a cada tecla).
+  const esperaDoT = useRef<number | undefined>(undefined);
+  const mudarDeslocamentoDoT = (valor: number) => {
+    if (!linha) return;
+    const linhaDoValor = linha.id;
+    setLinhas((antes) => antes.map((item) => (item.id !== linhaDoValor ? item : { ...item, deslocamentoMaximoDoTCm: valor })));
+    window.clearTimeout(esperaDoT.current);
+    if (Number.isNaN(valor) || valor < 0 || valor > 20) return;
+    esperaDoT.current = window.setTimeout(
+      () => enviarParaORevit({ tipo: "configDeslocamentoDoT", linha: linhaDoValor, valor }), 500);
+  };
+
+  const lerParede = () => {
+    setLendo(true);
+    enviarParaORevit({ tipo: "lerParede" });
+  };
+
+  const lerParedes = () => {
+    setLendo(true);
+    enviarParaORevit({ tipo: "lerParedes" });
+  };
+
   const atualizar = () => {
     setAtualizando(true);
     enviarParaORevit({ tipo: "atualizar" });
@@ -115,6 +159,8 @@ export function Acompanhar() {
     : historico.length === 0 ? { tom: "naoSalvo", texto: "Clique em Atualizar para registrar o primeiro quantitativo" }
     : { tom: "salvo", texto: `${historico.length} registro(s) · último em ${historico[historico.length - 1].momento}` };
 
+  if (carregando) return <JanelaCarregando texto="Conectando ao Revit…" />;
+
   return (
     <JanelaDeConfiguracao
       titulo="Acompanhar"
@@ -124,6 +170,7 @@ export function Acompanhar() {
       itemAtual={secao}
       aoEscolher={setSecao}
       estado={estado}
+      ocupado={atualizando ? "Atualizando quantitativo…" : undefined}
       acoes={
         <>
           {historico.length > 0 && (
@@ -149,7 +196,48 @@ export function Acompanhar() {
         ) : null
       }
     >
-      {secao === "taxas" ? <SecaoTaxas historico={historico} carregando={carregando} /> : <>
+      {secao === "desenvolvedor" ? (
+        <SecaoDesenvolvedor
+          leituras={leituras}
+          lendo={lendo}
+          aoLerParede={lerParede}
+          aoLerParedes={lerParedes}
+          aoAbrir={(arquivo) => enviarParaORevit({ tipo: "abrirLeitura", arquivo })}
+        />
+      ) : secao === "taxas" ? <SecaoTaxas historico={historico} carregando={carregando} /> : <>
+      {aberturas && (
+        <Grupo
+          titulo="Portas e janelas"
+          descricao="As mesmas opções das configurações das fiadas. Valem para os próximos lançamentos e edições."
+        >
+          <Tabela>
+            <tbody>
+              <tr>
+                <TituloDeLinha>Considerar portas e janelas na modulação</TituloDeLinha>
+                <Celula centro>
+                  <Interruptor
+                    ligado={aberturas.considerarNaModulacao}
+                    aoMudar={(ligado) => configurarAberturas("considerarNaModulacao", ligado)}
+                    rotuloAcessivel="Considerar portas e janelas na modulação"
+                  />
+                </Celula>
+              </tr>
+              <tr>
+                <TituloDeLinha>Compensadores para baixo das janelas</TituloDeLinha>
+                <Celula centro>
+                  <Interruptor
+                    ligado={aberturas.compensadoresSobJanelas}
+                    aoMudar={(ligado) => configurarAberturas("compensadoresSobJanelas", ligado)}
+                    rotuloAcessivel="Compensadores para baixo das janelas"
+                    desabilitado={!aberturas.considerarNaModulacao}
+                  />
+                </Celula>
+              </tr>
+            </tbody>
+          </Tabela>
+        </Grupo>
+      )}
+
       {linhas.length > 1 && (
         <div className={styles.cabecalhoDaLinha}>
           <Abas abas={abas} atual={linhaAtual} aoEscolher={setLinhaAtual} rotuloAcessivel="Linha de blocos" />
@@ -200,6 +288,32 @@ export function Acompanhar() {
           </Tabela>
         )}
       </Grupo>
+
+      {linha?.deslocamentoMaximoDoTCm != null && (
+        <Grupo
+          titulo="Peça de T"
+          descricao="Caso raro: se o trecho ao lado de um T ficaria vazio, o 54 sai do centro do T o mínimo para caber uma peça, até este limite. Vale também nas configurações das fiadas (Limites)."
+        >
+          <Tabela>
+            <tbody>
+              <tr>
+                <TituloDeLinha>Deslocamento máximo do 54</TituloDeLinha>
+                <Celula centro>
+                  <EntradaNumerica
+                    compacta
+                    unidade="cm"
+                    valor={linha.deslocamentoMaximoDoTCm}
+                    aoMudar={mudarDeslocamentoDoT}
+                    invalida={Number.isNaN(linha.deslocamentoMaximoDoTCm) || linha.deslocamentoMaximoDoTCm < 0 || linha.deslocamentoMaximoDoTCm > 20}
+                    dica="De 0 a 20 cm (0 = sempre centrado)."
+                    rotuloAcessivel="Deslocamento máximo da peça de T"
+                  />
+                </Celula>
+              </tr>
+            </tbody>
+          </Tabela>
+        </Grupo>
+      )}
 
       <Grupo
         titulo="Quantitativo"

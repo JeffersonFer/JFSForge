@@ -34,26 +34,6 @@ namespace JFSForge.Revit.Services.Elevacoes
             return Vista(doc, conjunto) == null ? SituacaoDoConjunto.ElevacaoExcluida : SituacaoDoConjunto.Ok;
         }
 
-        /// <summary>Elevações a partir do que foi selecionado: vistas de elevação (no navegador) ou marcadores.</summary>
-        public static List<ViewSection> ElevacoesDe(Document doc, IEnumerable<ElementId> ids)
-        {
-            var vistas = new List<ViewSection>();
-            foreach (var id in ids)
-            {
-                switch (doc.GetElement(id))
-                {
-                    case ViewSection { ViewType: ViewType.Elevation, IsTemplate: false } vista:
-                        vistas.Add(vista);
-                        break;
-                    case ElevationMarker marcador:
-                        vistas.AddRange(VistasDoMarcador(doc, marcador));
-                        break;
-                }
-            }
-
-            return vistas.GroupBy(vista => vista.Id).Select(grupo => grupo.First()).ToList();
-        }
-
         public static IEnumerable<ViewSection> VistasDoMarcador(Document doc, ElevationMarker marcador)
         {
             for (var indice = 0; indice < marcador.MaximumViewCount; indice++)
@@ -114,8 +94,9 @@ namespace JFSForge.Revit.Services.Elevacoes
         /// reta, paralela ao plano da vista, aparecendo no recorte e com a face a até <see cref="InferenciaDeParede.DistanciaMaxima"/>
         /// cm; ganha a que cabe mais inteira no crop e no recorte distante — a da elevação do plugin cabe toda e a paralela
         /// logo atrás fica de fora —, depois a da frente, depois a de face interna voltada para a vista. Null se nenhuma.
+        /// Com <paramref name="qualquerCategoria"/>, vale qualquer parede (o renumerador legado não usa as categorias).
         /// </summary>
-        public static Wall? ParedeInferida(Document doc, DadosDasElevacoes dados, ViewSection vista)
+        public static Wall? ParedeInferida(Document doc, DadosDasElevacoes dados, ViewSection vista, bool qualquerCategoria = false)
         {
             var caixa = vista.CropBox;
             var paraAVista = caixa.Transform.Inverse;
@@ -130,7 +111,7 @@ namespace JFSForge.Revit.Services.Elevacoes
                 .Where(parede => parede.Location is LocationCurve { Curve: Line })
                 .Where(parede => Math.Abs(parede.Orientation.Normalize().DotProduct(direcao)) > 0.999)
                 // Só as que entram no Gerenciador: vincular a uma parede de categoria fora criaria um conjunto perdido.
-                .Where(parede => GestaoDeElevacoes.Incluida(dados, parede))
+                .Where(parede => qualquerCategoria || GestaoDeElevacoes.Incluida(dados, parede))
                 .ToDictionary(parede => parede.Id.Value);
 
             var candidatas = paredes.Values.Select(parede =>

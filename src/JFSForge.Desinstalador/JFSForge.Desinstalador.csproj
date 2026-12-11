@@ -1,0 +1,53 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<!--
+	  Ajudante de fim-de-teste (Camada "fim de teste / auto-desinstalar"). Executável independente,
+	  assinado na entrega, que o plugin dispara SÓ quando o trial expirou por data (nunca em fraude).
+	  Espera todos os Revit fecharem, apaga os .addin + DLLs + a pasta do plugin e se apaga.
+	  Reusa JFSForge.Core (DecisorDeRemocao / PlanoDeDesinstalacao / ProcessosRevit).
+
+	  Entra no JFSForge.slnx como 5º projeto, com as mesmas 6 configurações (R25/R26/R27).
+	  TFM espelha o Core (net8.0-windows, net10.0-windows no R27) para casar com o runtime presente
+	  na máquina de cada versão do Revit. NÃO tem travas de compilação: é inerte até ser executado.
+	-->
+	<PropertyGroup>
+		<OutputType>WinExe</OutputType>
+		<Configurations>Debug R25;Debug R26;Debug R27;Release R25;Release R26;Release R27</Configurations>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<Nullable>enable</Nullable>
+		<PlatformTarget>x64</PlatformTarget>
+		<Platforms>x64</Platforms>
+		<UseWPF>true</UseWPF>
+		<AssemblyName>JFSForgeDesinstalador</AssemblyName>
+		<RootNamespace>JFSForge.Desinstalador</RootNamespace>
+		<Version>0.9.0</Version>
+		<!-- WPF só por código (sem App.xaml): o Main é nosso. -->
+		<EnableDefaultApplicationDefinition>false</EnableDefaultApplicationDefinition>
+		<!--
+		  O build net8 (Release R25) é o que o instalador entrega, numa pasta própria. Com roll-forward
+		  ele roda também em máquinas que só têm o runtime net10 (Revit 2027). Carrega a própria cópia do
+		  JFSForge.Core, então não depende dos arquivos do plugin — justamente os que ele vai apagar.
+		-->
+		<RollForward>LatestMajor</RollForward>
+	</PropertyGroup>
+
+	<PropertyGroup Condition="$(Configuration.Contains('R27'))">
+		<TargetFrameworks>net10.0-windows</TargetFrameworks>
+	</PropertyGroup>
+
+	<PropertyGroup Condition="!$(Configuration.Contains('R27'))">
+		<TargetFrameworks>net8.0-windows</TargetFrameworks>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\JFSForge.Core\JFSForge.Core.csproj" />
+	</ItemGroup>
+
+	<!-- Ofuscação (ConfuserEx2): interruptor próprio "Ofuscacao" em build/Seguranca.props; inerte sem a ferramenta. -->
+	<PropertyGroup>
+		<OfuscacaoCrproj>$(MSBuildThisFileDirectory)..\..\obfuscation\JFSForge.Desinstalador.crproj</OfuscacaoCrproj>
+		<OfuscacaoNome>JFSForge.Desinstalador</OfuscacaoNome>
+	</PropertyGroup>
+	<Import Project="$(MSBuildThisFileDirectory)..\..\obfuscation\Ofuscacao.targets" />
+
+</Project>

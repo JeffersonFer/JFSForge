@@ -52,6 +52,17 @@ namespace JFSForge.Core.Tests.PrimeiraFiada
         }
 
         [Fact]
+        public void SemBlocoDe11NaConfig_SobraDe12ViraBlocoCortado()
+        {
+            var config = ConfiguracaoPrimeiraFiada.Fabrica();
+            config.CompletarFiadas.ConsiderarBlocoDe11 = false;
+
+            var calculo = CalculoDasFiadas.Calcular(292, config, juntaCm: 1);
+
+            Assert.Equal(new FiadaEspecial(11, EhBlocoDe11: false), calculo.Especial); // sem bloco de 11: cortado
+        }
+
+        [Fact]
         public void SobraPequenaDemais_FicaSemBlocoComProblema()
         {
             var calculo = Calcular(283);

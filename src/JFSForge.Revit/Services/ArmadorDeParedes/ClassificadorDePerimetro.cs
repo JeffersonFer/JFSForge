@@ -35,6 +35,50 @@ namespace JFSForge.Revit.Services.ArmadorDeParedes
             Document doc, IReadOnlyList<Wall> escolhidas, Func<Wall, bool> ehParedeDoArmador, BaseDoPerimetro baseDoPerimetro)
         {
             var resultado = escolhidas.ToDictionary(parede => parede.Id, _ => PosicaoDaParede.Indefinida);
+
+            foreach (var (grupo, grafo, lidas) in Pavimentos(doc, escolhidas, ehParedeDoArmador, baseDoPerimetro))
+            {
+                var externas = DetectorDePerimetro.ParedesExternas(grafo);
+                foreach (var parede in grupo)
+                {
+                    var id = LeitorDeParedes.IdDoEixo(parede);
+                    if (lidas.Contains(id))
+                        resultado[parede.Id] = externas.Contains(id) ? PosicaoDaParede.Externa : PosicaoDaParede.Interna;
+                }
+            }
+
+            return resultado;
+        }
+
+        /// <summary>
+        /// Faixas externas das paredes escolhidas que estão só em parte no perímetro (cm ao longo do eixo, a partir do
+        /// início da linha de localização). Paredes inteiras no perímetro, internas ou não classificadas ficam de fora.
+        /// </summary>
+        public static Dictionary<ElementId, IReadOnlyList<FaixaExterna>> FaixasParciais(
+            Document doc, IReadOnlyList<Wall> escolhidas, Func<Wall, bool> ehParedeDoArmador, BaseDoPerimetro baseDoPerimetro)
+        {
+            var resultado = new Dictionary<ElementId, IReadOnlyList<FaixaExterna>>();
+
+            foreach (var (grupo, grafo, _) in Pavimentos(doc, escolhidas, ehParedeDoArmador, baseDoPerimetro))
+            {
+                var faixas = DetectorDePerimetro.FaixasExternas(grafo);
+                foreach (var parede in grupo)
+                {
+                    if (faixas.TryGetValue(LeitorDeParedes.IdDoEixo(parede), out var daParede) && !daParede.Any(faixa => faixa.ParedeInteira))
+                        resultado[parede.Id] = daParede;
+                }
+            }
+
+            return resultado;
+        }
+
+        /// <summary>
+        /// As paredes escolhidas por pavimento, com o grafo de nós de todas as paredes do Armador desse pavimento e os
+        /// ids (do eixo) das que puderam ser lidas.
+        /// </summary>
+        private static IEnumerable<(IEnumerable<Wall> grupo, GrafoDeNos grafo, HashSet<string> lidas)> Pavimentos(
+            Document doc, IReadOnlyList<Wall> escolhidas, Func<Wall, bool> ehParedeDoArmador, BaseDoPerimetro baseDoPerimetro)
+        {
             var tolerancias = RepositorioDeConfiguracao.Carregar(doc).Configuracao.Tolerancias;
             var mesmaAltura = baseDoPerimetro == BaseDoPerimetro.MesmaAltura;
 
@@ -70,18 +114,8 @@ namespace JFSForge.Revit.Services.ArmadorDeParedes
                 if (eixos.Count == 0)
                     continue;
 
-                var externas = DetectorDePerimetro.ParedesExternas(MontadorDeGrafo.Montar(eixos, tolerancias));
-                var lidas = eixos.Select(eixo => eixo.Id).ToHashSet();
-
-                foreach (var parede in grupo)
-                {
-                    var id = LeitorDeParedes.IdDoEixo(parede);
-                    if (lidas.Contains(id))
-                        resultado[parede.Id] = externas.Contains(id) ? PosicaoDaParede.Externa : PosicaoDaParede.Interna;
-                }
+                yield return (grupo, MontadorDeGrafo.Montar(eixos, tolerancias), eixos.Select(eixo => eixo.Id).ToHashSet());
             }
-
-            return resultado;
         }
 
         /// <summary>Valor que a janela manda ("todasAsParedes" | "mesmaAltura"); qualquer outro = todas as paredes.</summary>

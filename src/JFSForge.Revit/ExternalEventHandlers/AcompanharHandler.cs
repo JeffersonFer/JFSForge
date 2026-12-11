@@ -1,8 +1,13 @@
 using Autodesk.Revit.DB;
 using Autodesk.Revit.UI;
 using JFSForge.Core.PrimeiraFiada.Acompanhamento;
+using JFSForge.Core.PrimeiraFiada.Configuracao;
 using JFSForge.Core.PrimeiraFiada.Linhas;
 using JFSForge.Revit.Services.PrimeiraFiada;
+using JFSForge.Revit.Services.Desenvolvedor;
+using Autodesk.Revit.UI.Selection;
+using System.Diagnostics;
+using System.IO;
 using JFSForge.Revit.Application;
 using JFSForge.UI.Windows;
 
@@ -10,7 +15,8 @@ namespace JFSForge.Revit.ExternalEventHandlers
 {
     /// <summary>
     /// Ações da janela "Acompanhar" que precisam da API do Revit (thread principal): carregar o estado,
-    /// atualizar o quantitativo (contar + gravar) e ligar/desligar um bloco em uso na configuração do projeto.
+    /// atualizar o quantitativo (contar + gravar), ligar/desligar um bloco em uso e as opções de portas e janelas na
+    /// modulação (as duas gravadas na configuração do projeto) e as ferramentas de desenvolvedor (Ler parede).
     /// </summary>
     internal class AcompanharHandler : IHandlerDeJanela
     {
@@ -19,6 +25,8 @@ namespace JFSForge.Revit.ExternalEventHandlers
         public int Comprimento { get; set; }
         public string? Campo { get; set; }
         public bool Ligado { get; set; }
+        public double Valor { get; set; }
+        public string? Arquivo { get; set; }
         public ReactWindow? Janela { get; set; }
 
         public void Execute(UIApplication app)
@@ -44,6 +52,29 @@ namespace JFSForge.Revit.ExternalEventHandlers
                 {
                     RepositorioDeAcompanhamento.Salvar(documento, new HistoricoDeAcompanhamento());
                 }
+                else if (Acao == "configDeslocamentoDoT")
+                {
+                    ConfigurarDeslocamentoDoT(documento);
+                }
+                else if (Acao == "configAberturas")
+                {
+                    ConfigurarAberturas(documento);
+                }
+                else if (Acao == "lerParede")
+                {
+                    LerParede(app);
+                    return;
+                }
+                else if (Acao == "lerParedes")
+                {
+                    LerParedes(app);
+                    return;
+                }
+                else if (Acao == "abrirLeitura")
+                {
+                    AbrirLeitura();
+                    return;
+                }
                 else if (Acao == "alternarUso")
                 {
                     AlternarUso(documento);
@@ -57,6 +88,81 @@ namespace JFSForge.Revit.ExternalEventHandlers
             }
         }
 
+
+        /// <summary>
+        /// Desenvolvedor › Ler várias paredes: as paredes selecionadas (2 ou mais) ou as que o usuário escolher (Concluir
+        /// na barra de opções); grava todas num JSON só (<see cref="LeituraDaParede.GravarVarias"/>). Esc cancela.
+        /// </summary>
+        private void LerParedes(UIApplication app)
+        {
+            var uidoc = app.ActiveUIDocument;
+            var documento = uidoc.Document;
+            var paredes = uidoc.Selection.GetElementIds().Select(documento.GetElement).OfType<Wall>().ToList();
+            if (paredes.Count < 2)
+            {
+                try
+                {
+                    paredes = uidoc.Selection.PickObjects(ObjectType.Element, new SoParedes(), "Selecione as paredes para ler e clique em Concluir (Esc cancela)")
+                        .Select(referencia => documento.GetElement(referencia)).OfType<Wall>().ToList();
+                }
+                catch (Autodesk.Revit.Exceptions.OperationCanceledException)
+                {
+                    Janela?.EnviarMensagemParaReact(new { tipo = "leituraCancelada" });
+                    return;
+                }
+            }
+            if (paredes.Count == 0)
+            {
+                Janela?.EnviarMensagemParaReact(new { tipo = "leituraCancelada" });
+                return;
+            }
+
+            var (arquivo, resumo) = LeituraDaParede.GravarVarias(documento, paredes);
+            Janela?.EnviarMensagemParaReact(new { tipo = "leitura", arquivo, resumo });
+        }
+
+        /// <summary>
+        /// Desenvolvedor › Ler parede: a parede selecionada (se for uma só) ou a que o usuário clicar; grava tudo o que está
+        /// em volta dela num JSON (<see cref="LeituraDaParede"/>). Esc cancela.
+        /// </summary>
+        private void LerParede(UIApplication app)
+        {
+            var uidoc = app.ActiveUIDocument;
+            var documento = uidoc.Document;
+            var selecionadas = uidoc.Selection.GetElementIds().Select(documento.GetElement).OfType<Wall>().ToList();
+            Wall parede;
+            if (selecionadas.Count == 1)
+                parede = selecionadas[0];
+            else
+            {
+                try
+                {
+                    var referencia = uidoc.Selection.PickObject(ObjectType.Element, new SoParedes(), "Clique na parede para ler (Esc cancela)");
+                    parede = (Wall)documento.GetElement(referencia);
+                }
+                catch (Autodesk.Revit.Exceptions.OperationCanceledException)
+                {
+                    Janela?.EnviarMensagemParaReact(new { tipo = "leituraCancelada" });
+                    return;
+                }
+            }
+
+            var (arquivo, resumo) = LeituraDaParede.Gravar(documento, parede);
+            Janela?.EnviarMensagemParaReact(new { tipo = "leitura", arquivo, resumo });
+        }
+
+        /// <summary>Abre o Explorer com o arquivo da última leitura selecionado.</summary>
+        private void AbrirLeitura()
+        {
+            if (Arquivo != null && File.Exists(Arquivo))
+                Process.Start("explorer.exe", $"/select,\"{Arquivo}\"");
+        }
+
+        private sealed class SoParedes : ISelectionFilter
+        {
+            public bool AllowElement(Element elemento) => elemento is Wall;
+            public bool AllowReference(Reference referencia, XYZ posicao) => false;
+        }
         /// <summary>Liga/desliga um bloco em uso (entre nós ou pontas soltas) e grava a configuração no projeto.</summary>
         private void AlternarUso(Document documento)
         {
@@ -76,6 +182,44 @@ namespace JFSForge.Revit.ExternalEventHandlers
                 ? custo with { UsarNasPontasSoltas = Ligado }
                 : custo with { UsarEntreOsNos = Ligado };
 
+            RepositorioDeConfiguracao.SalvarNoProjeto(documento, configuracao);
+        }
+
+
+        /// <summary>Limite da peça de T da linha (o mesmo campo de Limites nas configurações das fiadas). Grava no projeto.</summary>
+        private void ConfigurarDeslocamentoDoT(Document documento)
+        {
+            if (Linha == null)
+                return;
+
+            var configuracao = RepositorioDeConfiguracao.Carregar(documento).Configuracao;
+            if (!configuracao.Linhas.TryGetValue(Linha, out var ajustes))
+                return;
+
+            ajustes.Limites = ajustes.Limites with
+            {
+                DeslocamentoMaximoDaPecaDeTCm = AjustesDaLinha.FaixaDeslocamentoDaPecaDeT.Ajustar(Valor),
+            };
+            RepositorioDeConfiguracao.SalvarNoProjeto(documento, configuracao);
+        }
+        /// <summary>
+        /// Portas e janelas na modulação (as mesmas opções das configurações das fiadas), para mudar durante a edição.
+        /// Grava a configuração no projeto.
+        /// </summary>
+        private void ConfigurarAberturas(Document documento)
+        {
+            var configuracao = RepositorioDeConfiguracao.Carregar(documento).Configuracao;
+            switch (Campo)
+            {
+                case "considerarNaModulacao":
+                    configuracao.Aberturas.ConsiderarNaModulacao = Ligado;
+                    break;
+                case "compensadoresSobJanelas":
+                    configuracao.Aberturas.CompensadoresSobJanelas = Ligado;
+                    break;
+                default:
+                    return;
+            }
             RepositorioDeConfiguracao.SalvarNoProjeto(documento, configuracao);
         }
 
@@ -100,7 +244,11 @@ namespace JFSForge.Revit.ExternalEventHandlers
                     };
                 }).ToList();
 
-                return new { id = linha.Id, rotulo = Rotulo(linha.Id), pecas };
+                // Limite da peça de T (só na linha que tem peça de T).
+                double? deslocamentoMaximoDoTCm = linha.Principal(PapelPeca.T) == null ? null
+                    : (ajustes?.Limites ?? linha.Limites).DeslocamentoMaximoDaPecaDeTCm;
+
+                return new { id = linha.Id, rotulo = Rotulo(linha.Id), pecas, deslocamentoMaximoDoTCm };
             }).ToList();
 
             var registros = historico.Registros.Select(registro => new
@@ -116,7 +264,12 @@ namespace JFSForge.Revit.ExternalEventHandlers
                 },
             }).ToList();
 
-            Janela?.EnviarMensagemParaReact(new { tipo = "estado", linhas, historico = registros });
+            var aberturas = new
+            {
+                considerarNaModulacao = configuracao.Aberturas.ConsiderarNaModulacao,
+                compensadoresSobJanelas = configuracao.Aberturas.CompensadoresSobJanelas,
+            };
+            Janela?.EnviarMensagemParaReact(new { tipo = "estado", linhas, historico = registros, aberturas });
         }
 
         /// <summary>Quantitativo de alvenaria no formato da interface (nulo se a forma de cálculo não foi feita).</summary>

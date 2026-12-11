@@ -31,10 +31,11 @@
     },
     "CompletarFiadas": {
       "AlturaDoBlocoEspecialCm": 11.0,
-      "MenorBlocoEspecialCm": 5.0
+      "MenorBlocoEspecialCm": 5.0,
+      "ConsiderarBlocoDe11": true,
+      "Autocompletar": false
     },
     "Edicao": {
-      "Fluxo": "SelecionarTudoAntes",
       "PausaNaEdicaoDeNosSegundos": 0.1
     },
     "Substituicoes": {
@@ -188,7 +189,8 @@
         "Limites": {
           "EspeciaisPorTrecho": 4,
           "EspeciaisNoMeio": 2,
-          "DefasagemDaSegundaFiadaCm": 20.0
+          "DefasagemDaSegundaFiadaCm": 20.0,
+          "DeslocamentoMaximoDaPecaDeTCm": 20.0
         }
       },
       "19x39": {
@@ -278,7 +280,8 @@
         "Limites": {
           "EspeciaisPorTrecho": 4,
           "EspeciaisNoMeio": 2,
-          "DefasagemDaSegundaFiadaCm": 20.0
+          "DefasagemDaSegundaFiadaCm": 20.0,
+          "DeslocamentoMaximoDaPecaDeTCm": 20.0
         }
       }
     },
@@ -315,10 +318,11 @@
     },
     "CompletarFiadas": {
       "AlturaDoBlocoEspecialCm": 11.0,
-      "MenorBlocoEspecialCm": 5.0
+      "MenorBlocoEspecialCm": 5.0,
+      "ConsiderarBlocoDe11": true,
+      "Autocompletar": false
     },
     "Edicao": {
-      "Fluxo": "SelecionarTudoAntes",
       "PausaNaEdicaoDeNosSegundos": 0.1
     },
     "Substituicoes": {
@@ -472,7 +476,8 @@
         "Limites": {
           "EspeciaisPorTrecho": 4,
           "EspeciaisNoMeio": 2,
-          "DefasagemDaSegundaFiadaCm": 20.0
+          "DefasagemDaSegundaFiadaCm": 20.0,
+          "DeslocamentoMaximoDaPecaDeTCm": 20.0
         }
       },
       "19x39": {
@@ -562,7 +567,8 @@
         "Limites": {
           "EspeciaisPorTrecho": 4,
           "EspeciaisNoMeio": 2,
-          "DefasagemDaSegundaFiadaCm": 20.0
+          "DefasagemDaSegundaFiadaCm": 20.0,
+          "DeslocamentoMaximoDaPecaDeTCm": 20.0
         }
       }
     },
@@ -899,6 +905,14 @@
         "Unidade": "cm",
         "Descricao": "Quanto a 2ª fiada é a 1ª deslocada ao longo da parede (meio bloco).",
         "Inteiro": false
+      },
+      "DeslocamentoMaximoDaPecaDeTCm": {
+        "Minimo": 0.0,
+        "Maximo": 20.0,
+        "Fabrica": 20.0,
+        "Unidade": "cm",
+        "Descricao": "Quanto o 54 pode sair do centro do T para não deixar um trecho vazio (0 = sempre centrado).",
+        "Inteiro": false
       }
     },
     "Regras": [
@@ -966,6 +980,12 @@
         "Id": "peca-encostada-na-quina",
         "Nome": "Peça encostada na quina",
         "Descricao": "Peça ao lado da quina do L, ou na ponta que para no L, custa o valor da coluna da tabela.",
+        "Tipo": "Preferencia"
+      },
+      {
+        "Id": "blocos-de-34-nas-pontas",
+        "Nome": "Blocos de 34 divididos nas pontas",
+        "Descricao": "Sem aberturas, os 34 vão para as pontas do trecho, divididos (4 → 2 + 2, 3 → 2 + 1); a ponta solta fica com a metade maior.",
         "Tipo": "Preferencia"
       },
       {

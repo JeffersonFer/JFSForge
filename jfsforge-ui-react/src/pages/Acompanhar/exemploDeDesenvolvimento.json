@@ -1,9 +1,14 @@
 {
   "tipo": "estado",
+  "aberturas": {
+    "considerarNaModulacao": true,
+    "compensadoresSobJanelas": true
+  },
   "linhas": [
     {
       "id": "14x39",
       "rotulo": "Linha 14x39",
+      "deslocamentoMaximoDoTCm": 20,
       "pecas": [
         {
           "comprimento": 39,

@@ -1,53 +1,83 @@
 /*
  * Tema das janelas do JFS Forge (design system "ui").
  * Aplique a classe .temaJfs no elemento raiz da página; todos os componentes de src/ui usam estas variáveis.
- * Cores: as do padrão do plugin (index.css). Para mudar uma cor em todas as janelas, mude aqui.
+ * Visual: escuro chapado e limpo — superfícies planas, bordas hairline, tints suaves, sem glow nem sombra pesada.
+ *
+ * Camada atômica: cor, tipografia, espaçamento, dimensão e forma como tokens. Componentes só consomem tokens.
+ * Para mudar algo em todas as janelas, mude aqui.
  */
 
 .temaJfs {
-  /* Superfícies */
+  /* ── Cor ── */
+
+  /* Superfícies (planas: pouca variação de elevação) */
   --fundo: #16171d;
-  --superficie: #1f2028;
-  --superficie-elevada: #24252e;
-  --superficie-hover: #292a34;
-  --entrada-fundo: #1a1b21;
+  --superficie: #1d1e25;
+  --superficie-elevada: #22232b;
+  --superficie-hover: #262732;
+  --entrada-fundo: #15161b;
 
   /* Bordas */
-  --borda: #2e303a;
-  --borda-forte: #454857;
+  --borda: #2a2c35;          /* separadores/outlines hairline (decorativo) */
+  --borda-forte: #3a3d49;    /* divisórias de ênfase */
+  --borda-controle: #4e5362; /* contorno de campos/controles (perceptível, ~2,2:1 + fill delimita) */
 
-  /* Texto */
-  --texto: #9ca3af;
-  --texto-forte: #f3f4f6;
-  --texto-fraco: #6b7280;
+  /* Texto (contraste conferido sobre as superfícies — AA+) */
+  --texto: #abb1bc;        /* corpo secundário · ~7,4:1 */
+  --texto-forte: #f2f3f5;  /* primário/títulos · ~15:1 */
+  --texto-fraco: #868d9b;  /* terciário: dicas, legendas · ~5:1 (passa AA em texto normal) */
   --texto-sobre-destaque: #0b0c10;
 
-  /* Destaque */
+  /* Destaque (acento teal) */
   --destaque: #13e8af;
   --destaque-hover: #15ffc1;
   --destaque-suave: rgba(19, 232, 175, 0.1);
-  --destaque-borda: rgba(19, 232, 175, 0.5);
+  --destaque-borda: rgba(19, 232, 175, 0.45);
+  --destaque-texto: #4fe9c2; /* texto/ícone sobre o tint suave do destaque */
 
-  /* Estados (derivados, só para erro e atenção) */
-  --erro: #f87171;
-  --erro-suave: rgba(248, 113, 113, 0.1);
+  /* Estados — tint suave do mesmo tom + texto no tom claro da família */
+  --erro: #fb8a8a;           /* ~7,2:1 */
+  --erro-suave: rgba(251, 138, 138, 0.12);
   --atencao: #fbbf24;
-  --atencao-suave: rgba(251, 191, 36, 0.08);
+  --atencao-suave: rgba(251, 191, 36, 0.12);
+  --sucesso: #4ade80;
+  --sucesso-suave: rgba(74, 222, 128, 0.12);
 
-  /* Forma */
+  /* ── Tipografia ── (dois pesos só: 400 normal, 500 médio) */
+  --fonte: system-ui, "Segoe UI", Roboto, sans-serif;
+  --fonte-micro: 11px;   /* mínimo; selos, legendas bem secundárias */
+  --fonte-cap: 12px;     /* captions, dicas */
+  --fonte-sec: 13px;     /* texto secundário denso */
+  --fonte-corpo: 14px;   /* corpo (base) */
+  --fonte-titulo: 16px;  /* título de janela/diálogo */
+  --fonte-titulo-g: 20px;/* título de seção grande */
+
+  /* ── Espaçamento ── escala base 4px (micro-gaps 2/6/10px ficam literais nos componentes) */
+  --e-xs: 4px;
+  --e-sm: 8px;
+  --e-md: 12px;
+  --e-lg: 16px;
+  --e-xl: 20px;
+  --e-2xl: 24px;
+  --e-3xl: 32px;
+
+  /* ── Dimensão ── */
+  --altura-controle: 36px;     /* botões, inputs, seleção, abas */
+  --altura-controle-sm: 28px;  /* segmentos, botões-ícone */
+
+  /* ── Forma ── */
   --raio: 8px;
   --raio-grande: 12px;
-  --sombra: rgba(0, 0, 0, 0.4) 0 10px 15px -3px, rgba(0, 0, 0, 0.25) 0 4px 6px -2px;
+  --borda-fina: 0.5px; /* espessura das linhas hairline */
+  /* Sombra sutil, só para elementos flutuantes (diálogo, balão, notificação) — sem glow. */
+  --sombra: rgba(0, 0, 0, 0.35) 0 8px 24px -8px, rgba(0, 0, 0, 0.25) 0 2px 6px -2px;
   --foco: 0 0 0 2px var(--fundo), 0 0 0 4px var(--destaque-borda);
-
-  /* Tipografia: corpo 13 px; espaçamentos em múltiplos de 4 px */
-  --fonte: system-ui, "Segoe UI", Roboto, sans-serif;
 
   background: var(--fundo);
   color: var(--texto);
   font-family: var(--fonte);
-  font-size: 13px;
-  line-height: 1.5;
+  font-size: var(--fonte-corpo);
+  line-height: 1.55;
   letter-spacing: 0;
   text-align: left;
 }
@@ -62,6 +92,12 @@
 :where(.temaJfs) button {
   font: inherit;
   color: inherit;
+}
+
+/* Dois pesos só (400/500): o negrito padrão do <strong>/<b> (700) vira 500. */
+:where(.temaJfs) strong,
+:where(.temaJfs) b {
+  font-weight: 500;
 }
 
 .temaJfs :focus-visible {

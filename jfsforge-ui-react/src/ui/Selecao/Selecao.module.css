@@ -2,9 +2,9 @@
   position: relative;
   display: inline-flex;
   align-items: center;
-  height: 34px;
+  height: var(--altura-controle);
   min-width: 200px;
-  border: 1px solid var(--borda);
+  border: 1px solid var(--borda-controle);
   border-radius: var(--raio);
   background: var(--entrada-fundo);
   transition: border-color 0.12s ease, box-shadow 0.12s ease;
@@ -46,7 +46,7 @@
   right: 10px;
   pointer-events: none;
   color: var(--texto-fraco);
-  font-size: 12px;
+  font-size: var(--fonte-cap);
 }
 
 .invalida,

@@ -92,7 +92,7 @@ namespace JFSForge.Revit.Services.PrimeiraFiada
             var tinhaSegunda = paredes.BlocosDaFiada(2).DasParedes(ids).Any();
 
             var decisoes = DecisaoComNoInvertido.Criar(alvo, paredes.EixosPorId, primeiraFiada.Todos, configuracao);
-            var plano = PlanejadorComPrevisao.Planejar(paredes.EixosPorId.Values, configuracao, paredesProcessadas: ids, decisoesFixas: decisoes);
+            var plano = PlanejadorComPrevisao.Planejar(PlanejamentoDasFiadas.Eixos(paredes), configuracao, paredesProcessadas: ids, decisoesFixas: decisoes);
 
             var noNoPlano = plano.Grafo.Nos.FirstOrDefault(no => alvo.Corresponde(no, configuracao.Tolerancias));
             if (noNoPlano == null)

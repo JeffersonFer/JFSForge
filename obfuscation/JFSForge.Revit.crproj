@@ -1,0 +1,45 @@
+<!--
+  Camada 6 — ofuscação do pacote que vai para DLLs\{ano} (JFSForge.Revit.dll + JFSForge.Core.dll +
+  JFSForge.UI.dll juntos, para que o rename do Core corrija as referências nos outros dois no MESMO passo).
+
+  NÃO edite "__OUTDIR__" à mão: o target de build (obfuscation/Ofuscacao.targets) copia este arquivo
+  para obj\ trocando "__OUTDIR__" pela pasta de saída real do Release e roda o Confuser.CLI nele.
+
+  Ferramenta: ConfuserEx2 (grátis). Baixe o Confuser.CLI.exe e aponte com a env CONFUSEREX_CLI ou
+  -p:ConfuserCli=caminho\Confuser.CLI.exe. SUPORTE a net8/net10 é comunitário: TESTE os 3 Revit depois.
+
+  Regras por módulo:
+   - JFSForge.Core.dll  : proteção máxima — rename + anti-tamper + constants + fluxo (é o algoritmo; nada é carregado por nome).
+   - JFSForge.Revit.dll : SEM rename e SEM anti-tamper (o Revit carrega o assembly, o App e os Commands.* por NOME;
+                          há WPF/reflexão). Só constants + fluxo + anti-ildasm.
+   - JFSForge.UI.dll    : idem Revit (conservador: WebView2/React podem refletir nomes).
+-->
+<project outputDir="__OUTDIR___Confused" baseDir="__OUTDIR__" xmlns="http://confuser.codeplex.com">
+
+  <module path="JFSForge.Core.dll">
+    <rule pattern="true" preset="none" inherit="false">
+      <protection id="anti tamper" />
+      <protection id="constants" />
+      <protection id="ctrl flow" />
+      <protection id="anti ildasm" />
+      <protection id="rename" />
+    </rule>
+  </module>
+
+  <module path="JFSForge.Revit.dll">
+    <rule pattern="true" preset="none" inherit="false">
+      <protection id="constants" />
+      <protection id="ctrl flow" />
+      <protection id="anti ildasm" />
+    </rule>
+  </module>
+
+  <module path="JFSForge.UI.dll">
+    <rule pattern="true" preset="none" inherit="false">
+      <protection id="constants" />
+      <protection id="ctrl flow" />
+      <protection id="anti ildasm" />
+    </rule>
+  </module>
+
+</project>

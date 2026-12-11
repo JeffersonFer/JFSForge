@@ -1,6 +1,6 @@
 .rolagem {
   overflow-x: auto;
-  border: 1px solid var(--borda);
+  border: var(--borda-fina) solid var(--borda);
   border-radius: var(--raio-grande);
   background: var(--superficie);
 }
@@ -13,8 +13,8 @@
 
 .tabela th,
 .tabela td {
-  padding: 8px;
-  border-bottom: 1px solid var(--borda);
+  padding: var(--e-sm);
+  border-bottom: var(--borda-fina) solid var(--borda);
   vertical-align: middle;
 }
 
@@ -22,11 +22,10 @@
   position: sticky;
   top: 0;
   background: var(--superficie-elevada);
-  font-size: 11px;
-  font-weight: 600;
+  font-size: var(--fonte-micro);
+  font-weight: 500;
   text-align: left;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: 0;
   color: var(--texto-fraco);
   white-space: nowrap;
   cursor: help;
@@ -42,9 +41,9 @@
 }
 
 .tabela .tituloDeLinha {
-  padding-left: 16px;
-  font-size: 14px;
-  font-weight: 600;
+  padding-left: var(--e-lg);
+  font-size: var(--fonte-corpo);
+  font-weight: 500;
   color: var(--texto-forte);
   text-align: left;
 }

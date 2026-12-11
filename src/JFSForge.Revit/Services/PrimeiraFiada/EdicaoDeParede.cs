@@ -53,12 +53,12 @@ namespace JFSForge.Revit.Services.PrimeiraFiada
     {
         /// <param name="avisarSegundaAntiga">Refazendo só a 1ª, avisar que a 2ª que já existia ficou (false quando o comando vai refazer a 2ª depois).</param>
         public static ResultadoDaEdicaoDaParede Processar(Document documento, Wall parede, ConfiguracaoPrimeiraFiada configuracao, FiadasDaEdicao fiadas,
-                                                         bool avisarSegundaAntiga = true)
+                                                         bool avisarSegundaAntiga = true, IReadOnlyList<CopiaDeGrupo>? copias = null)
         {
             var resultado = new ResultadoDaEdicaoDaParede(parede);
             try
             {
-                if (fiadas != FiadasDaEdicao.Segunda && !RefazerPrimeira(documento, parede, configuracao, resultado, avisarSegundaAntiga: avisarSegundaAntiga && fiadas == FiadasDaEdicao.Primeira))
+                if (fiadas != FiadasDaEdicao.Segunda && !RefazerPrimeira(documento, parede, configuracao, resultado, avisarSegundaAntiga: avisarSegundaAntiga && fiadas == FiadasDaEdicao.Primeira, copias))
                     return resultado;
 
                 if (fiadas != FiadasDaEdicao.Primeira)
@@ -72,14 +72,21 @@ namespace JFSForge.Revit.Services.PrimeiraFiada
             return resultado;
         }
 
-        private static bool RefazerPrimeira(Document documento, Wall parede, ConfiguracaoPrimeiraFiada configuracao, ResultadoDaEdicaoDaParede resultado, bool avisarSegundaAntiga)
+        private static bool RefazerPrimeira(Document documento, Wall parede, ConfiguracaoPrimeiraFiada configuracao, ResultadoDaEdicaoDaParede resultado, bool avisarSegundaAntiga,
+                                            IReadOnlyList<CopiaDeGrupo>? copias)
         {
-            var paredes = Ler(documento, parede, configuracao, resultado);
+            // Parede de grupo: as cópias entram como vizinhas para o cálculo ver os nós delas (os blocos que já estão em volta
+            // de qualquer parede do grupo valem para o grupo todo).
+            var paredesDasCopias = (copias ?? Array.Empty<CopiaDeGrupo>())
+                .Select(copia => documento.GetElement(new ElementId(long.Parse(copia.CopiaId))) as Wall).OfType<Wall>().ToList();
+            var paredes = paredesDasCopias.Count == 0 ? Ler(documento, parede, configuracao, resultado) : Ler(documento, new[] { parede }.Concat(paredesDasCopias).ToList(), configuracao, resultado);
             if (paredes == null)
                 return false;
+            if (paredesDasCopias.Count > 0)
+                paredes.TornarVizinhas(copias!.Select(copia => copia.CopiaId).ToHashSet());
 
             var primeiraFiada = paredes.BlocosDaFiada(1);
-            var plano = PlanejamentoDasFiadas.PlanejarPrimeira(paredes, primeiraFiada);
+            var plano = PlanejamentoDasFiadas.PlanejarPrimeira(paredes, primeiraFiada, copias: copias);
             resultado.PlanoDaPrimeira = plano;
             resultado.ParedesDaPrimeira = paredes;
             var segundaAntiga = avisarSegundaAntiga && paredes.BlocosDaFiada(2).DasParedes(paredes.IdsProcessados).Any();
@@ -120,8 +127,11 @@ namespace JFSForge.Revit.Services.PrimeiraFiada
         }
 
         private static ParedesDoComando? Ler(Document documento, Wall parede, ConfiguracaoPrimeiraFiada configuracao, ResultadoDaEdicaoDaParede resultado)
+            => Ler(documento, new[] { parede }, configuracao, resultado);
+
+        private static ParedesDoComando? Ler(Document documento, IReadOnlyList<Wall> lidas, ConfiguracaoPrimeiraFiada configuracao, ResultadoDaEdicaoDaParede resultado)
         {
-            var paredes = ParedesDoComando.TentarLer(documento, new[] { parede }, configuracao, out var avisos);
+            var paredes = ParedesDoComando.TentarLer(documento, lidas, configuracao, out var avisos);
             if (paredes == null)
                 resultado.Erro = "não pôde ser lida. " + string.Join(" ", avisos);
             return paredes;

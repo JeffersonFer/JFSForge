@@ -29,8 +29,13 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
         /// <param name="deslocamentoCm">Defasagem com sinal: positiva desloca para o fim da linha, negativa para o início.</param>
         /// <returns>O candidato defasado do trecho, ou null se as zonas não fecharem.</returns>
         /// <param name="preenchedor">Preenchedor do trecho (guarda as zonas já preenchidas entre chamadas).</param>
+        /// <param name="acertarBatentes">
+        /// Tira as peças deslocadas em volta dos batentes que a defasagem quebrou, para a zona ser refeita acertando o batente.
+        /// Falso = a 1ª deslocada atravessa os batentes (o compatibilizador corta depois): a escolha compara os dois e a
+        /// defasagem vence quando o acerto do batente criaria junta a prumo com a 1ª.
+        /// </param>
         public static Candidato? Gerar(SegmentoPosicionado posicionado, IReadOnlyList<PecaDaPrimeira> primeira, double deslocamentoCm,
-                                       ConfiguracaoPrimeiraFiada configuracao, PreenchedorDeZonas preenchedor)
+                                       ConfiguracaoPrimeiraFiada configuracao, PreenchedorDeZonas preenchedor, bool acertarBatentes = true)
         {
             var segmento = posicionado.Segmento;
             var comprimento = segmento.ComprimentoCm;
@@ -44,7 +49,8 @@ namespace JFSForge.Core.PrimeiraFiada.Modulacao
                 .ToList();
 
             // 2. Batentes que a defasagem quebrou: as peças em volta saem e a zona é refeita acertando o batente.
-            TirarPecasDosBatentesQuebrados(fixas, segmento, configuracao);
+            if (acertarBatentes)
+                TirarPecasDosBatentesQuebrados(fixas, segmento, configuracao);
 
             // 3. Zonas entre as peças que ficaram (e nas pontas), preenchidas de novo; zona que não fecha perde a peça vizinha.
 

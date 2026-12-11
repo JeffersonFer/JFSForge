@@ -1,4 +1,5 @@
 using Autodesk.Revit.DB;
+using JFSForge.Revit.Services.Elevacoes;
 using JFSForge.Core.PrimeiraFiada.Completar;
 
 namespace JFSForge.Revit.Services.PrimeiraFiada
@@ -20,7 +21,7 @@ namespace JFSForge.Revit.Services.PrimeiraFiada
     /// </summary>
     internal static class CopiadorDeFiadas
     {
-        public sealed record Resultado(int BlocosCriados, List<string> Avisos);
+        public sealed record Resultado(int BlocosCriados, List<string> Avisos, IReadOnlyDictionary<int, IReadOnlyList<ElementId>> BlocosPorFiada);
 
         /// <param name="blocosDaPrimeira">Ids dos blocos da 1ª fiada da parede.</param>
         /// <param name="blocosDaSegunda">Ids dos blocos da 2ª fiada da parede.</param>
@@ -30,6 +31,7 @@ namespace JFSForge.Revit.Services.PrimeiraFiada
         {
             var avisos = new List<string>();
             var criados = 0;
+            var blocosPorFiada = new Dictionary<int, IReadOnlyList<ElementId>>();
 
             foreach (var fiada in fiadas.Where(fiada => fiada.Numero >= 3))
             {
@@ -41,12 +43,13 @@ namespace JFSForge.Revit.Services.PrimeiraFiada
                 var deslocamento = new XYZ(0, 0, LeitorDeParedes.EmUnidadesInternas(fiada.BaseCm - baseDaOrigemCm));
                 var copias = ElementTransformUtils.CopyElements(documento, origem.ToList(), deslocamento);
                 criados += copias.Count;
+                blocosPorFiada[fiada.Numero] = copias.ToList();
 
                 if (fiada.Especial != null)
                     MarcarFiadaEspecial(documento, copias, fiada.Especial, paredeId, fiada.Numero, avisos);
             }
 
-            return new Resultado(criados, avisos);
+            return new Resultado(criados, avisos, blocosPorFiada);
         }
 
         private static void MarcarFiadaEspecial(Document documento, ICollection<ElementId> blocos, FiadaEspecial especial, string paredeId, int numero, List<string> avisos)
@@ -72,7 +75,7 @@ namespace JFSForge.Revit.Services.PrimeiraFiada
             }
 
             if (semParametro.Count > 0)
-                avisos.Add($"Parede {paredeId}, {numero}ª fiada (especial): família sem o parâmetro {string.Join(", ", semParametro)} (ou só leitura); bloco não ajustado.");
+                avisos.Add($"{NomesDasParedes.De(documento, paredeId)}, {numero}ª fiada (especial): família sem o parâmetro {string.Join(", ", semParametro)} (ou só leitura); bloco não ajustado.");
         }
 
         /// <summary>Preenche o parâmetro de instância (ou, se não houver, de tipo não é mexido). False se não existe ou é só leitura.</summary>

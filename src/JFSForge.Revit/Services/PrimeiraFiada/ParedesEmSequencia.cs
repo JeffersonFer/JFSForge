@@ -53,9 +53,10 @@ namespace JFSForge.Revit.Services.PrimeiraFiada
 
         /// <summary>Refaz as fiadas da parede (<see cref="EdicaoDeParede"/>) e, dando certo, pinta de verde.</summary>
         public static ResultadoDaEdicaoDaParede ProcessarEPintar(UIDocument documentoDaInterface, Wall parede, ConfiguracaoPrimeiraFiada configuracao,
-                                                                 FiadasDaEdicao fiadas, CoresDaEdicao cores, bool avisarSegundaAntiga = true)
+                                                                 FiadasDaEdicao fiadas, CoresDaEdicao cores, bool avisarSegundaAntiga = true,
+                                                                 IReadOnlyList<JFSForge.Core.PrimeiraFiada.Modulacao.CopiaDeGrupo>? copias = null)
         {
-            var resultado = EdicaoDeParede.Processar(documentoDaInterface.Document, parede, configuracao, fiadas, avisarSegundaAntiga);
+            var resultado = EdicaoDeParede.Processar(documentoDaInterface.Document, parede, configuracao, fiadas, avisarSegundaAntiga, copias);
             if (resultado.Erro == null)
                 Pintar(documentoDaInterface, "Parede pronta", () => cores.MarcarComoProcessada(parede));
             return resultado;
@@ -92,28 +93,6 @@ namespace JFSForge.Revit.Services.PrimeiraFiada
             }
 
             documentoDaInterface.RefreshActiveView();
-        }
-
-        /// <summary>Texto de uma parede no resumo: blocos, juntas variáveis, erro e avisos.</summary>
-        public static string DescricaoDaParede(ResultadoDaEdicaoDaParede resultado, FiadasDaEdicao fiadas)
-        {
-            var partes = new List<string>();
-            if (fiadas != FiadasDaEdicao.Segunda && (resultado.BlocosNaPrimeira > 0 || resultado.Erro == null))
-                partes.Add($"1ª {resultado.BlocosNaPrimeira} blocos{DescricaoDasJuntas(resultado.JuntasVariaveisNaPrimeira)}");
-            if (fiadas != FiadasDaEdicao.Primeira && resultado.Erro == null)
-                partes.Add($"2ª {resultado.BlocosNaSegunda} blocos{DescricaoDasJuntas(resultado.JuntasVariaveisNaSegunda)}");
-            if (resultado.Erro != null)
-                partes.Add("⚠ " + resultado.Erro);
-            partes.AddRange(resultado.Avisos);
-            return string.Join("; ", partes);
-        }
-
-        private static string DescricaoDasJuntas(List<Core.PrimeiraFiada.Modulacao.TrechoComJuntaVariavel> trechos)
-        {
-            if (trechos.Count == 0)
-                return "";
-            var juntas = trechos.Select(trecho => trecho.JuntaRealCm).ToList();
-            return $" (juntas variáveis de {juntas.Min():0.##} a {juntas.Max():0.##} cm)";
         }
 
         /// <summary>Só deixa clicar as paredes indicadas (a parede inicial tem de ser uma das selecionadas).</summary>

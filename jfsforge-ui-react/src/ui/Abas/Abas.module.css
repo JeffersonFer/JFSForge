@@ -1,14 +1,14 @@
 .abas {
   display: inline-flex;
   align-self: flex-start;
-  gap: 4px;
+  gap: var(--e-xs);
   width: 100%;
-  border-bottom: 1px solid var(--borda);
+  border-bottom: var(--borda-fina) solid var(--borda);
 }
 
 .aba {
   position: relative;
-  height: 34px;
+  height: var(--altura-controle);
   padding: 0 14px;
   border: none;
   background: transparent;

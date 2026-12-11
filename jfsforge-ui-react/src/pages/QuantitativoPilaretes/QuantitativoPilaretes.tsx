@@ -1,7 +1,7 @@
-import { useState, type Dispatch, type SetStateAction } from "react";
+import { useEffect, useState, type Dispatch, type SetStateAction } from "react";
 import {
   Aviso, Botao, BotaoIcone, CabecalhoDeSecao, Campo, Celula, EntradaDeTexto, EntradaNumerica, Grupo, Interruptor,
-  JanelaDeConfiguracao, Notificacao, Selecao, Selo, Tabela, TituloDeColuna, TituloDeLinha,
+  JanelaCarregando, JanelaDeConfiguracao, Notificacao, Selecao, Selo, Tabela, TituloDeColuna, TituloDeLinha,
   type DadosDaNotificacao, type EstadoDoRodape, type GrupoDeNavegacao,
 } from "../../ui";
 import styles from "./QuantitativoPilaretes.module.css";
@@ -69,6 +69,18 @@ export function QuantitativoPilaretes() {
   const [geradoVistas, setGeradoVistas] = useState(false);
   const [entrouEmGrupos, setEntrouEmGrupos] = useState(false);
   const [notificacao, setNotificacao] = useState<DadosDaNotificacao | null>(null);
+  // Janela sem dados iniciais: gate breve só para o abrir ficar igual às outras (some no 1º contato ou após um tempinho).
+  const [conectando, setConectando] = useState(true);
+
+  useEffect(() => {
+    const aoReceber = () => setConectando(false);
+    window.chrome?.webview?.addEventListener("message", aoReceber);
+    const fimDoGate = setTimeout(() => setConectando(false), 700);
+    return () => {
+      window.chrome?.webview?.removeEventListener("message", aoReceber);
+      clearTimeout(fimDoGate);
+    };
+  }, []);
 
   const grupos = config.grupos;
   const varias = grupos.filter((g) => g.tipo === "VARIA");
@@ -109,6 +121,8 @@ export function QuantitativoPilaretes() {
     : !geradoVistas ? { tom: "naoSalvo", texto: "Configure as vistas para liberar os Grupos" }
     : faltamBitolas > 0 ? { tom: "naoSalvo", texto: `Faltam ${faltamBitolas} bitola(s) para o quantitativo simulado` }
     : { tom: "salvo", texto: `Pronto · ${grupos.length} grupo(s), ${varias.length} simulado(s)` };
+
+  if (conectando) return <JanelaCarregando texto="Conectando ao Revit…" />;
 
   return (
     <JanelaDeConfiguracao

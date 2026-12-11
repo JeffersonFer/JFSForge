@@ -17,9 +17,57 @@ namespace JFSForge.Core.PrimeiraFiada.Nos
     {
         /// <summary>Ids das paredes que têm algum trecho no perímetro externo.</summary>
         public static IReadOnlySet<string> ParedesExternas(GrafoDeNos grafo)
+            => TrechosExternos(grafo).Select(trecho => trecho.ParedeId).ToHashSet();
+
+        /// <summary>
+        /// Faixas externas de cada parede com algum trecho no perímetro: trechos externos vizinhos juntos, na ordem do
+        /// eixo. Uma parede inteira no perímetro tem uma faixa só, de ponta a ponta.
+        /// </summary>
+        public static IReadOnlyDictionary<string, IReadOnlyList<FaixaExterna>> FaixasExternas(GrafoDeNos grafo)
+        {
+            var externos = TrechosExternos(grafo).ToHashSet();
+            var faixas = new Dictionary<string, IReadOnlyList<FaixaExterna>>();
+
+            foreach (var paredeId in externos.Select(trecho => trecho.ParedeId).Distinct())
+            {
+                var trechos = grafo.TrechosDaParede(paredeId);
+                var daParede = new List<FaixaExterna>();
+                TrechoDeParede? primeiro = null;
+
+                for (var i = 0; i < trechos.Count; i++)
+                {
+                    if (!externos.Contains(trechos[i]))
+                        continue;
+
+                    primeiro ??= trechos[i];
+
+                    // Fecha a faixa no último trecho externo de uma sequência.
+                    var ultimo = i == trechos.Count - 1;
+                    if (ultimo || !externos.Contains(trechos[i + 1]))
+                    {
+                        var inicioNaPonta = primeiro == trechos[0];
+                        var divisas = (inicioNaPonta ? Enumerable.Empty<string>() : primeiro.NoInicio.Paredes)
+                            .Concat(ultimo ? Enumerable.Empty<string>() : trechos[i].NoFim.Paredes)
+                            .Where(id => id != paredeId)
+                            .Distinct()
+                            .ToList();
+
+                        daParede.Add(new FaixaExterna(primeiro.InicioCm, trechos[i].FimCm, inicioNaPonta, ultimo, divisas));
+                        primeiro = null;
+                    }
+                }
+
+                faixas[paredeId] = daParede;
+            }
+
+            return faixas;
+        }
+
+        /// <summary>Trechos (entre nós) que estão no perímetro externo.</summary>
+        public static IReadOnlyList<TrechoDeParede> TrechosExternos(GrafoDeNos grafo)
         {
             var arestas = grafo.Trechos.Where(trecho => trecho.NoInicio.Id != trecho.NoFim.Id).ToList();
-            var externas = new HashSet<string>();
+            var externas = new List<TrechoDeParede>();
             if (arestas.Count == 0)
                 return externas;
 
@@ -84,11 +132,10 @@ namespace JFSForge.Core.PrimeiraFiada.Nos
                 if (dentroDeOutro)
                     continue;
 
-                foreach (var h in face.meiasArestas)
-                    externas.Add(arestas[h / 2].ParedeId);
+                externas.AddRange(face.meiasArestas.Select(h => arestas[h / 2]));
             }
 
-            return externas;
+            return externas.Distinct().ToList();
         }
 
         /// <summary>Ângulo da direção em radianos, de 0 a 2π.</summary>

@@ -46,6 +46,7 @@ namespace JFSForge.Core.PrimeiraFiada.Regras
             new PecaForaDoMeioDaParede(),       // tabela: ForaDoMeioDaParede (4 e 9 empurrados para o meio)
             new PecaAoLadoDo54(),               // tabela: AoLadoDo54 (evitar 4 e 9 encostados no 54)
             new PecaEncostadaNaQuina(),         // tabela: EncostadaNaQuina (9 na quina do L: raríssimo)
+            new BlocosDe34NasPontas(),          // sem aberturas: 34 divididos nas pontas do trecho (4 → 2+2, 3 → 2+1, ponta solta com mais)
             new MenosPecas(),                   // pesos: PorPecaUsada
             new FolgaMinima(),                  // pesos: PorCentimetroDeFolga (só na opção folga na ponta livre)
             new JuntasVariaveis(),              // pesos: PorCentimetroDeJuntaVariavel, JuntaForaDaFaixaIdeal (fora do módulo)

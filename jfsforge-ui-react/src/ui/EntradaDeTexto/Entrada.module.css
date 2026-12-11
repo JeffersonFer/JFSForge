@@ -3,9 +3,9 @@
 .entrada {
   display: inline-flex;
   align-items: center;
-  height: 34px;
+  height: var(--altura-controle);
   min-width: 200px;
-  border: 1px solid var(--borda);
+  border: 1px solid var(--borda-controle);
   border-radius: var(--raio);
   background: var(--entrada-fundo);
   transition: border-color 0.12s ease, box-shadow 0.12s ease;
@@ -40,7 +40,7 @@
 .unidade {
   padding: 0 10px 0 2px;
   color: var(--texto-fraco);
-  font-size: 12px;
+  font-size: var(--fonte-cap);
   white-space: nowrap;
 }
 

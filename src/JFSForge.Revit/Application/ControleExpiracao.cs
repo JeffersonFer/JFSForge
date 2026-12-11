@@ -1,52 +1,29 @@
 ﻿using System;
-using System.IO;
 
 namespace JFSForge.Revit.Application
 {
+    /// <summary>
+    /// Data de expiração do trial + fachada simples usada pelos comandos e janelas.
+    ///
+    /// Toda a decisão de acesso mora no <see cref="Seguranca.PortaoDeSeguranca"/> (licença, travas ligadas pelos
+    /// interruptores de <c>build/Seguranca.props</c>, veredito da sessão). Os comandos continuam chamando
+    /// <see cref="EstaValido"/> como sempre — sem conhecer nenhuma camada.
+    /// </summary>
     public static class ControleExpiracao
     {
+        // BUILD 0.9.0: validade até 31/12/2026 (decisão de 07/12/2026: versão e validade só mudam depois dessa data).
         public static readonly DateTime DataExpiracao = new DateTime(2026, 12, 31, 23, 59, 59);
-        private static readonly string ArquivoControle = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
-            "JFSForge", "controle.dat");
 
-        public static bool EstaValido()
-        {
-            if (RelogioFoiAdulterado())
-                return false;
-
-            if (DateTime.Now > DataExpiracao)
-                return false;
-
-            AtualizarControle();
-            return true;
-        }
+        /// <summary>
+        /// O acesso desta sessão do Revit está liberado? Calculado uma vez na abertura (respeita licença e as travas
+        /// ligadas); a sessão aberta antes de vencer roda normal até fechar.
+        /// </summary>
+        public static bool EstaValido() => Seguranca.PortaoDeSeguranca.AcessoLiberado();
 
         public static string ObterMensagemExpiracao()
         {
             return $"Esta versão do JFS Forge expirou em {DataExpiracao:dd/MM/yyyy}.\n\n" +
-                   "Entre em contato com o desenvolvedor para obter uma versão atualizada.";
-        }
-
-        private static bool RelogioFoiAdulterado()
-        {
-            if (!File.Exists(ArquivoControle))
-                return false;
-
-            var conteudo = File.ReadAllText(ArquivoControle);
-
-            if (!DateTime.TryParse(conteudo, System.Globalization.CultureInfo.InvariantCulture,
-                    System.Globalization.DateTimeStyles.RoundtripKind, out var ultimaDataVista))
-                return false;
-
-            return DateTime.Now < ultimaDataVista;
-        }
-
-        private static void AtualizarControle()
-        {
-            var pasta = Path.GetDirectoryName(ArquivoControle);
-            Directory.CreateDirectory(pasta!);
-            File.WriteAllText(ArquivoControle, DateTime.Now.ToString("o"));
+                   "Já existe uma versão nova, com funcionalidades atualizadas.";
         }
     }
 }

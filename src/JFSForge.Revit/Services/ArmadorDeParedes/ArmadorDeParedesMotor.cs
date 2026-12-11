@@ -1,4 +1,6 @@
 using Autodesk.Revit.DB;
+using JFSForge.Revit.Services.Elevacoes;
+using JFSForge.Core.PrimeiraFiada.Nos;
 using JFSForge.Revit.Commands;
 using static JFSForge.Revit.Services.Unidades;
 
@@ -60,7 +62,13 @@ namespace JFSForge.Revit.Services.ArmadorDeParedes
         private double Quantizar(double z) => Math.Round(z / _toleranciaZ, MidpointRounding.AwayFromZero) * _toleranciaZ;
 
         /// <param name="simboloDoLintel">Aço das portas/janelas lintel; null = o tipo não existe (lintel vira verga comum, com aviso).</param>
-        public ResultadoDoCaso Armar(CasoDoArmador caso, FamilySymbol grauteHorizontalSymbol, FamilySymbol? simboloDoLintel)
+        /// <param name="faixasParciais">
+        /// Faixas externas das paredes só em parte no perímetro (<see cref="ClassificadorDePerimetro.FaixasParciais"/>):
+        /// as cintas do caso marcadas (<see cref="CasoDoArmador.CintasSoNoTrechoExternoCm"/>) ficam só nelas nessas
+        /// paredes. O lintel não é recortado. Null ou sem a parede = parede inteira.
+        /// </param>
+        public ResultadoDoCaso Armar(CasoDoArmador caso, FamilySymbol grauteHorizontalSymbol, FamilySymbol? simboloDoLintel,
+            IReadOnlyDictionary<ElementId, IReadOnlyList<FaixaExterna>>? faixasParciais = null)
         {
             var resultado = new ResultadoDoCaso(caso.Id);
             var erros = resultado.Erros;
@@ -96,6 +104,7 @@ namespace JFSForge.Revit.Services.ArmadorDeParedes
                 // Cotas do caso → cotas absolutas desta parede.
                 double baseDaParede = BaseDaParede(parede.WallElement);
                 var chavesDasCintas = new HashSet<double>(caso.CintasCm.Select(cota => Quantizar(baseDaParede + Cm(cota))));
+                var cintasSoNoTrechoExterno = new HashSet<double>(caso.CintasSoNoTrechoExternoCm.Select(cota => Quantizar(baseDaParede + Cm(cota))));
                 cotaDoDetalhamentoPorParede[parede.Id] = baseDaParede + Cm(caso.ReferenciaCm);
 
                 //Dados da parede
@@ -142,11 +151,29 @@ namespace JFSForge.Revit.Services.ArmadorDeParedes
                     chavesDasCintas.UnionWith(cotasDeLintel);
                 }
 
+                // Só o trecho externo: as faixas da parede (pés ao longo da linha de localização, de p0) e que cintas
+                // são recortadas nelas (as marcadas no caso). A ponta no meio da parede fica no nó: a barra se comporta
+                // como num L. O lintel como cinta é reforço da abertura: vai sempre na parede inteira.
+                var faixasExternas = FaixasAoLongoDaParede(faixasParciais, parede.Id, p0, p1);
+                bool Recortada(double cotaDaCinta) => faixasExternas != null &&
+                    !cotasDeLintel.Contains(cotaDaCinta) && cintasSoNoTrechoExterno.Contains(cotaDaCinta);
+
+                // Na divisa a barra recortada dobra nas paredes do nó (do grafo): a busca por linha de localização não
+                // acha um encontro em T no meio da parede quando ela é desenhada pela face.
+                var paredesDasDobrasRecortadas = faixasExternas == null
+                    ? paredesConectadas
+                    : paredesConectadas.Concat(ParedesNasDivisas(faixasParciais!, parede.Id)).GroupBy(w => w.Id).Select(g => g.First()).ToList();
+
+                var direcaoDaParede = (p1 - p0).Normalize();
+                double PosicaoNaParede(XYZ ponto) => (ponto - p0).DotProduct(direcaoDaParede);
+
                 //Armar cintas
-                foreach (var coordenadaZdasCinta in chavesDasCintas)
+                foreach (var (coordenadaZdasCinta, inicioDaCinta, fimDaCinta, paredesDasDobras) in chavesDasCintas.SelectMany(cota => Recortada(cota)
+                    ? faixasExternas!.Select(faixa => (cota, p0 + direcaoDaParede * faixa.inicio, p0 + direcaoDaParede * faixa.fim, paredesDasDobrasRecortadas))
+                    : new[] { (cota, p0, p1, paredesConectadas) }))
                 {
-                    XYZ p0Cinta = new XYZ(p0.X, p0.Y, coordenadaZdasCinta + deslocamentoVerticalCinta);
-                    XYZ p1Cinta = new XYZ(p1.X, p1.Y, coordenadaZdasCinta + deslocamentoVerticalCinta);
+                    XYZ p0Cinta = new XYZ(inicioDaCinta.X, inicioDaCinta.Y, coordenadaZdasCinta + deslocamentoVerticalCinta);
+                    XYZ p1Cinta = new XYZ(fimDaCinta.X, fimDaCinta.Y, coordenadaZdasCinta + deslocamentoVerticalCinta);
 
                     Solid linhaComoSolido = CriarSolidoFaixa(p0Cinta, p1Cinta, espessura);
 
@@ -168,14 +195,15 @@ namespace JFSForge.Revit.Services.ArmadorDeParedes
 
                             double comprimentoTruncadoCm = Cm(Math.Floor(EmCm(centroEComprimento.comprimento)));
 
-                            instrucoes.Add(new InstrucaoAcoHorizontal(parede, vetorDirecaoExternaParede, posicao, comprimentoTruncadoCm, paredesConectadas, rebaixo, cotasDeLintel.Contains(coordenadaZdasCinta)));
+                            // Cinta de lintel: o encontro soma o acréscimo como numa cinta comum, mas a barra não dobra (FabricaDeBarras).
+                            instrucoes.Add(new InstrucaoAcoHorizontal(parede, vetorDirecaoExternaParede, posicao, comprimentoTruncadoCm, paredesDasDobras, rebaixo, cotasDeLintel.Contains(coordenadaZdasCinta)));
                         }
 
                         todosBlocosQueIntersectamCintas.AddRange(blocosDestaCinta);
                     }
                     catch (Exception ex)
                     {
-                        erros.Add($"Parede {parede.WallElement.Id}, cinta a {EmCm(coordenadaZdasCinta - baseDaParede):0.#} cm: {ex.Message}");
+                        erros.Add($"{NomesDasParedes.De(_doc, parede.WallElement.Id)}, cinta a {EmCm(coordenadaZdasCinta - baseDaParede):0.#} cm: {ex.Message}");
                     }
                     finally
                     {
@@ -202,6 +230,19 @@ namespace JFSForge.Revit.Services.ArmadorDeParedes
                 // Se nenhum bloco for encontrado na faixa, a abertura é ignorada
                 // (sem instância de aço criada, sem SP_CANALETA alterado).
                 // ============================================================
+
+                // Cintas que passam sobre o vão: num trecho interno, as recortadas não estão lá e não pulam a verga.
+                HashSet<double> CintasNoVao(XYZ centroDoVao)
+                {
+                    if (faixasExternas == null)
+                        return chavesDasCintas;
+
+                    double posicao = PosicaoNaParede(centroDoVao);
+                    return faixasExternas.Any(faixa => posicao >= faixa.inicio && posicao <= faixa.fim)
+                        ? chavesDasCintas
+                        : chavesDasCintas.Where(cota => !Recortada(cota)).ToHashSet();
+                }
+
                 foreach (var (abertura, ehPorta) in Aberturas(parede))
                 {
                     // Lintel: sempre armado (é modelado de propósito), com o aço do lintel. Como cinta, a barra já
@@ -214,7 +255,7 @@ namespace JFSForge.Revit.Services.ArmadorDeParedes
                         var (faixaVerga, centroVao) = FaixaDaVerga(abertura, ehPorta, espessura);
                         try
                         {
-                            AdicionarVerga(faixaVerga, parede, TipoDeVerga.Verga, vetorDirecaoExternaParede, centroVao, chavesDasCintas, instrucoesVergas, todosBlocosQueIntersectamCintas, resultado, lintel);
+                            AdicionarVerga(faixaVerga, parede, TipoDeVerga.Verga, vetorDirecaoExternaParede, centroVao, CintasNoVao(centroVao), instrucoesVergas, todosBlocosQueIntersectamCintas, resultado, lintel);
                         }
                         catch (Exception ex)
                         {
@@ -241,7 +282,7 @@ namespace JFSForge.Revit.Services.ArmadorDeParedes
                             janela.JanelaTransform.Origin.Y,
                             janela.JanelaTransform.Origin.Z + janela.Peitoril - contravergaAbaixoDoPeitoril);
 
-                        AdicionarVerga(faixaContraverga, parede, TipoDeVerga.Contraverga, vetorDirecaoExternaParede, centroVaoCV, chavesDasCintas, instrucoesVergas, todosBlocosQueIntersectamCintas, resultado, lintel: false);
+                        AdicionarVerga(faixaContraverga, parede, TipoDeVerga.Contraverga, vetorDirecaoExternaParede, centroVaoCV, CintasNoVao(centroVaoCV), instrucoesVergas, todosBlocosQueIntersectamCintas, resultado, lintel: false);
                     }
                     catch (Exception ex)
                     {
@@ -285,7 +326,7 @@ namespace JFSForge.Revit.Services.ArmadorDeParedes
                     {
                         var barras = CriarBarras(new TrechoDeAco(SimboloDe(instrucao.Lintel), instrucao.VetorDirecaoExterna,
                             instrucao.Posicao, instrucao.Comprimento, instrucao.ParedesIntersectantes, instrucao.Rebaixo, instrucao.Lintel),
-                            resultado, $"Parede {parede.Id}");
+                            resultado, NomesDasParedes.De(_doc, parede.Id));
 
                         acosDestaParede.AddRange(barras);
                         if (instrucao.Lintel)
@@ -299,7 +340,7 @@ namespace JFSForge.Revit.Services.ArmadorDeParedes
                         // Sem dobras: a extensão de apoio cumpre esse papel.
                         var barras = CriarBarras(new TrechoDeAco(SimboloDe(instrucaoVerga.Lintel), instrucaoVerga.VetorDirecaoExterna,
                             instrucaoVerga.Posicao, instrucaoVerga.Comprimento, ParedesDasDobras: null, instrucaoVerga.Rebaixo, instrucaoVerga.Lintel),
-                            resultado, $"Verga/Contraverga (parede {parede.Id})");
+                            resultado, $"Verga/Contraverga ({NomesDasParedes.De(_doc, parede.Id)})");
 
                         acosDestaParede.AddRange(barras);
                         if (instrucaoVerga.Lintel)
@@ -316,6 +357,9 @@ namespace JFSForge.Revit.Services.ArmadorDeParedes
                     if (acosDestaParede.Count > 0)
                         _doc.Regenerate();
                     DetalhadorDeBarras.Detalhar(acosDestaParede, cotaDoDetalhamentoPorParede[parede.Id], deslocamentoDetalhamento, Cm(_regras.DesencontroDoDetalhamentoCm), _toleranciaZ);
+
+                    // Marca de dono (agrupador): o editor de grupos replica e limpa o aço pela parede dona.
+                    DonoDoAco.Marcar(acosDestaParede.Select(barra => barra.Aco), parede.WallElement);
                 }
 
                 if (caso.MarcarCanaleta)
@@ -347,6 +391,8 @@ namespace JFSForge.Revit.Services.ArmadorDeParedes
                     }
                 }
 
+                // G16: parede que passou pelo armador fica com a etapa armar feita.
+                JFSForge.Revit.Services.Fluxo.RepositorioDoFluxo.Concluir(_doc, paredes.Select(p => p.WallElement), JFSForge.Core.Fluxo.EtapaDaParede.Armar);
                 transactionStatus = tx.Commit();
             }
 
@@ -355,6 +401,11 @@ namespace JFSForge.Revit.Services.ArmadorDeParedes
                 erros.Add($"A transação não foi concluída com sucesso (status: {transactionStatus}).");
                 resultado.Cintas = resultado.Vergas = resultado.Contravergas = resultado.Linteis = 0;
                 resultado.BlocosMarcados = 0;
+            }
+            else
+            {
+                // Armadas de novo: o alerta "aço limpo" delas sai da colmeia.
+                JFSForge.Revit.Services.PrimeiraFiada.AcoPelasFiadas.Armadas(_doc, paredes.Select(p => p.WallElement));
             }
 
             return resultado;
@@ -481,6 +532,32 @@ namespace JFSForge.Revit.Services.ArmadorDeParedes
 
             return Math.Min(Math.Min(h1, h2), Math.Min(h3, hSolidMenosUm));
         }
+
+        /// <summary>
+        /// Faixas externas da parede em pés ao longo da linha de localização (de p0 a p1); null = parede inteira. A faixa
+        /// que começa ou termina numa ponta da parede vai até a ponta da linha (o nó da ponta pode cair fora dela).
+        /// </summary>
+        private static List<(double inicio, double fim)>? FaixasAoLongoDaParede(
+            IReadOnlyDictionary<ElementId, IReadOnlyList<FaixaExterna>>? faixasParciais, ElementId parede, XYZ p0, XYZ p1)
+        {
+            if (faixasParciais == null || !faixasParciais.TryGetValue(parede, out var faixas))
+                return null;
+
+            double comprimento = p0.DistanceTo(p1);
+            return faixas
+                .Select(faixa => (
+                    inicio: faixa.NaPontaInicial ? 0 : Math.Max(0, Cm(faixa.InicioCm)),
+                    fim: faixa.NaPontaFinal ? comprimento : Math.Min(comprimento, Cm(faixa.FimCm))))
+                .Where(faixa => faixa.fim > faixa.inicio)
+                .ToList();
+        }
+
+        /// <summary>Paredes dos nós de divisa (trecho externo / interno) da parede, pelo grafo do perímetro.</summary>
+        private IEnumerable<Wall> ParedesNasDivisas(IReadOnlyDictionary<ElementId, IReadOnlyList<FaixaExterna>> faixasParciais, ElementId parede) =>
+            faixasParciais[parede]
+                .SelectMany(faixa => faixa.ParedesNasDivisas)
+                .Select(id => long.TryParse(id, out var valor) ? _doc.GetElement(new ElementId(valor)) : null)
+                .OfType<Wall>();
 
         private static Solid CriarSolidoFaixa(XYZ p0, XYZ p1, double espessura)
         {

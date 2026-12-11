@@ -12,7 +12,7 @@
   display: flex;
   gap: 14px;
   flex-wrap: wrap;
-  font-size: 12px;
+  font-size: var(--fonte-cap);
   color: var(--texto-fraco);
 }
 
@@ -31,17 +31,17 @@
 }
 
 .numero {
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .seta {
-  font-size: 12px;
-  font-weight: 700;
+  font-size: var(--fonte-cap);
+  font-weight: 500;
   line-height: 1;
 }
 
 .delta {
-  font-size: 11px;
+  font-size: var(--fonte-micro);
   font-variant-numeric: tabular-nums;
 }
 
@@ -66,20 +66,20 @@
 
 .momentoAtual {
   color: var(--texto-forte);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 /* Linha "módulo sempre em uso" na tabela de blocos. */
 .sempre {
   color: var(--texto-fraco);
-  font-size: 12px;
+  font-size: var(--fonte-cap);
 }
 
 .vazio {
   padding: 18px 4px;
   text-align: center;
   color: var(--texto-fraco);
-  font-size: 13px;
+  font-size: var(--fonte-sec);
 }
 
 /* ---- Taxas de alvenaria ---- */
@@ -96,7 +96,7 @@
   flex-direction: column;
   gap: 4px;
   padding: 12px 16px;
-  border: 1px solid var(--borda);
+  border: var(--borda-fina) solid var(--borda);
   border-radius: var(--raio-grande);
   background: var(--superficie);
 }
@@ -107,10 +107,9 @@
 }
 
 .indicadorRotulo {
-  font-size: 11px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  font-size: var(--fonte-micro);
+  font-weight: 500;
+  letter-spacing: 0;
   color: var(--texto-fraco);
 }
 
@@ -118,8 +117,8 @@
   display: inline-flex;
   align-items: baseline;
   gap: 6px;
-  font-size: 20px;
-  font-weight: 600;
+  font-size: var(--fonte-titulo-g);
+  font-weight: 500;
   color: var(--texto-forte);
   font-variant-numeric: tabular-nums;
 }
@@ -129,7 +128,7 @@
 }
 
 .indicadorUnidade {
-  font-size: 12px;
+  font-size: var(--fonte-cap);
   font-weight: 500;
   color: var(--texto-fraco);
 }
@@ -138,7 +137,7 @@
   display: inline-flex;
   align-items: baseline;
   gap: 5px;
-  font-size: 12px;
+  font-size: var(--fonte-cap);
   color: var(--texto-fraco);
   font-variant-numeric: tabular-nums;
 }
@@ -163,13 +162,13 @@
 }
 
 .formaDeCalculo {
-  font-size: 11px;
+  font-size: var(--fonte-micro);
   color: var(--texto-fraco);
 }
 
 /* Diferença de um simulado em relação ao real. */
 .diferenca {
-  font-size: 11px;
+  font-size: var(--fonte-micro);
   color: var(--texto-fraco);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -183,7 +182,7 @@
 }
 
 .unidadeDaLinha {
-  font-size: 12px;
+  font-size: var(--fonte-cap);
   font-weight: 400;
   color: var(--texto-fraco);
 }
@@ -194,11 +193,25 @@
 
 /* Forma de cálculo ainda não implementada (simulados). */
 .naoImplementado {
-  font-size: 11px;
+  font-size: var(--fonte-micro);
   font-style: italic;
   color: var(--texto-fraco);
 }
 
 .valorApagado {
   color: var(--texto-fraco);
+}
+
+/* Desenvolvedor › Ler parede */
+.caminho {
+  font-family: var(--fonte-mono, ui-monospace, monospace);
+  font-size: var(--fonte-cap);
+  color: var(--texto-fraco);
+  word-break: break-all;
+}
+
+.acoesDaLeitura {
+  display: inline-flex;
+  gap: 4px;
+  white-space: nowrap;
 }

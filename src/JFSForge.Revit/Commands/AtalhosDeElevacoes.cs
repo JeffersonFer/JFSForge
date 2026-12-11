@@ -173,12 +173,11 @@ namespace JFSForge.Revit.Commands
 
     }
 
-    /// <summary>Ajusta o crop das elevações selecionadas (ou da vista ativa, ou dos marcadores escolhidos).</summary>
+    /// <summary>Ajusta o crop de todas as elevações do projeto (menos as de detalhe), sem depender de seleção.</summary>
     [Transaction(TransactionMode.Manual)]
     internal class AjustarCropCommand : AtalhoDeElevacoes
     {
-        protected override ResultadoDeElevacoes? Fazer(UIDocument uidoc) =>
-            OperacoesDeElevacoes.AjustarElevacoes(uidoc.Document, SelecaoDeElevacoes.ElevacoesEscolhidas(uidoc));
+        protected override ResultadoDeElevacoes? Fazer(UIDocument uidoc) => OperacoesDeElevacoes.AjustarTodas(uidoc.Document);
     }
 
     /// <summary>Liga ou desliga o contorno do crop em todas as elevações (com algum visível, desliga; com nenhum, liga).</summary>

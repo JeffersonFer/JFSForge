@@ -124,7 +124,8 @@ namespace JFSForge.Revit.Services.ArmadorDeParedes
         }
 
         /// <summary>
-        /// Dobra da ponta: de encontro (35, para o lado da parede encontrada, com o acréscimo no COMP) ou de 10.
+        /// Dobra da ponta: de encontro (35, para o lado da parede encontrada, com o acréscimo no COMP) ou de 10. Cinta de
+        /// lintel: sempre a de 10, com o acréscimo no encontro (o reto fica igual ao de uma cinta comum).
         /// </summary>
         /// <returns>True se a ponta encontrou outra parede.</returns>
         private bool DobrarPonta(FamilyInstance aco, Ponta ponta, TrechoDeAco trecho)
@@ -141,9 +142,12 @@ namespace JFSForge.Revit.Services.ArmadorDeParedes
             bool paraFora = HaParedeNaDirecao(extremo, perpendicular, trecho.ParedesDasDobras!);
             bool paraDentro = !paraFora && HaParedeNaDirecao(extremo, -perpendicular, trecho.ParedesDasDobras!);
 
-            P.Definir(aco, dobra35U, paraFora ? 1 : 0);
-            P.Definir(aco, dobra35, paraDentro ? 1 : 0);
-            P.Definir(aco, dobra10, paraFora || paraDentro ? 0 : 1);
+            // Cinta de lintel não troca a dobra de 10 pela de 35: no encontro só soma o acréscimo (o reto fica o mesmo de
+            // uma cinta comum).
+            bool dobra35DeEncontro = !trecho.Lintel;
+            P.Definir(aco, dobra35U, dobra35DeEncontro && paraFora ? 1 : 0);
+            P.Definir(aco, dobra35, dobra35DeEncontro && paraDentro ? 1 : 0);
+            P.Definir(aco, dobra10, trecho.Lintel || (!paraFora && !paraDentro) ? 1 : 0);
 
             if (!paraFora && !paraDentro)
                 return false;

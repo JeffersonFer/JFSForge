@@ -160,7 +160,7 @@ namespace JFSForge.Core.PrimeiraFiada.Nos
 
                     if (posicaoDoNoSeguinte - posicaoDoNoAnterior < 1.0)
                     {
-                        avisos.Add($"Parede {parede.Id}: dois nós a menos de 1 cm um do outro ({noAnterior.Posicao} e {noSeguinte.Posicao}); trecho ignorado.");
+                        avisos.Add($"{parede.Nome}: dois nós a menos de 1 cm um do outro ({noAnterior.Posicao} e {noSeguinte.Posicao}); trecho ignorado.");
                         continue;
                     }
 
@@ -294,7 +294,7 @@ namespace JFSForge.Core.PrimeiraFiada.Nos
             var sobreposicao = Math.Min(paredeA.ComprimentoCm, Math.Max(inicioDeBNaA, fimDeBNaA)) - Math.Max(0, Math.Min(inicioDeBNaA, fimDeBNaA));
 
             if (sobreposicao > tolerancias.AgrupamentoDeNosCm)
-                avisos.Add($"Paredes {paredeA.Id} e {paredeB.Id} sobrepostas em {sobreposicao:0.#} cm. Confira a modelagem.");
+                avisos.Add($"{paredeA.Nome} e {paredeB.Nome} sobrepostas em {sobreposicao:0.#} cm. Confira a modelagem.");
         }
     }
 }

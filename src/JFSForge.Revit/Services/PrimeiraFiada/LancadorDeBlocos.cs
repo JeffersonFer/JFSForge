@@ -106,10 +106,12 @@ namespace JFSForge.Revit.Services.PrimeiraFiada
 
                 var bloco = documento.Create.NewFamilyInstance(pontoDeInsercao, tipo, StructuralType.NonStructural);
 
-                if (Math.Abs(anguloDaLinha) > 1e-9)
+                // Bloco de 34 num nó ou ponta livre: a esquerda da família aponta para o nó (OrientacaoDasPecas).
+                var angulo = anguloDaLinha + (OrientacaoDasPecas.MeiaVolta(fiada, peca) ? Math.PI : 0);
+                if (Math.Abs(angulo) > 1e-9)
                 {
                     var eixoDeGiro = Line.CreateBound(pontoDeInsercao, pontoDeInsercao + XYZ.BasisZ);
-                    ElementTransformUtils.RotateElement(documento, bloco.Id, eixoDeGiro, anguloDaLinha);
+                    ElementTransformUtils.RotateElement(documento, bloco.Id, eixoDeGiro, angulo);
                 }
 
                 blocosCriados++;

@@ -92,7 +92,7 @@ const margensIguais = (a: Margens, b: Margens) =>
 const caracteresProibidos = /[\\:{}[\]|;<>?`~]/;
 
 type Pergunta = { titulo: string; linhas: string[]; rotuloDeConfirmar: string };
-type Confirmacao = "limpar" | "vincular" | "criarTodas" | "renumerar";
+type Confirmacao = "limpar" | "vincular" | "criarTodas" | "renumerar" | "renumerarLegado";
 
 export function GerenciadorDeElevacoes() {
   const [carregando, setCarregando] = useState(true);
@@ -443,9 +443,15 @@ export function GerenciadorDeElevacoes() {
   ];
   const principal = passos.find((passo) => passo.pendente && !passo.bloqueio)?.chave;
 
+  // Espera de seleção no Revit (o usuário clica elementos): mantém a dica do Esc. Processo de fundo: só "{ação}…".
+  // Nos dois casos a janela está ocupada, então o rodapé mostra a parede assentando (prop ocupado).
+  const ehEsperaDeSelecao = ocupado?.startsWith("Escolhendo") ?? false;
+  const textoOcupado = ocupado
+    ? ehEsperaDeSelecao ? `${ocupado} — conclua no Revit (Esc cancela)` : `${ocupado}…`
+    : undefined;
+
   const estado: EstadoDoRodape =
-    ocupado ? { tom: "naoSalvo", texto: `${ocupado} — conclua no Revit (Esc cancela)` }
-    : regrasAlteradas ? { tom: "naoSalvo", texto: "Regras de detalhe alteradas: salve para valer" }
+    regrasAlteradas ? { tom: "naoSalvo", texto: "Regras de detalhe alteradas: salve para valer" }
     : categoriasAlteradas ? { tom: "naoSalvo", texto: "Categorias alteradas: salve para valer na lista, em Criar todas e na renumeração" }
     : margensAlteradas ? { tom: "naoSalvo", texto: "Margens alteradas: salve para usar nos próximos ajustes" }
     : prefixosAlterados ? { tom: "naoSalvo", texto: "Prefixos alterados: salve para usar na renumeração" }
@@ -560,6 +566,12 @@ export function GerenciadorDeElevacoes() {
       rotulo: "Renumerar",
       aoConfirmar: () => pedir({ tipo: "renumerar" }, "Renumerando"),
     },
+    renumerarLegado: {
+      titulo: "Renumerar todas as elevações (legado)?",
+      texto: "Todas as elevações do projeto, menos as de detalhe, recebem o prefixo do tipo da parede que mostram (PAR1, PAR2… PLAT1…), sem conjuntos nem etapas. As que não têm parede paralela à frente ficam como estão. Este renumerador não destrava o Organizar das folhas. Desfazer no Revit volta.",
+      rotulo: "Renumerar todas",
+      aoConfirmar: () => pedir({ tipo: "renumerarLegado" }, "Renumerando (legado)"),
+    },
   };
 
   const dialogo = confirmacao && textosDaConfirmacao[confirmacao];
@@ -573,6 +585,7 @@ export function GerenciadorDeElevacoes() {
       itemAtual={secao}
       aoEscolher={setSecao}
       estado={estado}
+      ocupado={textoOcupado}
       acoes={acoesDoRodape}
       sobreposicao={
         pergunta ? (
@@ -908,6 +921,21 @@ export function GerenciadorDeElevacoes() {
               </span>
             </div>
           </Grupo>
+
+          <Grupo titulo="Renumerador de elevações legado"
+            descricao="Para projetos em andamento, feitos antes do Gerenciador: renumera todas as elevações do projeto só pelo prefixo do tipo da parede que cada uma mostra (a mesma ordem do Renumerar), sem conjuntos, vínculo nem etapas. Elevações de detalhe ficam de fora; as sem parede paralela à frente ficam como estão.">
+            <Aviso tom="atencao" titulo="Não destrava o Organizar das folhas">
+              O renumerador legado só troca os nomes das vistas: nada do Gerenciador é gravado. Para organizar as folhas, o projeto
+              precisa passar pelas etapas (Vincular, Criar todas, Renumerar).
+            </Aviso>
+            <div className={styles.barra}>
+              <Botao variante="secundario" disabled={travado || prefixosAlterados} title={prefixosAlterados ? "Salve os prefixos antes" : undefined}
+                onClick={() => setConfirmacao("renumerarLegado")}>
+                Renumerar todas (legado)
+              </Botao>
+              {prefixosAlterados && <span className={styles.detalhe}>Salve os prefixos antes.</span>}
+            </div>
+          </Grupo>
         </>
       ) : secao === "detalhes" ? (
         <SecaoDeRegrasDeDetalhe regras={regras} regrasSalvas={regrasSalvas} detalhes={detalhes} filtro={filtroDeDetalhes}
@@ -986,11 +1014,11 @@ export function GerenciadorDeElevacoes() {
         <>
           <Grupo titulo="Ajustar crop"
             descricao="Enquadra tudo o que as detecções do plugin acham nas paredes (blocos, aço horizontal, portas, janelas, pilaretes), mais as margens. Depois de armar ou editar paredes, ajuste de novo.">
-            <Campo rotulo="Elevações selecionadas no Revit"
-              ajuda="As vistas selecionadas no navegador ou os marcadores; sem seleção, a vista ativa se for uma elevação; senão, escolha os marcadores. Elevação sem vínculo é ligada à parede que mostra.">
+            <Campo rotulo="Todas as elevações do projeto"
+              ajuda="Sem depender de seleção: todas as elevações, menos as de detalhe. Elevação sem vínculo é ligada à parede que mostra.">
               <Botao variante="secundario" disabled={travado}
-                onClick={() => pedir({ tipo: "ajustarSelecionadas" }, "Ajustando as selecionadas")}>
-                Ajustar selecionadas
+                onClick={() => pedir({ tipo: "ajustarTodas" }, "Ajustando todas as elevações")}>
+                Ajustar todas
               </Botao>
             </Campo>
           </Grupo>

@@ -3,8 +3,10 @@ using System.Text.Json;
 using Autodesk.Revit.DB;
 using Autodesk.Revit.UI;
 using Autodesk.Revit.UI.Selection;
+using JFSForge.Core.PrimeiraFiada.Nos;
 using JFSForge.Revit.Commands;
 using JFSForge.Revit.Services.ArmadorDeParedes;
+using JFSForge.Revit.Services.Agrupador;
 using JFSForge.Revit.Application;
 using JFSForge.UI.Windows;
 
@@ -110,7 +112,7 @@ namespace JFSForge.Revit.ExternalEventHandlers
                     case "selecionarCintas": SelecionarCintas(uidoc, pedido, casoId!); break;
                     case "mostrar": Mostrar(uidoc, Ids(pedido, "ids")); break;
                     case "colorir": Colorir(uidoc, pedido); break;
-                    case "processar": Processar(pedido); break;
+                    case "processar": Processar(uidoc, pedido); break;
                     case "limpar": Limpar(pedido, casoId); break;
                 }
             }
@@ -151,6 +153,8 @@ namespace JFSForge.Revit.ExternalEventHandlers
                 tipo = "inicio",
                 nomeDoProjeto = doc.Title,
                 tiposDeAco,
+                // A cinta é chamada pela cota um módulo acima do bloco escolhido (bloco a 80 cm, módulo 20 = cinta de 100).
+                moduloCm = JFSForge.Revit.Services.PrimeiraFiada.RepositorioDeConfiguracao.Carregar(doc).Configuracao.AlturaDaFiadaCm,
                 estado = LerJson(_dados.EstadoDaJanela),
                 selecao = Selecao?.Select(id => id.Value).ToList(),
             });
@@ -386,11 +390,26 @@ namespace JFSForge.Revit.ExternalEventHandlers
         /// Processa os casos num só desfazer. Cada parede é limpa antes de armar (aço horizontal apagado, SP_CANALETA = 0):
         /// processar e reprocessar são a mesma coisa, e a parede fica com um aço só. Parede com aço em grupo é pulada.
         /// </summary>
-        private void Processar(JsonElement pedido)
+        private void Processar(UIDocument uidoc, JsonElement pedido)
         {
             var doc = _documento!;
             var regras = pedido.GetProperty("regras").Deserialize<RegrasDoArmador>(OpcoesJson) ?? new RegrasDoArmador();
             var casos = pedido.GetProperty("casos").EnumerateArray().Select(LerCaso).ToList();
+
+            // Uma parede por grupo (como 1ª e 2ª fiada), no Geral e na Seleção: as outras recebem o aço pela replicação
+            // no OK do editor de grupos. Cancelado (ou grupo divergente) → nada é armado.
+            var todas = casos.SelectMany(caso => caso.Paredes).Distinct().Select(doc.GetElement).OfType<Wall>().ToList();
+            // Lote (docs/fluxo-por-lote.md): só representantes do lote → sem editor; o lote replica depois de armar.
+            var lote = SessaoDoLote.Ativa;
+            var doLote = lote != null && todas.Count > 0 && todas.All(parede => lote.EhRepresentante(parede.Id));
+            var ficam = doLote ? todas : PortaoDoAgrupador.ResolverParaFiadas(uidoc, todas, "Armador de Paredes");
+            if (ficam == null)
+            {
+                Janela?.EnviarMensagemParaReact(new { tipo = "processado", resultados = Array.Empty<object>() });
+                return;
+            }
+            var idsQueFicam = ficam.Select(parede => parede.Id).ToHashSet();
+            casos = casos.Select(caso => caso with { Paredes = caso.Paredes.Where(idsQueFicam.Contains).ToList() }).ToList();
 
             var simbolo = ArmadorDeParedesMotor.ObterTipoDoAco(doc, regras.NomeDoTipoDoAco);
             var simboloDoLintel = ArmadorDeParedesMotor.ObterTipoDoAco(doc, regras.NomeDoTipoDoAcoLintel);
@@ -401,17 +420,20 @@ namespace JFSForge.Revit.ExternalEventHandlers
             }
 
             var motor = new ArmadorDeParedesMotor(doc, regras);
+            var faixasParciais = FaixasParciais(doc, pedido, regras, casos);
             var resultados = new List<ResultadoDoCaso>();
 
             using (var grupo = new TransactionGroup(doc, casos.Count == 1 ? $"Armador de Paredes · {casos[0].Nome}" : "Armador de Paredes"))
             {
                 grupo.Start();
                 foreach (var caso in casos)
-                    resultados.Add(ProcessarCaso(doc, motor, simbolo, simboloDoLintel, caso));
+                    resultados.Add(ProcessarCaso(doc, motor, simbolo, simboloDoLintel, caso, faixasParciais));
 
                 Gravar(doc);
                 grupo.Assimilate();
             }
+            if (doLote)
+                lote!.DepoisDeArmar(todas.Where(parede => idsQueFicam.Contains(parede.Id)));
 
             Janela?.EnviarMensagemParaReact(new
             {
@@ -435,7 +457,8 @@ namespace JFSForge.Revit.ExternalEventHandlers
             });
         }
 
-        private ResultadoDoCaso ProcessarCaso(Document doc, ArmadorDeParedesMotor motor, FamilySymbol simbolo, FamilySymbol? simboloDoLintel, CasoDoArmador caso)
+        private ResultadoDoCaso ProcessarCaso(Document doc, ArmadorDeParedesMotor motor, FamilySymbol simbolo, FamilySymbol? simboloDoLintel, CasoDoArmador caso,
+            IReadOnlyDictionary<ElementId, IReadOnlyList<FaixaExterna>>? faixasParciais)
         {
             try
             {
@@ -444,7 +467,7 @@ namespace JFSForge.Revit.ExternalEventHandlers
                 var livres = paredes.Where(parede => !limpeza.Impedidas.Contains(parede.Id)).Select(parede => parede.Id).ToList();
 
                 var resultado = livres.Count > 0
-                    ? motor.Armar(caso with { Paredes = livres }, simbolo, simboloDoLintel)
+                    ? motor.Armar(caso with { Paredes = livres }, simbolo, simboloDoLintel, faixasParciais)
                     : new ResultadoDoCaso(caso.Id) { Impedido = true };
                 resultado.AcosApagados = limpeza.AcosApagados;
                 resultado.Erros.InsertRange(0, limpeza.Erros);
@@ -456,6 +479,22 @@ namespace JFSForge.Revit.ExternalEventHandlers
                 falha.Erros.Add(e.Message);
                 return falha;
             }
+        }
+
+        /// <summary>
+        /// Faixas externas das paredes dos casos que estão só em parte no perímetro; null se nenhuma cinta fica só no trecho
+        /// externo. O perímetro sai como na leitura das paredes (comentário e base do pedido).
+        /// </summary>
+        private static Dictionary<ElementId, IReadOnlyList<FaixaExterna>>? FaixasParciais(
+            Document doc, JsonElement pedido, RegrasDoArmador regras, IEnumerable<CasoDoArmador> casos)
+        {
+            var casosComRecorte = casos.Where(caso => caso.CintasSoNoTrechoExternoCm.Count > 0).ToList();
+            if (casosComRecorte.Count == 0)
+                return null;
+
+            var comentario = (Texto(pedido, "comentario") ?? "Estrutural").Trim();
+            var paredes = casosComRecorte.SelectMany(caso => caso.Paredes).Distinct().Select(doc.GetElement).OfType<Wall>().ToList();
+            return ClassificadorDePerimetro.FaixasParciais(doc, paredes, parede => DescritorDeParedes.TemComentario(parede, comentario), LerBaseDoPerimetro(pedido));
         }
 
         // ===================== Limpar =====================
@@ -487,6 +526,9 @@ namespace JFSForge.Revit.ExternalEventHandlers
                 Nome: caso.GetProperty("nome").GetString() ?? "",
                 Paredes: Ids(caso, "paredes"),
                 CintasCm: caso.GetProperty("cintasCm").EnumerateArray().Select(cota => cota.GetDouble()).ToList(),
+                CintasSoNoTrechoExternoCm: caso.TryGetProperty("cintasSoNoTrechoExternoCm", out var soExterno) && soExterno.ValueKind == JsonValueKind.Array
+                    ? soExterno.EnumerateArray().Select(cota => cota.GetDouble()).ToList()
+                    : new List<double>(),
                 ReferenciaCm: caso.GetProperty("referenciaCm").GetDouble(),
                 VergasEmPortas: vergas.GetProperty("portas").GetBoolean(),
                 VergasEmJanelas: vergas.GetProperty("janelas").GetBoolean(),

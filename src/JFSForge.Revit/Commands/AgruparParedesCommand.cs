@@ -40,8 +40,8 @@ namespace JFSForge.Revit.Commands
                 paredesSelecionadas = uidoc.Selection
                     .PickObjects(
                     ObjectType.Element,
-                    new ParedeEstruturalFilter(),
-                    "Selecione uma ou mais paredes estruturais para o agrupamento."
+                    new ParedeForaDeGrupoFilter(),
+                    "Selecione uma ou mais paredes estruturais fora de grupos para o agrupamento."
                     ).ToList();
             }
             catch (Autodesk.Revit.Exceptions.OperationCanceledException)

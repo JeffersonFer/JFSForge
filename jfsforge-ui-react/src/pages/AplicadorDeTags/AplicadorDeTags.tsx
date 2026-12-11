@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import {
-  Botao, Campo, Grupo, Interruptor, JanelaDeConfiguracao, Notificacao, Selo,
+  Botao, Campo, Grupo, Interruptor, JanelaCarregando, JanelaDeConfiguracao, Notificacao, Selo,
   type DadosDaNotificacao, type EstadoDoRodape,
 } from "../../ui";
 import styles from "./AplicadorDeTags.module.css";
@@ -40,9 +40,12 @@ export function AplicadorDeTags() {
   });
   const [aplicando, setAplicando] = useState<string | null>(null);
   const [notificacao, setNotificacao] = useState<DadosDaNotificacao | null>(null);
+  // Janela sem dados iniciais: gate breve só para o abrir ficar igual às outras (some no 1º contato ou após um tempinho).
+  const [conectando, setConectando] = useState(true);
 
   useEffect(() => {
     const aoReceber = (evento: MessageEvent) => {
+      setConectando(false);
       if ((evento.data as MensagemDoRevit).tipo === "concluido") {
         setAplicando(null);
         setNotificacao({ tom: "sucesso", titulo: "Tags aplicadas" });
@@ -50,7 +53,11 @@ export function AplicadorDeTags() {
     };
 
     window.chrome?.webview?.addEventListener("message", aoReceber);
-    return () => window.chrome?.webview?.removeEventListener("message", aoReceber);
+    const fimDoGate = setTimeout(() => setConectando(false), 700);
+    return () => {
+      window.chrome?.webview?.removeEventListener("message", aoReceber);
+      clearTimeout(fimDoGate);
+    };
   }, []);
 
   const fecharNotificacao = useCallback(() => setNotificacao(null), []);
@@ -71,12 +78,15 @@ export function AplicadorDeTags() {
     enviarParaORevit({ tipo: "aplicar-tags", tipoDeVista, apenasVistaAtiva, ...ativos });
   };
 
+  if (conectando) return <JanelaCarregando texto="Conectando ao Revit…" />;
+
   return (
     <JanelaDeConfiguracao
       titulo="Aplicador de tags"
       subtitulo="JFS Forge · Alvenaria estrutural"
       selo={<Selo tom={quantidadeAtiva > 0 ? "destaque" : "neutro"}>{quantidadeAtiva} tipo(s) de tag</Selo>}
       estado={estado}
+      ocupado={aplicando ? `Aplicando tags em ${aplicando}…` : undefined}
       acoes={
         <Botao variante="texto" onClick={() => definirTodas(nenhumaLigada)}>
           {nenhumaLigada ? "Ligar todas" : "Desligar todas"}

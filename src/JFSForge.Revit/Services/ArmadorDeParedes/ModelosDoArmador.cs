@@ -63,12 +63,14 @@ namespace JFSForge.Revit.Services.ArmadorDeParedes
     /// <summary>
     /// Um caso (card da janela): paredes que recebem as mesmas cintas, as mesmas opções de verga e a mesma
     /// referência de detalhamento. Cotas medidas da base de cada parede (cm), para um caso servir em vários pavimentos.
+    /// CintasSoNoTrechoExternoCm: as cotas de CintasCm que, em parede só em parte no perímetro, ficam só no trecho externo.
     /// </summary>
     internal sealed record CasoDoArmador(
         string Id,
         string Nome,
         IReadOnlyList<ElementId> Paredes,
         IReadOnlyList<double> CintasCm,
+        IReadOnlyList<double> CintasSoNoTrechoExternoCm,
         double ReferenciaCm,
         bool VergasEmPortas,
         bool VergasEmJanelas,

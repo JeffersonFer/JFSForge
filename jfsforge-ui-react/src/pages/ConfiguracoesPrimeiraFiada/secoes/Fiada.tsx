@@ -1,5 +1,5 @@
 import { CabecalhoDeSecao, Grupo } from "../../../ui";
-import { CampoEscolha, CampoNumerico } from "../camposLigados";
+import { CampoEscolha, CampoLigado, CampoNumerico, InterruptorLigado } from "../camposLigados";
 
 export function SecaoFiada() {
   return (
@@ -20,19 +20,17 @@ export function SecaoFiada() {
         />
       </Grupo>
       <Grupo titulo="Completar fiadas">
+        <CampoLigado
+          caminho={["CompletarFiadas", "ConsiderarBlocoDe11"]}
+          rotulo="Usar o bloco de 11 da indústria"
+          ajuda="Ligada: a sobra de 11 cm vira o bloco especial (BLOCO11 = sim). Desligada (projetos sem esse bloco): toda sobra, inclusive 11 cm, vira bloco cortado, e a janela esconde a opção “bloco de 11”."
+        >
+          <InterruptorLigado caminho={["CompletarFiadas", "ConsiderarBlocoDe11"]} rotuloAcessivel="Usar o bloco de 11 da indústria" />
+        </CampoLigado>
         <CampoNumerico caminho={["CompletarFiadas", "AlturaDoBlocoEspecialCm"]} rotulo="Bloco especial (BLOCO11)" ajuda="Sobra no topo que dá exatamente este bloco (+ junta): os blocos da fiada recebem BLOCO11 = sim." />
         <CampoNumerico caminho={["CompletarFiadas", "MenorBlocoEspecialCm"]} rotulo="Menor bloco de ajuste" ajuda="Sobra que daria um bloco menor que isto fica sem bloco, e o card mostra o erro." />
       </Grupo>
-      <Grupo titulo="Edição">
-        <CampoEscolha
-          caminho={["Edicao", "Fluxo"]}
-          rotulo="Como escolher as paredes"
-          ajuda="O comando Edição refaz a 1ª e/ou a 2ª fiada parede por parede, na ordem dos cliques: cada parede pronta vira restrição para a próxima."
-          opcoes={[
-            { valor: "SelecionarTudoAntes", rotulo: "Selecionar tudo antes", detalhe: "Clica todas as paredes (ficam azuis), escolhe a fiada e o plugin processa na ordem dos cliques." },
-            { valor: "ProcessarACadaClique", rotulo: "Processar a cada clique", detalhe: "Escolhe a fiada primeiro; cada parede clicada é processada na hora. Esc termina." },
-          ]}
-        />
+      <Grupo titulo="Edição de nós">
         <CampoNumerico
           caminho={["Edicao", "PausaNaEdicaoDeNosSegundos"]}
           rotulo="Pausa na edição de nós"

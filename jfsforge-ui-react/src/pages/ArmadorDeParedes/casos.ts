@@ -1,6 +1,6 @@
 /** Regras dos casos (funções puras): criar, distribuir paredes por altura, cores, o que falta e o que vai para o Revit. */
 import { formatar } from "./textos";
-import type { Caso, CasoParaProcessar, ChaveDoCaso, ParedeLida, PosicaoDaParede, Regras } from "./tipos";
+import type { Caso, CasoParaProcessar, CotaDeCinta, ChaveDoCaso, ParedeLida, PosicaoDaParede, Regras } from "./tipos";
 
 /** Paredes com diferença de altura até isso contam como a mesma altura (arredondamentos). */
 export const TOLERANCIA_DE_ALTURA_CM = 0.5;
@@ -158,12 +158,17 @@ export function faltasDoCaso(caso: Caso): string[] {
   return faltas;
 }
 
+/** Cotas novas de uma seleção de blocos: a que já existia mantém o "só no trecho externo"; a nova começa ligada. */
+export const cintasDaSelecao = (novas: Omit<CotaDeCinta, "soNoTrechoExterno">[], anteriores: CotaDeCinta[]): CotaDeCinta[] =>
+  novas.map((cota) => ({ ...cota, soNoTrechoExterno: anteriores.find((a) => a.cm === cota.cm)?.soNoTrechoExterno ?? true }));
+
 export function paraProcessar(caso: Caso, referenciaPadraoCm: number): CasoParaProcessar {
   return {
     id: caso.id,
     nome: caso.nome,
     paredes: caso.paredes.map((p) => p.id),
     cintasCm: caso.cintas.map((c) => c.cm),
+    cintasSoNoTrechoExternoCm: caso.cintas.filter((c) => c.soNoTrechoExterno).map((c) => c.cm),
     referenciaCm: caso.referenciaCm ?? referenciaPadraoCm,
     vergas: {
       portas: caso.vergas.ligado && caso.vergas.portas,

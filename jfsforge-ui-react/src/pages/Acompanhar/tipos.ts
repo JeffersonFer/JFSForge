@@ -1,7 +1,8 @@
 /* Contrato da janela "Acompanhar" com o Revit (mensagens e dados). */
 
 export type Peca = { comprimento: number; modulo: boolean; entreNos: boolean; pontasSoltas: boolean };
-export type LinhaData = { id: string; rotulo: string; pecas: Peca[] };
+/** deslocamentoMaximoDoTCm: limite da peça de T (Limites da linha); ausente na linha sem peça de T. */
+export type LinhaData = { id: string; rotulo: string; pecas: Peca[]; deslocamentoMaximoDoTCm?: number | null };
 
 /**
  * Quantitativo de alvenaria do pavimento. Área de parede = área dos blocos (enrijecedores "BE", "Área do Bloco") +
@@ -41,12 +42,25 @@ export type Registro = {
 export type FormaDeCalculo = "real" | "semBlocos" | "pilaretes";
 export type Alvenaria = { real: QuantitativoAlvenaria } & Partial<Record<Exclude<FormaDeCalculo, "real">, QuantitativoAlvenaria | null>>;
 
+/** Portas e janelas na modulação: as mesmas opções das configurações das fiadas (gravadas na configuração do projeto). */
+export type OpcoesDeAberturas = { considerarNaModulacao: boolean; compensadoresSobJanelas: boolean };
+
+/** Desenvolvedor › Ler parede: o arquivo JSON gravado e um resumo (parede e quantos elementos de cada classe). */
+export type LeituraDeParede = { arquivo: string; resumo: string };
+
 export type MensagemDoRevit =
-  | { tipo: "estado"; linhas: LinhaData[]; historico: Registro[] }
-  | { tipo: "erro"; mensagem: string };
+  | { tipo: "estado"; linhas: LinhaData[]; historico: Registro[]; aberturas?: OpcoesDeAberturas }
+  | { tipo: "erro"; mensagem: string }
+  | { tipo: "leitura"; arquivo: string; resumo: string }
+  | { tipo: "leituraCancelada" };
 
 export type MensagemParaORevit =
   | { tipo: "carregar" }
   | { tipo: "atualizar" }
   | { tipo: "limpar" }
-  | { tipo: "alternarUso"; linha: string; comprimento: number; campo: "entreNos" | "pontasSoltas"; ligado: boolean };
+  | { tipo: "alternarUso"; linha: string; comprimento: number; campo: "entreNos" | "pontasSoltas"; ligado: boolean }
+  | { tipo: "configAberturas"; campo: keyof OpcoesDeAberturas; ligado: boolean }
+  | { tipo: "configDeslocamentoDoT"; linha: string; valor: number }
+  | { tipo: "lerParede" }
+  | { tipo: "lerParedes" }
+  | { tipo: "abrirLeitura"; arquivo: string };

@@ -1,0 +1,28 @@
+/* A parede fica solta: só um contexto de posicionamento, sem caixa (fundo/borda/cantos). */
+.parede {
+  position: relative;
+}
+
+/* Bloco por assentar: só o contorno fino. */
+.bloco {
+  position: absolute;
+  display: block;
+  border-radius: 3px;
+  border: var(--borda-fina) solid var(--borda);
+  background: transparent;
+  transform-origin: center;
+  transition: background-color 0.12s ease, border-color 0.12s ease;
+}
+
+/* Bloco assentado: preenchido no acento, com o "pop" (cresce e assenta) ao entrar. */
+.assentado {
+  background: var(--destaque);
+  border-color: var(--destaque);
+  animation: assentou 0.24s ease-out;
+}
+
+@keyframes assentou {
+  0% { transform: scale(1.45); }
+  55% { transform: scale(0.94); }
+  100% { transform: scale(1); }
+}

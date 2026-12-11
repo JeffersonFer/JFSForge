@@ -94,9 +94,10 @@ namespace JFSForge.Revit.ExternalEventHandlers
                 case "criarTodas": return OperacoesDeElevacoes.CriarTodas(doc, uidoc.ActiveView);
                 case "limpar": return OperacoesDeElevacoes.Limpar(doc);
                 case "renumerar": return OperacoesDeElevacoes.Renumerar(doc);
+                case "renumerarLegado": return OperacoesDeElevacoes.RenumerarLegado(doc);
                 case "vincular": return OperacoesDeElevacoes.Vincular(doc);
                 case "ajustarCrop": return OperacoesDeElevacoes.AjustarCrops(doc, Conjuntos);
-                case "ajustarSelecionadas": return OperacoesDeElevacoes.AjustarElevacoes(doc, SelecaoDeElevacoes.ElevacoesEscolhidas(uidoc));
+                case "ajustarTodas": return OperacoesDeElevacoes.AjustarTodas(doc);
                 case "alternarCrop": return OperacoesDeElevacoes.AlternarCrops(doc);
                 case "criarElevacao": return OperacoesDeElevacoes.CriarElevacoesDosConjuntos(doc, uidoc.ActiveView, Conjuntos);
                 case "novoConjunto": return NovoConjunto(uidoc);

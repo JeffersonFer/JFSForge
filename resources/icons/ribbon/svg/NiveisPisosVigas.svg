@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- Níveis de pisos e vigas: laje com viga embaixo (corte) e o símbolo da cota de nível -->
+  <rect x="2" y="15" width="22" height="4" rx="0.6" fill="#E9EEF2" stroke="#0B5C78" stroke-width="1.4"/>
+  <rect x="9" y="19" width="7" height="9" rx="0.6" fill="#E9EEF2" stroke="#0B5C78" stroke-width="1.4"/>
+  <g stroke="#C0392B" stroke-width="1.6" stroke-linecap="round">
+    <line x1="2" y1="11" x2="30" y2="11"/>
+  </g>
+  <path d="M22 11 L18.5 5.5 H25.5 Z" fill="#13E8AF" stroke="#06533F" stroke-width="1.2" stroke-linejoin="round"/>
+  <g fill="#0C9E77">
+    <rect x="26" y="15" width="4" height="2.2" rx="0.5"/>
+    <rect x="26" y="19" width="4" height="2.2" rx="0.5" fill="#E6194B"/>
+    <rect x="26" y="23" width="4" height="2.2" rx="0.5" fill="#4363D8"/>
+  </g>
+</svg>

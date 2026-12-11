@@ -14,10 +14,11 @@ export { EntradaNumerica, lerNumero } from "./EntradaNumerica/EntradaNumerica";
 export { CabecalhoDeSecao, Grupo, TituloDeBloco } from "./Grupo/Grupo";
 export { Interruptor } from "./Interruptor/Interruptor";
 export {
-  JanelaCarregando, JanelaDeConfiguracao, Selo, SeparadorDeAcoes,
+  JanelaCarregando, JanelaErro, JanelaDeConfiguracao, Selo, SeparadorDeAcoes,
   type EstadoDoRodape, type GrupoDeNavegacao, type ItemDeNavegacao,
 } from "./JanelaDeConfiguracao/JanelaDeConfiguracao";
 export { Notificacao, type DadosDaNotificacao } from "./Notificacao/Notificacao";
+export { ParedeAnimada } from "./ParedeAnimada/ParedeAnimada";
 export { Segmentado, type OpcaoDoSegmentado } from "./Segmentado/Segmentado";
 export { Selecao, type OpcaoDaSelecao } from "./Selecao/Selecao";
 export { Celula, SoAoPassarOMouse, Tabela, TituloDeColuna, TituloDeLinha } from "./Tabela/Tabela";
